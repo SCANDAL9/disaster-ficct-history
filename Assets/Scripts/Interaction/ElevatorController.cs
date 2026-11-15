@@ -28,6 +28,8 @@ namespace FicctModulo236.Interaction
         private float _openTimer;
         private bool _isMoving;
 
+        private CharacterController _cachedPlayer;
+
         public int CurrentFloor => _currentFloor;
         public int ElevatorIndex => elevatorIndex;
 
@@ -83,8 +85,10 @@ namespace FicctModulo236.Interaction
 
                 float targetY = BuildingSpec.FloorY(_targetFloor);
                 Vector3 pos = _cab.localPosition;
+                float prevY = pos.y;
                 pos.y = Mathf.MoveTowards(pos.y, targetY, Time.deltaTime * travelSpeed);
                 _cab.localPosition = pos;
+                SyncPlayerPassenger(pos.y - prevY);
 
                 int approxFloor = Mathf.RoundToInt(pos.y / BuildingSpec.FloorHeight);
                 if (approxFloor != _currentFloor)
@@ -126,6 +130,21 @@ namespace FicctModulo236.Interaction
                 var (left, right) = _shaftDoors[_currentFloor];
                 if (left != null) left.localPosition = new Vector3(left.localPosition.x, left.localPosition.y, -0.275f - slide);
                 if (right != null) right.localPosition = new Vector3(right.localPosition.x, right.localPosition.y, 0.275f + slide);
+            }
+        }
+
+        private void SyncPlayerPassenger(float deltaY)
+        {
+            if (Mathf.Abs(deltaY) < 0.0001f) return;
+            if (_cachedPlayer == null)
+                _cachedPlayer = FindAnyObjectByType<CharacterController>();
+            if (_cachedPlayer == null) return;
+
+            Vector3 p = _cachedPlayer.transform.position;
+            Vector3 c = _cab.position;
+            if (Mathf.Abs(p.x - c.x) <= 0.95f && Mathf.Abs(p.z - c.z) <= 0.95f && p.y >= c.y - 0.5f && p.y <= c.y + 2.6f)
+            {
+                _cachedPlayer.Move(new Vector3(0f, deltaY, 0f));
             }
         }
     }

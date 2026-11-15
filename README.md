@@ -19,16 +19,22 @@ Repositorio de prueba en **Unity `6000.6.7f1`** con el modelado arquitectónico 
 - **Exploración interactiva (`Assets/Scripts/Interaction/`):**
   - Controlador en primera persona (`FirstPersonController`) con interacción en los **2 ascensores** (`ElevatorController`) y puertas (`DoorController`).
 
-## Controles en modo Play
+## Controles del personaje en modo Play
 
-- `WASD` / Flechas: Moverse (`Shift` correr, `Espacio` saltar)
+- `WASD` / Flechas: Caminar (`Shift` correr, `Espacio` saltar, `C` o `Ctrl` agacharse)
 - `Mouse`: Mirar (Click para capturar ratón, `Esc` para liberar)
+- `V`: Alternar entre **1.ª persona** y **3.ª persona** (con cuerpo animado)
 - `E`: Abrir/cerrar puertas y llamar/usar cualquiera de los 2 ascensores
 - `0`–`4`: Teletransporte directo a Planta Baja (0) o Pisos 1–4
-- `5`: Vista exterior frente al módulo
+- `5`: Vista frente a la entrada principal del módulo
 - `F`: Encender/apagar linterna | `H`: Mostrar/ocultar ayuda
 
-## Cómo abrir y regenerar la escena
+## Cómo jugarlo
 
-1. Abre el proyecto en **Unity Hub** con Unity `6000.6.7f1` y carga `Assets/Scenes/Modulo236_FICCT.unity`.
-2. Para regenerar toda la geometría desde cero dentro del editor: menú **`FICCT → Generate Modulo 236 Scene`**.
+### Opción 1: Desde Unity Hub (recomendado)
+1. Abre **Unity Hub**, haz clic en **Add → Add project from disk** y selecciona esta carpeta (`TERROR_EN_LA_FICCT`) con Unity `6000.6.7f1`.
+2. Abre la escena `Assets/Scenes/Modulo236_FICCT.unity` y presiona el botón **Play (▶)** arriba al centro.
+3. Para regenerar toda la geometría desde cero dentro del editor: menú **`FICCT → Generate Modulo 236 Scene`**.
+
+### Opción 2: Ejecutable Linux compilado (si generaste `Builds/`)
+1. Desde terminal o desde Unity (`File → Build Profiles`), puedes compilar `Builds/FICCT_Modulo236.x86_64` y ejecutarlo directamente.

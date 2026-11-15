@@ -17,6 +17,24 @@ namespace FicctModulo236.Editor
     {
         public const string ScenePath = "Assets/Scenes/Modulo236_FICCT.unity";
 
+        [MenuItem("FICCT/Rebuild Scene and Build Linux Player")]
+        public static void BuildSceneAndLinuxPlayer()
+        {
+            BuildAndSaveScene();
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/FICCT_Modulo236.x86_64",
+                target = BuildTarget.StandaloneLinux64,
+                options = BuildOptions.None
+            };
+            var report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                throw new InvalidOperationException($"Linux build failed: {report.summary.result}");
+
+            Debug.Log($"[FICCT] Linux build succeeded: Builds/FICCT_Modulo236.x86_64 ({report.summary.totalSize / (1024f * 1024f):0.1f} MB)");
+        }
+
         [MenuItem("FICCT/Generate Modulo 236 Scene")]
         public static void BuildAndSaveScene()
         {
@@ -31,7 +49,7 @@ namespace FicctModulo236.Editor
             new InteriorBuilder(mats).Build(root.transform);
             new CampusSiteBuilder(mats).Build(root.transform);
 
-            CreatePlayer(root.transform);
+            CreatePlayer(root.transform, mats);
             VerifyStructuralCounts(root.transform);
             PersistGeneratedAssets(mats, root.transform);
 
@@ -66,18 +84,47 @@ namespace FicctModulo236.Editor
             RenderSettings.ambientGroundColor = new Color(0.32f, 0.30f, 0.28f);
         }
 
-        private static void CreatePlayer(Transform parent)
+        private static void CreatePlayer(Transform parent, MaterialLibrary mats)
         {
             var player = new GameObject("Player_FirstPerson");
             player.transform.SetParent(parent, false);
-            player.transform.position = new Vector3(11.5f, 1.0f, -12.0f);
-            player.transform.LookAt(new Vector3(0f, 7.0f, 10.0f));
+            player.transform.position = new Vector3(0f, 0.2f, -9.5f);
+            player.transform.LookAt(new Vector3(0f, 3.5f, 3.0f));
 
             var cc = player.AddComponent<CharacterController>();
             cc.height = 1.75f;
-            cc.radius = 0.32f;
-            cc.center = new Vector3(0f, 0.88f, 0f);
+            cc.radius = 0.30f;
+            cc.center = new Vector3(0f, 0.875f, 0f);
             cc.stepOffset = 0.35f;
+
+            // Stylized humanoid body (visible in 3rd-person [V])
+            var bodyRoot = new GameObject("CharacterBody");
+            bodyRoot.transform.SetParent(player.transform, false);
+
+            var torso = MeshHelper.CreateBox("Torso", bodyRoot.transform,
+                new Vector3(0f, 1.10f, 0f), new Vector3(0.42f, 0.56f, 0.24f), mats.RoyalBlue, false);
+            _ = torso;
+            MeshHelper.CreateBox("Backpack", bodyRoot.transform,
+                new Vector3(0f, 1.12f, -0.17f), new Vector3(0.32f, 0.40f, 0.14f), mats.CharcoalGray, false);
+            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name = "Head";
+            head.transform.SetParent(bodyRoot.transform, false);
+            head.transform.localPosition = new Vector3(0f, 1.56f, 0f);
+            head.transform.localScale = new Vector3(0.28f, 0.30f, 0.28f);
+            UnityEngine.Object.DestroyImmediate(head.GetComponent<Collider>());
+            head.GetComponent<MeshRenderer>().sharedMaterial = mats.DeskWhite;
+
+            var lArmPivot = MeshHelper.CreateGroup("LeftArmPivot", bodyRoot.transform, new Vector3(-0.27f, 1.32f, 0f));
+            MeshHelper.CreateBox("LeftArm", lArmPivot.transform, new Vector3(0f, -0.24f, 0f), new Vector3(0.12f, 0.52f, 0.12f), mats.RoyalBlue, false);
+
+            var rArmPivot = MeshHelper.CreateGroup("RightArmPivot", bodyRoot.transform, new Vector3(0.27f, 1.32f, 0f));
+            MeshHelper.CreateBox("RightArm", rArmPivot.transform, new Vector3(0f, -0.24f, 0f), new Vector3(0.12f, 0.52f, 0.12f), mats.RoyalBlue, false);
+
+            var lLegPivot = MeshHelper.CreateGroup("LeftLegPivot", bodyRoot.transform, new Vector3(-0.11f, 0.80f, 0f));
+            MeshHelper.CreateBox("LeftLeg", lLegPivot.transform, new Vector3(0f, -0.38f, 0f), new Vector3(0.15f, 0.76f, 0.16f), mats.CharcoalGray, false);
+
+            var rLegPivot = MeshHelper.CreateGroup("RightLegPivot", bodyRoot.transform, new Vector3(0.11f, 0.80f, 0f));
+            MeshHelper.CreateBox("RightLeg", rLegPivot.transform, new Vector3(0f, -0.38f, 0f), new Vector3(0.15f, 0.76f, 0.16f), mats.CharcoalGray, false);
 
             var camObj = new GameObject("MainCamera");
             camObj.tag = "MainCamera";
@@ -98,7 +145,8 @@ namespace FicctModulo236.Editor
             spot.intensity = 2.2f;
             spot.enabled = false;
 
-            player.AddComponent<FirstPersonController>();
+            var fpc = player.AddComponent<FirstPersonController>();
+            fpc.BindCharacterRig(bodyRoot, lArmPivot.transform, rArmPivot.transform, lLegPivot.transform, rLegPivot.transform);
         }
 
         private static void VerifyStructuralCounts(Transform root)

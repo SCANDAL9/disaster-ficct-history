@@ -201,20 +201,21 @@ namespace FicctModulo236.Architecture
         {
             GameObject approach = MeshHelper.CreateGroup("FrontEntranceApproach", parent);
 
+            // Top portico porch slab from top of stairs/ramp (Z=0.2) into entrance doors (Z=3.8)
             MeshHelper.CreateBox("Walkway_Top", approach.transform,
-                new Vector3(0f, -0.06f, -2.0f), new Vector3(4.6f, 0.12f, 8.0f), _mats.TileFloor);
+                new Vector3(0f, -0.14f, 2.0f), new Vector3(4.6f, 0.28f, 3.6f), _mats.TileFloor);
 
             for (int s = 0; s < 3; s++)
             {
-                float stepY = -0.24f + s * 0.08f;
-                float stepZ = -1.2f + s * 0.42f;
+                float stepY = -0.22f + s * 0.08f;
+                float stepZ = -1.0f + s * 0.42f;
                 MeshHelper.CreateBox($"EntryStep_{s}", approach.transform,
-                    new Vector3(1.1f, stepY, stepZ), new Vector3(2.2f, 0.16f, 0.45f), _mats.TileFloor);
+                    new Vector3(1.1f, stepY, stepZ), new Vector3(2.2f, 0.16f, 0.44f), _mats.TileFloor);
             }
 
             MeshHelper.CreateSlopedPanel("EntryRamp", approach.transform,
-                new Vector3(-1.1f, -0.10f, -0.7f), new Vector3(1.8f, 0.10f, 2.2f),
-                new Vector3(-7.5f, 0f, 0f), _mats.TileFloor);
+                new Vector3(-1.1f, -0.14f, -0.8f), new Vector3(2.0f, 0.12f, 2.15f),
+                new Vector3(-7.6f, 0f, 0f), _mats.TileFloor);
 
             BuildBalconyRailing(approach.transform, new Vector3(-2.35f, 0f, -5.5f), new Vector3(-2.35f, 0f, 0.2f), 0.90f);
             BuildBalconyRailing(approach.transform, new Vector3(2.35f, 0f, -5.5f), new Vector3(2.35f, 0f, 0.2f), 0.90f);
