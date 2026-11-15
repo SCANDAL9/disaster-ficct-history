@@ -134,11 +134,32 @@ namespace FicctModulo236.Editor
 
         private static void PersistGeneratedAssets(MaterialLibrary mats, Transform root)
         {
+            EnsureDirectory("Assets/Generated/Textures");
             EnsureDirectory("Assets/Generated/Materials");
             EnsureDirectory("Assets/Generated/Meshes");
 
+            var texMap = new System.Collections.Generic.Dictionary<Texture2D, Texture2D>();
+            foreach (var kvp in mats.Textures.CachedTextures)
+            {
+                string texPath = $"Assets/Generated/Textures/{kvp.Key}.asset";
+                Texture2D existingTex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+                if (existingTex == null)
+                {
+                    AssetDatabase.CreateAsset(kvp.Value, texPath);
+                    texMap[kvp.Value] = kvp.Value;
+                }
+                else
+                {
+                    EditorUtility.CopySerialized(kvp.Value, existingTex);
+                    texMap[kvp.Value] = existingTex;
+                }
+            }
+
             foreach (var kvp in mats.CachedMaterials)
             {
+                if (kvp.Value.HasProperty("_MainTex") && kvp.Value.mainTexture is Texture2D t && texMap.TryGetValue(t, out Texture2D savedTex))
+                    kvp.Value.mainTexture = savedTex;
+
                 string matPath = $"Assets/Generated/Materials/{kvp.Key}.mat";
                 if (AssetDatabase.LoadAssetAtPath<Material>(matPath) == null)
                     AssetDatabase.CreateAsset(kvp.Value, matPath);
@@ -146,7 +167,6 @@ namespace FicctModulo236.Editor
                 {
                     Material existing = AssetDatabase.LoadAssetAtPath<Material>(matPath);
                     EditorUtility.CopySerialized(kvp.Value, existing);
-                    // Rebind renderers using the in-memory material to the persisted asset
                     foreach (MeshRenderer mr in root.GetComponentsInChildren<MeshRenderer>(true))
                     {
                         if (mr.sharedMaterial == kvp.Value)

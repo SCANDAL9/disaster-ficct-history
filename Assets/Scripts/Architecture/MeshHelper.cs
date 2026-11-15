@@ -232,7 +232,9 @@ namespace FicctModulo236.Architecture
         }
 
         /// <summary>
-        /// Adds a crisp 3D label sign with TextMesh (compatible out of the box without TMP setup).
+        /// Creates a crisp, single-sided sign quad using Standard textured material
+        /// so signs never bleed through walls or mirror backwards.
+        /// Facing direction is local -Z (Unity Quad default front face).
         /// </summary>
         public static GameObject CreateTextSign(
             string name,
@@ -240,23 +242,26 @@ namespace FicctModulo236.Architecture
             Vector3 localPos,
             Vector3 eulerAngles,
             string text,
+            MaterialLibrary mats,
+            Color bgColor,
             Color textColor,
-            float characterSize = 0.08f,
-            int fontSize = 48)
+            float width = 0.65f,
+            float height = 0.32f)
         {
-            var go = new GameObject(name);
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localEulerAngles = eulerAngles;
+            go.transform.localScale = new Vector3(width, height, 1f);
 
-            var tm = go.AddComponent<TextMesh>();
-            tm.text = text;
-            tm.color = textColor;
-            tm.characterSize = characterSize;
-            tm.fontSize = fontSize;
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.alignment = TextAlignment.Center;
-            tm.fontStyle = FontStyle.Bold;
+            var col = go.GetComponent<Collider>();
+            if (col != null) Object.DestroyImmediate(col);
+
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null && mats != null)
+                mr.sharedMaterial = mats.GetSignMaterial(text, bgColor, textColor);
+
             return go;
         }
     }

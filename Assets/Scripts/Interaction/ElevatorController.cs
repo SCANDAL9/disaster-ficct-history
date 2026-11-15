@@ -20,7 +20,6 @@ namespace FicctModulo236.Interaction
         private Transform _cabDoorL;
         private Transform _cabDoorR;
         private readonly List<(Transform left, Transform right)> _shaftDoors = new List<(Transform, Transform)>();
-        private TextMesh _cabFloorText;
 
         private int _currentFloor;
         private int _targetFloor;
@@ -37,17 +36,14 @@ namespace FicctModulo236.Interaction
             Transform cab,
             Transform cabDoorL,
             Transform cabDoorR,
-            TextMesh cabFloorText,
             List<(Transform left, Transform right)> shaftDoors)
         {
             elevatorIndex = index;
             _cab = cab;
             _cabDoorL = cabDoorL;
             _cabDoorR = cabDoorR;
-            _cabFloorText = cabFloorText;
             _shaftDoors.Clear();
             _shaftDoors.AddRange(shaftDoors);
-            UpdateFloorDisplay();
         }
 
         public void CallToFloor(int floor)
@@ -92,10 +88,7 @@ namespace FicctModulo236.Interaction
 
                 int approxFloor = Mathf.RoundToInt(pos.y / BuildingSpec.FloorHeight);
                 if (approxFloor != _currentFloor)
-                {
                     _currentFloor = Mathf.Clamp(approxFloor, 0, BuildingSpec.FloorCount - 1);
-                    UpdateFloorDisplay();
-                }
 
                 if (Mathf.Abs(pos.y - targetY) < 0.01f)
                 {
@@ -105,7 +98,6 @@ namespace FicctModulo236.Interaction
                     _isMoving = false;
                     _doorsOpening = true;
                     _openTimer = doorStayOpenSeconds;
-                    UpdateFloorDisplay();
                 }
             }
             else if (_doorsOpening)
@@ -135,12 +127,6 @@ namespace FicctModulo236.Interaction
                 if (left != null) left.localPosition = new Vector3(left.localPosition.x, left.localPosition.y, -0.275f - slide);
                 if (right != null) right.localPosition = new Vector3(right.localPosition.x, right.localPosition.y, 0.275f + slide);
             }
-        }
-
-        private void UpdateFloorDisplay()
-        {
-            if (_cabFloorText != null)
-                _cabFloorText.text = _currentFloor == 0 ? "PB" : $"P{_currentFloor}";
         }
     }
 

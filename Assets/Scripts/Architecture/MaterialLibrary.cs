@@ -5,14 +5,14 @@ using UnityEngine.Rendering;
 namespace FicctModulo236.Architecture
 {
     /// <summary>
-    /// Creates and caches physically plausible materials matching the reference photos
-    /// of Módulo 236 (coral-red frame, white concrete, charcoal elevator wall, tiles, etc.).
-    /// Automatically adapts to Built-in Standard or URP Lit shaders.
+    /// Creates and caches textured, physically plausible materials matching the 11 reference photos
+    /// of Módulo 236 (coral-red frame, white concrete, porcelain tiles, brick plaza, pleated curtains, etc.).
     /// </summary>
     public sealed class MaterialLibrary
     {
         private readonly Dictionary<string, Material> _cache = new Dictionary<string, Material>();
         private readonly Shader _opaqueShader;
+        public TextureGenerator Textures { get; } = new TextureGenerator();
 
         public IReadOnlyDictionary<string, Material> CachedMaterials => _cache;
 
@@ -21,56 +21,136 @@ namespace FicctModulo236.Architecture
             _opaqueShader = DetectLitShader();
         }
 
-        public Material CoralRed => GetOrCreate("CoralRed", new Color(0.87f, 0.34f, 0.28f), 0.22f, 0.0f);
-        public Material WhiteConcrete => GetOrCreate("WhiteConcrete", new Color(0.93f, 0.92f, 0.89f), 0.18f, 0.0f);
-        public Material WarmWall => GetOrCreate("WarmWall", new Color(0.96f, 0.96f, 0.94f), 0.15f, 0.0f);
-        public Material CharcoalGray => GetOrCreate("CharcoalGray", new Color(0.22f, 0.24f, 0.26f), 0.25f, 0.05f);
-        public Material PorticoGray => GetOrCreate("PorticoGray", new Color(0.30f, 0.32f, 0.34f), 0.22f, 0.02f);
-        public Material TileFloor => GetOrCreate("TileFloor", new Color(0.75f, 0.77f, 0.78f), 0.55f, 0.05f);
-        public Material BathroomTile => GetOrCreate("BathroomTile", new Color(0.84f, 0.87f, 0.89f), 0.65f, 0.05f);
-        public Material AluminumMetal => GetOrCreate("AluminumMetal", new Color(0.72f, 0.74f, 0.76f), 0.70f, 0.80f);
-        public Material DarkMetal => GetOrCreate("DarkMetal", new Color(0.16f, 0.17f, 0.19f), 0.55f, 0.75f);
-        public Material WoodBrown => GetOrCreate("WoodBrown", new Color(0.36f, 0.21f, 0.12f), 0.38f, 0.0f);
-        public Material DarkWoodDoor => GetOrCreate("DarkWoodDoor", new Color(0.28f, 0.16f, 0.10f), 0.35f, 0.0f);
-        public Material CreamElevatorDoor => GetOrCreate("CreamElevatorDoor", new Color(0.86f, 0.85f, 0.79f), 0.50f, 0.35f);
+        public Material CoralRed => GetOrCreateTextured("CoralRed",
+            Textures.GetNoiseSurfaceTexture("Tex_CoralRed", new Color(0.84f, 0.31f, 0.26f), 0.04f),
+            new Vector2(2f, 2f), 0.16f, 0.0f);
+
+        public Material WhiteConcrete => GetOrCreateTextured("WhiteConcrete",
+            Textures.GetNoiseSurfaceTexture("Tex_WhiteConcrete", new Color(0.92f, 0.91f, 0.88f), 0.03f),
+            new Vector2(2f, 2f), 0.14f, 0.0f);
+
+        public Material WarmWall => GetOrCreateTextured("WarmWall",
+            Textures.GetNoiseSurfaceTexture("Tex_WarmWall", new Color(0.95f, 0.95f, 0.93f), 0.02f),
+            new Vector2(2f, 2f), 0.12f, 0.0f);
+
+        public Material CeilingWhite => GetEmissive("CeilingWhite", new Color(0.95f, 0.95f, 0.94f), new Color(0.24f, 0.24f, 0.24f));
+
+        public Material CharcoalGray => GetOrCreate("CharcoalGray", new Color(0.21f, 0.23f, 0.25f), 0.22f, 0.05f);
+        public Material PorticoGray => GetOrCreate("PorticoGray", new Color(0.28f, 0.30f, 0.32f), 0.20f, 0.02f);
+
+        public Material TileFloor => GetOrCreateTextured("TileFloor",
+            Textures.GetPorcelainTileTexture(), new Vector2(8f, 20f), 0.24f, 0.02f);
+
+        public Material BathroomTile => GetOrCreateTextured("BathroomTile",
+            Textures.GetPorcelainTileTexture(), new Vector2(4f, 4f), 0.38f, 0.02f);
+
+        public Material AluminumMetal => GetOrCreate("AluminumMetal", new Color(0.72f, 0.74f, 0.76f), 0.62f, 0.72f);
+        public Material DarkMetal => GetOrCreate("DarkMetal", new Color(0.16f, 0.17f, 0.19f), 0.48f, 0.68f);
+        public Material WoodBrown => GetOrCreate("WoodBrown", new Color(0.36f, 0.21f, 0.12f), 0.35f, 0.0f);
+        public Material DarkWoodDoor => GetOrCreate("DarkWoodDoor", new Color(0.28f, 0.16f, 0.10f), 0.32f, 0.0f);
+        public Material CreamElevatorDoor => GetOrCreate("CreamElevatorDoor", new Color(0.84f, 0.83f, 0.77f), 0.42f, 0.28f);
         public Material RoyalBlue => GetOrCreate("RoyalBlue", new Color(0.10f, 0.28f, 0.66f), 0.20f, 0.0f);
-        public Material CampusBlueRoof => GetOrCreate("CampusBlueRoof", new Color(0.16f, 0.43f, 0.72f), 0.45f, 0.35f);
-        public Material DeskWhite => GetOrCreate("DeskWhite", new Color(0.95f, 0.96f, 0.97f), 0.40f, 0.05f);
-        public Material MonitorScreen => GetOrCreate("MonitorScreen", new Color(0.08f, 0.13f, 0.20f), 0.80f, 0.10f);
+
+        public Material RoyalBlueCurtain => GetOrCreateTextured("RoyalBlueCurtain",
+            Textures.GetCurtainPleatTexture(), new Vector2(8f, 1f), 0.15f, 0.0f);
+
+        public Material CampusBlueRoof => GetOrCreateTextured("CampusBlueRoof",
+            Textures.GetCorrugatedRoofTexture(), new Vector2(12f, 4f), 0.38f, 0.30f, new Color(0.22f, 0.56f, 0.88f));
+
+        public Material DeskWhite => GetOrCreate("DeskWhite", new Color(0.93f, 0.94f, 0.96f), 0.35f, 0.04f);
+
+        public Material MonitorScreen => GetOrCreateTextured("MonitorScreen",
+            Textures.GetMonitorScreenTexture(), Vector2.one, 0.75f, 0.08f, Color.white);
+
         public Material BlackboardGreen => GetOrCreate("BlackboardGreen", new Color(0.12f, 0.28f, 0.19f), 0.25f, 0.0f);
-        public Material Whiteboard => GetOrCreate("Whiteboard", new Color(0.96f, 0.97f, 0.98f), 0.78f, 0.0f);
-        public Material CeramicWhite => GetOrCreate("CeramicWhite", new Color(0.96f, 0.97f, 0.98f), 0.82f, 0.05f);
-        public Material CorrugatedRoof => GetOrCreate("CorrugatedRoof", new Color(0.76f, 0.77f, 0.75f), 0.35f, 0.45f);
-        public Material RedBrickPlaza => GetOrCreate("RedBrickPlaza", new Color(0.67f, 0.31f, 0.23f), 0.15f, 0.0f);
-        public Material DirtParking => GetOrCreate("DirtParking", new Color(0.55f, 0.43f, 0.31f), 0.08f, 0.0f);
-        public Material AsphaltRoad => GetOrCreate("AsphaltRoad", new Color(0.24f, 0.25f, 0.26f), 0.18f, 0.0f);
-        public Material YellowCurb => GetOrCreate("YellowCurb", new Color(0.92f, 0.74f, 0.16f), 0.20f, 0.0f);
-        public Material GrassGreen => GetOrCreate("GrassGreen", new Color(0.24f, 0.47f, 0.19f), 0.10f, 0.0f);
-        public Material FoliageGreen => GetOrCreate("FoliageGreen", new Color(0.17f, 0.39f, 0.15f), 0.12f, 0.0f);
-        public Material TreeTrunk => GetOrCreate("TreeTrunk", new Color(0.35f, 0.25f, 0.17f), 0.10f, 0.0f);
+        public Material Whiteboard => GetOrCreate("Whiteboard", new Color(0.96f, 0.97f, 0.98f), 0.72f, 0.0f);
+        public Material CeramicWhite => GetOrCreate("CeramicWhite", new Color(0.95f, 0.96f, 0.97f), 0.75f, 0.04f);
+
+        public Material CorrugatedRoof => GetOrCreateTextured("CorrugatedRoof",
+            Textures.GetCorrugatedRoofTexture(), new Vector2(18f, 12f), 0.28f, 0.35f, new Color(0.74f, 0.75f, 0.74f));
+
+        public Material RedBrickPlaza => GetOrCreateTextured("RedBrickPlaza",
+            Textures.GetBrickPaverTexture(), new Vector2(16f, 48f), 0.14f, 0.0f);
+
+        public Material DirtParking => GetOrCreateTextured("DirtParking",
+            Textures.GetNoiseSurfaceTexture("Tex_DirtParking", new Color(0.49f, 0.38f, 0.28f), 0.09f),
+            new Vector2(10f, 24f), 0.06f, 0.0f);
+
+        public Material AsphaltRoad => GetOrCreateTextured("AsphaltRoad",
+            Textures.GetNoiseSurfaceTexture("Tex_Asphalt", new Color(0.23f, 0.24f, 0.25f), 0.05f),
+            new Vector2(8f, 24f), 0.15f, 0.0f);
+
+        public Material YellowCurb => GetOrCreate("YellowCurb", new Color(0.90f, 0.72f, 0.16f), 0.18f, 0.0f);
+
+        public Material GrassGreen => GetOrCreateTextured("GrassGreen",
+            Textures.GetNoiseSurfaceTexture("Tex_Grass", new Color(0.23f, 0.42f, 0.18f), 0.08f),
+            new Vector2(24f, 24f), 0.08f, 0.0f);
+
+        public Material FoliageGreen => GetOrCreateTextured("FoliageGreen",
+            Textures.GetNoiseSurfaceTexture("Tex_Foliage", new Color(0.18f, 0.38f, 0.15f), 0.10f),
+            new Vector2(3f, 3f), 0.10f, 0.0f);
+
+        public Material FoliageDark => GetOrCreateTextured("FoliageDark",
+            Textures.GetNoiseSurfaceTexture("Tex_FoliageDark", new Color(0.13f, 0.30f, 0.11f), 0.10f),
+            new Vector2(3f, 3f), 0.10f, 0.0f);
+
+        public Material TreeTrunk => GetOrCreate("TreeTrunk", new Color(0.32f, 0.23f, 0.16f), 0.10f, 0.0f);
         public Material CorkBoard => GetOrCreate("CorkBoard", new Color(0.72f, 0.54f, 0.35f), 0.10f, 0.0f);
         public Material BolivianRed => GetOrCreate("BolivianRed", new Color(0.82f, 0.13f, 0.14f), 0.2f, 0f);
         public Material BolivianYellow => GetOrCreate("BolivianYellow", new Color(0.96f, 0.81f, 0.14f), 0.2f, 0f);
         public Material BolivianGreen => GetOrCreate("BolivianGreen", new Color(0.08f, 0.48f, 0.22f), 0.2f, 0f);
-        public Material MuralBlue => GetOrCreate("MuralBlue", new Color(0.10f, 0.23f, 0.55f), 0.2f, 0f);
-        public Material MuralGold => GetOrCreate("MuralGold", new Color(0.84f, 0.67f, 0.22f), 0.35f, 0.2f);
 
-        public Material ClearGlass => GetTransparent("ClearGlass", new Color(0.64f, 0.78f, 0.86f, 0.36f), 0.90f);
-        public Material GreenGlass => GetTransparent("GreenGlass", new Color(0.34f, 0.60f, 0.54f, 0.48f), 0.88f);
-        public Material FluorescentGlow => GetEmissive("FluorescentGlow", Color.white, new Color(0.95f, 0.98f, 1.0f) * 1.6f);
+        public Material MuralFront => GetOrCreateTextured("MuralFront",
+            Textures.GetMuralTexture(), Vector2.one, 0.20f, 0.0f);
+
+        public Material ClearGlass => GetTransparent("ClearGlass", new Color(0.56f, 0.72f, 0.82f, 0.38f), 0.88f);
+        public Material GreenGlass => GetTransparent("GreenGlass", new Color(0.32f, 0.58f, 0.52f, 0.52f), 0.86f);
+        public Material FluorescentGlow => GetEmissive("FluorescentGlow", Color.white, new Color(0.95f, 0.98f, 1.0f) * 1.4f);
+
+        public Material GetSignMaterial(string text, Color bg, Color fg)
+        {
+            string safe = text.Replace(" ", "_").Replace("-", "_");
+            string matKey = $"Sign_{safe}_{bg.r:0.0}_{fg.r:0.0}";
+            if (_cache.TryGetValue(matKey, out Material existing)) return existing;
+
+            Texture2D tex = Textures.GetSignTexture($"Tex_{matKey}", text, bg, fg);
+            return GetOrCreateTextured(matKey, tex, Vector2.one, 0.22f, 0.0f, Color.white);
+        }
 
         public Material GetCarPaint(int index)
         {
             Color[] colors =
             {
-                new Color(0.88f, 0.89f, 0.91f),
+                new Color(0.86f, 0.87f, 0.89f),
                 new Color(0.20f, 0.22f, 0.25f),
                 new Color(0.72f, 0.15f, 0.16f),
                 new Color(0.16f, 0.32f, 0.58f),
                 new Color(0.55f, 0.58f, 0.60f)
             };
             int idx = Mathf.Abs(index) % colors.Length;
-            return GetOrCreate($"CarPaint_{idx}", colors[idx], 0.78f, 0.35f);
+            return GetOrCreate($"CarPaint_{idx}", colors[idx], 0.72f, 0.32f);
+        }
+
+        private Material GetOrCreateTextured(string key, Texture2D tex, Vector2 tiling, float smoothness, float metallic, Color? tint = null)
+        {
+            if (_cache.TryGetValue(key, out Material existing))
+                return existing;
+
+            var mat = new Material(_opaqueShader) { name = key };
+            SetColor(mat, tint ?? Color.white);
+            if (mat.HasProperty("_MainTex"))
+            {
+                mat.SetTexture("_MainTex", tex);
+                mat.SetTextureScale("_MainTex", tiling);
+            }
+            if (mat.HasProperty("_BaseMap"))
+            {
+                mat.SetTexture("_BaseMap", tex);
+                mat.SetTextureScale("_BaseMap", tiling);
+            }
+            SetSurfaceParams(mat, smoothness, metallic);
+            _cache[key] = mat;
+            return mat;
         }
 
         private Material GetOrCreate(string key, Color color, float smoothness, float metallic)
