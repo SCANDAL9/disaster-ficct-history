@@ -36,5 +36,10 @@ Repositorio de prueba en **Unity `6000.6.7f1`** con el modelado arquitectónico 
 2. Abre la escena `Assets/Scenes/Modulo236_FICCT.unity` y presiona el botón **Play (▶)** arriba al centro.
 3. Para regenerar toda la geometría desde cero dentro del editor: menú **`FICCT → Generate Modulo 236 Scene`**.
 
-### Opción 2: Ejecutable Linux compilado (si generaste `Builds/`)
-1. Desde terminal o desde Unity (`File → Build Profiles`), puedes compilar `Builds/FICCT_Modulo236.x86_64` y ejecutarlo directamente.
+### Opción 2: Ejecutable Linux compilado (recomendado desde terminal)
+1. Ejecuta `./play.sh` desde la raíz del proyecto (detecta automáticamente el entorno FHS en NixOS y abre el juego en ventana `1280x720`):
+   ```bash
+   ./play.sh
+   ```
+2. Si necesitas recompilar `Builds/FICCT_Modulo236.x86_64`, usa **`FICCT → Rebuild Scene and Build Linux Player`** en el editor o el flag `-executeMethod FicctModulo236.Editor.FicctSceneGenerator.BuildSceneAndLinuxPlayer`.
+   *(En NixOS no ejecutes `./Builds/FICCT_Modulo236.x86_64` directo sin FHS, porque SDL no encuentra las librerías de Wayland/X11 fuera del entorno FHS).*
