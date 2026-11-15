@@ -1,0 +1,263 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FicctModulo236.Architecture
+{
+    /// <summary>
+    /// Shared geometric primitive and mesh-combining helpers to avoid duplication
+    /// across ExteriorBuilder, InteriorBuilder, and CampusSiteBuilder.
+    /// </summary>
+    public static class MeshHelper
+    {
+        public static GameObject CreateGroup(string name, Transform parent, Vector3 localPos = default)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            return go;
+        }
+
+        public static GameObject CreateBox(
+            string name,
+            Transform parent,
+            Vector3 centerPos,
+            Vector3 size,
+            Material material,
+            bool addCollider = true)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = centerPos;
+            go.transform.localScale = size;
+
+            var renderer = go.GetComponent<MeshRenderer>();
+            if (renderer != null && material != null)
+                renderer.sharedMaterial = material;
+
+            if (!addCollider)
+            {
+                var col = go.GetComponent<Collider>();
+                if (col != null) Object.DestroyImmediate(col);
+            }
+
+            return go;
+        }
+
+        public static GameObject CreateCylinder(
+            string name,
+            Transform parent,
+            Vector3 centerPos,
+            Vector3 scale,
+            Material material,
+            bool addCollider = true)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = centerPos;
+            go.transform.localScale = scale;
+
+            var renderer = go.GetComponent<MeshRenderer>();
+            if (renderer != null && material != null)
+                renderer.sharedMaterial = material;
+
+            if (!addCollider)
+            {
+                var col = go.GetComponent<Collider>();
+                if (col != null) Object.DestroyImmediate(col);
+            }
+
+            return go;
+        }
+
+        /// <summary>
+        /// Builds a horizontal rectangular slab with optional rectangular openings (for stairs/elevators).
+        /// </summary>
+        public static void CreateSlabWithOpenings(
+            string name,
+            Transform parent,
+            float minX,
+            float maxX,
+            float minZ,
+            float maxZ,
+            float topY,
+            float thickness,
+            Material mat,
+            params Rect[] openings)
+        {
+            float centerY = topY - thickness * 0.5f;
+            if (openings == null || openings.Length == 0)
+            {
+                CreateBox(name, parent,
+                    new Vector3((minX + maxX) * 0.5f, centerY, (minZ + maxZ) * 0.5f),
+                    new Vector3(maxX - minX, thickness, maxZ - minZ),
+                    mat);
+                return;
+            }
+
+            // Collect unique sorted X and Z split lines from outer bounds and opening rectangles
+            var xs = new SortedSet<float> { minX, maxX };
+            var zs = new SortedSet<float> { minZ, maxZ };
+            foreach (Rect r in openings)
+            {
+                xs.Add(Mathf.Clamp(r.xMin, minX, maxX));
+                xs.Add(Mathf.Clamp(r.xMax, minX, maxX));
+                zs.Add(Mathf.Clamp(r.yMin, minZ, maxZ));
+                zs.Add(Mathf.Clamp(r.yMax, minZ, maxZ));
+            }
+
+            var xList = new List<float>(xs);
+            var zList = new List<float>(zs);
+            int part = 0;
+
+            for (int ix = 0; ix < xList.Count - 1; ix++)
+            {
+                float x0 = xList[ix];
+                float x1 = xList[ix + 1];
+                if (x1 - x0 < 0.01f) continue;
+
+                for (int iz = 0; iz < zList.Count - 1; iz++)
+                {
+                    float z0 = zList[iz];
+                    float z1 = zList[iz + 1];
+                    if (z1 - z0 < 0.01f) continue;
+
+                    Vector2 cellCenter = new Vector2((x0 + x1) * 0.5f, (z0 + z1) * 0.5f);
+                    bool insideOpening = false;
+                    foreach (Rect r in openings)
+                    {
+                        if (r.Contains(cellCenter))
+                        {
+                            insideOpening = true;
+                            break;
+                        }
+                    }
+
+                    if (!insideOpening)
+                    {
+                        CreateBox($"{name}_{part++}", parent,
+                            new Vector3(cellCenter.x, centerY, cellCenter.y),
+                            new Vector3(x1 - x0, thickness, z1 - z0),
+                            mat);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Builds a sloped roof panel oriented along local X (tilt around Z or X).
+        /// </summary>
+        public static GameObject CreateSlopedPanel(
+            string name,
+            Transform parent,
+            Vector3 centerPos,
+            Vector3 size,
+            Vector3 eulerAngles,
+            Material material)
+        {
+            GameObject go = CreateBox(name, parent, centerPos, size, material, true);
+            go.transform.localEulerAngles = eulerAngles;
+            return go;
+        }
+
+        /// <summary>
+        /// Combines static child MeshFilters grouped by shared material to keep draw calls low
+        /// (critical for 6 labs x 40 PCs = 240 workstations).
+        /// </summary>
+        public static void CombineStaticChildren(GameObject root, bool keepColliders = false)
+        {
+            var filters = root.GetComponentsInChildren<MeshFilter>();
+            var byMaterial = new Dictionary<Material, List<CombineInstance>>();
+
+            Matrix4x4 rootWorldToLocal = root.transform.worldToLocalMatrix;
+
+            foreach (MeshFilter mf in filters)
+            {
+                if (mf.gameObject == root) continue;
+                var mr = mf.GetComponent<MeshRenderer>();
+                if (mr == null || mr.sharedMaterial == null || mf.sharedMesh == null) continue;
+
+                if (!byMaterial.TryGetValue(mr.sharedMaterial, out var list))
+                {
+                    list = new List<CombineInstance>();
+                    byMaterial[mr.sharedMaterial] = list;
+                }
+
+                list.Add(new CombineInstance
+                {
+                    mesh = mf.sharedMesh,
+                    transform = rootWorldToLocal * mf.transform.localToWorldMatrix
+                });
+            }
+
+            if (byMaterial.Count == 0) return;
+
+            // Remove old child meshes (keep colliders only if requested via separate pass)
+            var toDestroy = new List<GameObject>();
+            foreach (MeshFilter mf in filters)
+            {
+                if (mf.gameObject != root)
+                    toDestroy.Add(mf.gameObject);
+            }
+
+            foreach (var kvp in byMaterial)
+            {
+                var combinedObj = new GameObject($"Combined_{kvp.Key.name}");
+                combinedObj.transform.SetParent(root.transform, false);
+
+                var mesh = new Mesh
+                {
+                    name = $"{root.name}_{kvp.Key.name}",
+                    indexFormat = UnityEngine.Rendering.IndexFormat.UInt32
+                };
+                mesh.CombineMeshes(kvp.Value.ToArray(), true, true);
+                mesh.RecalculateBounds();
+
+                var mf = combinedObj.AddComponent<MeshFilter>();
+                mf.sharedMesh = mesh;
+
+                var mr = combinedObj.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = kvp.Key;
+
+                if (keepColliders)
+                {
+                    var mc = combinedObj.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mesh;
+                }
+            }
+
+            foreach (GameObject old in toDestroy)
+                Object.DestroyImmediate(old);
+        }
+
+        /// <summary>
+        /// Adds a crisp 3D label sign with TextMesh (compatible out of the box without TMP setup).
+        /// </summary>
+        public static GameObject CreateTextSign(
+            string name,
+            Transform parent,
+            Vector3 localPos,
+            Vector3 eulerAngles,
+            string text,
+            Color textColor,
+            float characterSize = 0.08f,
+            int fontSize = 48)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localEulerAngles = eulerAngles;
+
+            var tm = go.AddComponent<TextMesh>();
+            tm.text = text;
+            tm.color = textColor;
+            tm.characterSize = characterSize;
+            tm.fontSize = fontSize;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontStyle = FontStyle.Bold;
+            return go;
+        }
+    }
+}
