@@ -1,0 +1,183 @@
+using System;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using FicctModulo236.Architecture;
+using FicctModulo236.Interaction;
+
+namespace FicctModulo236.Editor
+{
+    /// <summary>
+    /// Editor utility and CLI batchmode entrypoint that procedurally constructs
+    /// the complete Módulo 236 (FICCT - UAGRM) scene, saves it to Assets/Scenes/Modulo236_FICCT.unity,
+    /// configures Build Settings, and verifies architectural counts.
+    /// </summary>
+    public static class FicctSceneGenerator
+    {
+        public const string ScenePath = "Assets/Scenes/Modulo236_FICCT.unity";
+
+        [MenuItem("FICCT/Generate Modulo 236 Scene")]
+        public static void BuildAndSaveScene()
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            SetupLighting();
+
+            var mats = new MaterialLibrary();
+            var root = new GameObject("Modulo236_FICCT_World");
+
+            new ExteriorBuilder(mats).Build(root.transform);
+            new InteriorBuilder(mats).Build(root.transform);
+            new CampusSiteBuilder(mats).Build(root.transform);
+
+            CreatePlayer(root.transform);
+            VerifyStructuralCounts(root.transform);
+            PersistGeneratedAssets(mats, root.transform);
+
+            EnsureDirectory("Assets/Scenes");
+            bool saved = EditorSceneManager.SaveScene(scene, ScenePath);
+            if (!saved)
+                throw new InvalidOperationException($"Failed to save scene at {ScenePath}");
+
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(ScenePath, true)
+            };
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log($"[FICCT] Scene generated and saved successfully: {ScenePath}");
+        }
+
+        private static void SetupLighting()
+        {
+            var sunObj = new GameObject("DirectionalSun");
+            var sun = sunObj.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1.0f, 0.96f, 0.90f);
+            sun.intensity = 1.25f;
+            sun.shadows = LightShadows.Soft;
+            sunObj.transform.eulerAngles = new Vector3(48f, -38f, 0f);
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.72f, 0.80f, 0.90f);
+            RenderSettings.ambientEquatorColor = new Color(0.62f, 0.60f, 0.56f);
+            RenderSettings.ambientGroundColor = new Color(0.32f, 0.30f, 0.28f);
+        }
+
+        private static void CreatePlayer(Transform parent)
+        {
+            var player = new GameObject("Player_FirstPerson");
+            player.transform.SetParent(parent, false);
+            player.transform.position = new Vector3(11.5f, 1.0f, -12.0f);
+            player.transform.LookAt(new Vector3(0f, 7.0f, 10.0f));
+
+            var cc = player.AddComponent<CharacterController>();
+            cc.height = 1.75f;
+            cc.radius = 0.32f;
+            cc.center = new Vector3(0f, 0.88f, 0f);
+            cc.stepOffset = 0.35f;
+
+            var camObj = new GameObject("MainCamera");
+            camObj.tag = "MainCamera";
+            camObj.transform.SetParent(player.transform, false);
+            camObj.transform.localPosition = new Vector3(0f, 1.62f, 0f);
+            var cam = camObj.AddComponent<Camera>();
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 250f;
+            cam.fieldOfView = 65f;
+            camObj.AddComponent<AudioListener>();
+
+            var flashObj = new GameObject("Flashlight");
+            flashObj.transform.SetParent(camObj.transform, false);
+            var spot = flashObj.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.range = 25f;
+            spot.spotAngle = 52f;
+            spot.intensity = 2.2f;
+            spot.enabled = false;
+
+            player.AddComponent<FirstPersonController>();
+        }
+
+        private static void VerifyStructuralCounts(Transform root)
+        {
+            int elevators = root.GetComponentsInChildren<ElevatorController>(true).Length;
+            int doors = root.GetComponentsInChildren<DoorController>(true).Length;
+
+            int classroomsF1To3 = 0;
+            int labsF4 = 0;
+            int bathroomsF1To3 = 0;
+            int bathroomsF4 = 0;
+
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("Room_236-1") || t.name.StartsWith("Room_236-2") || t.name.StartsWith("Room_236-3"))
+                    classroomsF1To3++;
+                else if (t.name.StartsWith("Room_LAB-4"))
+                    labsF4++;
+                else if (t.name.StartsWith("Bathroom_") && (t.name.EndsWith("_F1") || t.name.EndsWith("_F2") || t.name.EndsWith("_F3")))
+                    bathroomsF1To3++;
+                else if (t.name.StartsWith("Bathroom_") && t.name.EndsWith("_F4"))
+                    bathroomsF4++;
+            }
+
+            if (elevators != 2) throw new InvalidOperationException($"Expected 2 elevators, got {elevators}");
+            if (classroomsF1To3 != 18) throw new InvalidOperationException($"Expected 18 classrooms across floors 1-3, got {classroomsF1To3}");
+            if (labsF4 != 6) throw new InvalidOperationException($"Expected 6 computer labs on floor 4, got {labsF4}");
+            if (bathroomsF1To3 != 6) throw new InvalidOperationException($"Expected 6 bathrooms across floors 1-3, got {bathroomsF1To3}");
+            if (bathroomsF4 != 1) throw new InvalidOperationException($"Expected 1 bathroom on floor 4, got {bathroomsF4}");
+
+            Debug.Log($"[FICCT] Verified: {elevators} elevators, {classroomsF1To3} classrooms (F1-F3), {labsF4} computer labs (F4 x 40 PCs), {bathroomsF1To3} bathrooms (F1-F3), {bathroomsF4} bathroom (F4), {doors} interactive doors.");
+        }
+
+        private static void PersistGeneratedAssets(MaterialLibrary mats, Transform root)
+        {
+            EnsureDirectory("Assets/Generated/Materials");
+            EnsureDirectory("Assets/Generated/Meshes");
+
+            foreach (var kvp in mats.CachedMaterials)
+            {
+                string matPath = $"Assets/Generated/Materials/{kvp.Key}.mat";
+                if (AssetDatabase.LoadAssetAtPath<Material>(matPath) == null)
+                    AssetDatabase.CreateAsset(kvp.Value, matPath);
+                else
+                {
+                    Material existing = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                    EditorUtility.CopySerialized(kvp.Value, existing);
+                    // Rebind renderers using the in-memory material to the persisted asset
+                    foreach (MeshRenderer mr in root.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr.sharedMaterial == kvp.Value)
+                            mr.sharedMaterial = existing;
+                    }
+                }
+            }
+
+            int meshIdx = 0;
+            foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh mesh = mf.sharedMesh;
+                if (mesh == null || AssetDatabase.Contains(mesh)) continue;
+                string safeName = string.IsNullOrEmpty(mesh.name) ? $"Mesh_{meshIdx}" : mesh.name.Replace("/", "_");
+                string meshPath = $"Assets/Generated/Meshes/{safeName}_{meshIdx++}.asset";
+                AssetDatabase.CreateAsset(mesh, meshPath);
+            }
+        }
+
+        private static void EnsureDirectory(string assetFolder)
+        {
+            if (AssetDatabase.IsValidFolder(assetFolder)) return;
+            string[] parts = assetFolder.Split('/');
+            string current = parts[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string next = $"{current}/{parts[i]}";
+                if (!AssetDatabase.IsValidFolder(next))
+                    AssetDatabase.CreateFolder(current, parts[i]);
+                current = next;
+            }
+        }
+    }
+}

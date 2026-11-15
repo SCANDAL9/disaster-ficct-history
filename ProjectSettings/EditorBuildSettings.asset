@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/Modulo236_FICCT.unity
+    guid: e8033f1aafbf1468f937031de974bd98
   m_configObjects: {}

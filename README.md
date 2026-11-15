@@ -1,0 +1,34 @@
+# TERROR EN LA FICCT — Módulo 236 (UAGRM) en Unity 6
+
+Repositorio de prueba en **Unity `6000.6.7f1`** con el modelado arquitectónico del **Módulo 236 (FICCT)** de la Universidad Autónoma Gabriel René Moreno (Santa Cruz de la Sierra, Bolivia), construido a partir de referencias fotográficas exteriores e interiores.
+
+## Qué incluye
+
+- **Exterior exacto (`ExteriorBuilder`):**
+  - Marco perimetral rojo coral con numeración blanca `236` en las esquinas frontales.
+  - Fachada frontal de 3 crujías: pórtico de doble altura gris oscuro, rampa + gradas + barandas + setos + bandera tricolor + mural lateral azul/dorado en planta baja, **balcón abierto** en el 1.er piso con baranda metálica y pasamanos de madera, paneles sólidos en el 2.do piso, ventanales de 4 paños en los pisos 3 y 4, y celosías horizontales en el eje central.
+  - Fachadas laterales de 13 crujías con galería porticada en planta baja, retícula *brise-soleil* en pisos 1–4 y condensadores de A/C.
+  - Techo inclinado gris claro remetido tras el parapeto y 3 volúmenes técnicos en azotea.
+- **Interior completo de 5 plantas (`InteriorBuilder`):**
+  - **Planta Baja (0):** Hall de ingreso, oficinas con mamparas de vidrio verdoso, tablero de corcho, núcleo de **2 ascensores** en muro gris oscuro y escaleras principal y trasera.
+  - **Plantas 1 a 3:** Pasillo central iluminado con ventanas altas y entradas remetidas (`236-11` a `236-36`), **6 aulas por piso** (3 por lado) y **2 baños al fondo** (Damas y Varones).
+  - **Planta 4:** **6 laboratorios de computación** (`LAB-41` a `LAB-46`, 3 por lado) equipados con **40 computadores por aula** (mesas blancas con borde azul, sillas azules, monitores, gabinetes y cortinas azul rey) más **1 baño al final** y sala de servidores.
+- **Entorno (`CampusSiteBuilder`):**
+  - **Plaza lateral** de adoquín rojo con pasillo techado azul, bancas, árboles y borde de cancha.
+  - **Parqueo exterior** con vehículos estacionados, acera amarilla, calle y pasillo techado azul.
+- **Exploración interactiva (`Assets/Scripts/Interaction/`):**
+  - Controlador en primera persona (`FirstPersonController`) con interacción en los **2 ascensores** (`ElevatorController`) y puertas (`DoorController`).
+
+## Controles en modo Play
+
+- `WASD` / Flechas: Moverse (`Shift` correr, `Espacio` saltar)
+- `Mouse`: Mirar (Click para capturar ratón, `Esc` para liberar)
+- `E`: Abrir/cerrar puertas y llamar/usar cualquiera de los 2 ascensores
+- `0`–`4`: Teletransporte directo a Planta Baja (0) o Pisos 1–4
+- `5`: Vista exterior frente al módulo
+- `F`: Encender/apagar linterna | `H`: Mostrar/ocultar ayuda
+
+## Cómo abrir y regenerar la escena
+
+1. Abre el proyecto en **Unity Hub** con Unity `6000.6.7f1` y carga `Assets/Scenes/Modulo236_FICCT.unity`.
+2. Para regenerar toda la geometría desde cero dentro del editor: menú **`FICCT → Generate Modulo 236 Scene`**.
