@@ -50,6 +50,8 @@ namespace FicctModulo236.Architecture
         public Material DarkWoodDoor => GetOrCreate("DarkWoodDoor", new Color(0.28f, 0.16f, 0.10f), 0.32f, 0.0f);
         public Material CreamElevatorDoor => GetOrCreate("CreamElevatorDoor", new Color(0.84f, 0.83f, 0.77f), 0.42f, 0.28f);
         public Material RoyalBlue => GetOrCreate("RoyalBlue", new Color(0.10f, 0.28f, 0.66f), 0.20f, 0.0f);
+        public Material HandicapBlue => GetOrCreate("HandicapBlue", new Color(0.12f, 0.52f, 0.88f), 0.25f, 0.0f);
+        public Material LimeGreen => GetOrCreate("LimeGreen", new Color(0.60f, 0.80f, 0.20f), 0.30f, 0.0f);
 
         public Material RoyalBlueCurtain => GetOrCreateTextured("RoyalBlueCurtain",
             Textures.GetCurtainPleatTexture(), new Vector2(8f, 1f), 0.15f, 0.0f);

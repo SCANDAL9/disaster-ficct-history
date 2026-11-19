@@ -7,23 +7,24 @@ namespace FicctModulo236.Interaction
     /// Playable character controller (1st-person & toggleable 3rd-person with [V])
     /// supporting walking, sprinting, jumping, crouching, flashlight, and interacting
     /// with Módulo 236 doors and both elevators.
+    /// Eliminates Dutch roll, snapping, and stiff turning with smooth orbit and direction slerp.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed class FirstPersonController : MonoBehaviour
     {
         [Header("Movement")]
-        [SerializeField] private float walkSpeed = 5.2f;
-        [SerializeField] private float sprintSpeed = 9.2f;
-        [SerializeField] private float crouchSpeed = 2.8f;
+        [SerializeField] private float walkSpeed = 5.0f;
+        [SerializeField] private float sprintSpeed = 8.8f;
+        [SerializeField] private float crouchSpeed = 2.6f;
         [SerializeField] private float jumpSpeed = 5.6f;
         [SerializeField] private float gravity = 18.0f;
-        [SerializeField] private float mouseSensitivity = 2.2f;
+        [SerializeField] private float mouseSensitivity = 1.6f;
 
         [Header("Camera & Body")]
         [SerializeField] private float standingHeight = 1.75f;
         [SerializeField] private float crouchHeight = 1.05f;
         [SerializeField] private float thirdPersonDistance = 3.2f;
-        [SerializeField] private float thirdPersonHeight = 1.85f;
+        [SerializeField] private float thirdPersonHeight = 1.75f;
         [SerializeField] private float interactDistance = 3.4f;
 
         [SerializeField] private GameObject characterBody;
@@ -35,7 +36,10 @@ namespace FicctModulo236.Interaction
         private CharacterController _controller;
         private Camera _cam;
         private Light _flashlight;
+
+        private float _yaw;
         private float _pitch;
+        private float _currentCamDist;
         private float _verticalVelocity;
         private bool _cursorLocked = true;
         private bool _thirdPerson;
@@ -65,6 +69,12 @@ namespace FicctModulo236.Interaction
                 _flashlight = _cam.GetComponentInChildren<Light>();
                 if (_flashlight != null) _flashlight.enabled = false;
             }
+
+            _yaw = transform.eulerAngles.y;
+            _pitch = 0f;
+            _currentCamDist = thirdPersonDistance;
+            transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+
             ApplyViewMode();
             SetCursorLock(true);
         }
@@ -99,8 +109,19 @@ namespace FicctModulo236.Interaction
             float mx = Input.GetAxis("Mouse X") * mouseSensitivity;
             float my = Input.GetAxis("Mouse Y") * mouseSensitivity;
 
-            transform.Rotate(Vector3.up * mx);
-            _pitch = Mathf.Clamp(_pitch - my, -82f, 82f);
+            _yaw += mx;
+            if (_yaw > 360f) _yaw -= 360f;
+            else if (_yaw < -360f) _yaw += 360f;
+
+            if (_thirdPerson)
+            {
+                _pitch = Mathf.Clamp(_pitch - my, -35f, 65f);
+            }
+            else
+            {
+                _pitch = Mathf.Clamp(_pitch - my, -80f, 80f);
+                transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+            }
         }
 
         private void HandleMovement()
@@ -112,7 +133,22 @@ namespace FicctModulo236.Interaction
 
             float moveX = Input.GetAxisRaw("Horizontal");
             float moveZ = Input.GetAxisRaw("Vertical");
-            Vector3 move = (transform.right * moveX + transform.forward * moveZ).normalized;
+
+            Vector3 moveDir = Vector3.zero;
+            if (_thirdPerson && _cam != null)
+            {
+                Vector3 camFwd = _cam.transform.forward;
+                camFwd.y = 0f;
+                camFwd.Normalize();
+                Vector3 camRight = _cam.transform.right;
+                camRight.y = 0f;
+                camRight.Normalize();
+                moveDir = (camRight * moveX + camFwd * moveZ).normalized;
+            }
+            else
+            {
+                moveDir = (transform.right * moveX + transform.forward * moveZ).normalized;
+            }
 
             bool sprinting = !_crouching && Input.GetKey(KeyCode.LeftShift);
             float speed = _crouching ? crouchSpeed : (sprinting ? sprintSpeed : walkSpeed);
@@ -125,14 +161,21 @@ namespace FicctModulo236.Interaction
             }
             _verticalVelocity -= gravity * Time.deltaTime;
 
-            Vector3 velocity = move * speed + Vector3.up * _verticalVelocity;
+            Vector3 velocity = moveDir * speed + Vector3.up * _verticalVelocity;
             _controller.Move(velocity * Time.deltaTime);
 
-            float planarSpeed = new Vector3(move.x, 0f, move.z).magnitude * speed;
-            if (_controller.isGrounded && planarSpeed > 0.2f)
+            bool isMoving = moveDir.sqrMagnitude > 0.001f;
+            if (_thirdPerson && characterBody != null && isMoving)
+            {
+                Quaternion targetBodyRot = Quaternion.LookRotation(moveDir);
+                characterBody.transform.rotation = Quaternion.Slerp(
+                    characterBody.transform.rotation, targetBodyRot, Time.deltaTime * 14f);
+            }
+
+            if (_controller.isGrounded && isMoving)
                 _walkCycle += Time.deltaTime * (sprinting ? 11f : 7.5f);
             else
-                _walkCycle = Mathf.Lerp(_walkCycle, 0f, Time.deltaTime * 8f);
+                _walkCycle = 0f;
         }
 
         private void UpdateCameraAndAnimation()
@@ -143,32 +186,41 @@ namespace FicctModulo236.Interaction
                 if (_thirdPerson)
                 {
                     Vector3 pivot = transform.position + Vector3.up * thirdPersonHeight;
-                    Quaternion lookRot = Quaternion.Euler(_pitch, transform.eulerAngles.y, 0f);
-                    Vector3 desiredOffset = lookRot * new Vector3(0f, 0f, -thirdPersonDistance);
-                    float dist = thirdPersonDistance;
-                    if (Physics.Raycast(pivot, desiredOffset.normalized, out RaycastHit hit, thirdPersonDistance, ~0, QueryTriggerInteraction.Ignore))
+                    Quaternion camRot = Quaternion.Euler(_pitch, _yaw, 0f);
+                    Vector3 desiredOffset = camRot * new Vector3(0f, 0f, -thirdPersonDistance);
+
+                    float targetDist = thirdPersonDistance;
+                    if (Physics.SphereCast(pivot, 0.22f, desiredOffset.normalized, out RaycastHit hit, thirdPersonDistance, ~0, QueryTriggerInteraction.Ignore))
                     {
                         if (!hit.transform.IsChildOf(transform))
-                            dist = Mathf.Max(0.45f, hit.distance - 0.2f);
+                            targetDist = Mathf.Clamp(hit.distance - 0.15f, 0.70f, thirdPersonDistance);
                     }
-                    _cam.transform.position = pivot + desiredOffset.normalized * dist;
-                    _cam.transform.rotation = lookRot;
+
+                    _currentCamDist = Mathf.Lerp(_currentCamDist, targetDist, Time.deltaTime * 15f);
+                    _cam.transform.position = pivot + desiredOffset.normalized * _currentCamDist;
+                    _cam.transform.rotation = camRot;
                 }
                 else
                 {
-                    float bob = _controller.isGrounded ? Mathf.Sin(_walkCycle) * 0.035f : 0f;
+                    float bob = (_controller.isGrounded && _walkCycle > 0f) ? Mathf.Sin(_walkCycle) * 0.035f : 0f;
                     _cam.transform.localPosition = new Vector3(0f, eyeY + bob, 0f);
-                    _cam.transform.localEulerAngles = new Vector3(_pitch, 0f, 0f);
+                    _cam.transform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
                 }
             }
 
             if (characterBody != null && characterBody.activeSelf)
             {
-                float swing = Mathf.Sin(_walkCycle) * 32f;
-                if (leftArm != null) leftArm.localEulerAngles = new Vector3(swing, 0f, 0f);
-                if (rightArm != null) rightArm.localEulerAngles = new Vector3(-swing, 0f, 0f);
-                if (leftLeg != null) leftLeg.localEulerAngles = new Vector3(-swing, 0f, 0f);
-                if (rightLeg != null) rightLeg.localEulerAngles = new Vector3(swing, 0f, 0f);
+                bool isWalking = _walkCycle > 0f;
+                float swing = isWalking ? Mathf.Sin(_walkCycle) * 32f : 0f;
+
+                if (leftArm != null)
+                    leftArm.localRotation = Quaternion.Slerp(leftArm.localRotation, Quaternion.Euler(swing, 0f, 0f), Time.deltaTime * 15f);
+                if (rightArm != null)
+                    rightArm.localRotation = Quaternion.Slerp(rightArm.localRotation, Quaternion.Euler(-swing, 0f, 0f), Time.deltaTime * 15f);
+                if (leftLeg != null)
+                    leftLeg.localRotation = Quaternion.Slerp(leftLeg.localRotation, Quaternion.Euler(-swing, 0f, 0f), Time.deltaTime * 15f);
+                if (rightLeg != null)
+                    rightLeg.localRotation = Quaternion.Slerp(rightLeg.localRotation, Quaternion.Euler(swing, 0f, 0f), Time.deltaTime * 15f);
 
                 float scaleY = _crouching ? 0.68f : 1.0f;
                 characterBody.transform.localScale = Vector3.Lerp(
@@ -212,6 +264,10 @@ namespace FicctModulo236.Interaction
             if (Input.GetKeyDown(KeyCode.V))
             {
                 _thirdPerson = !_thirdPerson;
+                if (!_thirdPerson)
+                {
+                    transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+                }
                 ApplyViewMode();
             }
 
@@ -233,7 +289,13 @@ namespace FicctModulo236.Interaction
         private void ApplyViewMode()
         {
             if (characterBody != null)
+            {
                 characterBody.SetActive(_thirdPerson);
+                if (_thirdPerson)
+                {
+                    characterBody.transform.localRotation = Quaternion.identity;
+                }
+            }
         }
 
         private void TeleportTo(Vector3 pos)

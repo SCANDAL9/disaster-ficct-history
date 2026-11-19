@@ -129,11 +129,14 @@ namespace FicctModulo236.Architecture
                 new Vector3(-8.35f, 1.85f, 0.65f),
                 new Vector3(1.85f, 3.70f, 0.56f), _mats.MuralFront);
 
-            // 4. Floor 1 open balcony railing spanning across all 3 front bays
+            // 4. Floor 1 open balcony railing spanning across all 3 front bays with closed corners (no gaps)
             float balcY = BuildingSpec.FloorY(1);
             BuildBalconyRailing(front.transform, new Vector3(-9.35f, balcY, 0.42f), new Vector3(9.35f, balcY, 0.42f), 1.05f);
             BuildBalconyRailing(front.transform, new Vector3(-9.85f, balcY, 0.90f), new Vector3(-9.85f, balcY, 3.75f), 1.05f);
             BuildBalconyRailing(front.transform, new Vector3(9.85f, balcY, 0.90f), new Vector3(9.85f, balcY, 3.75f), 1.05f);
+            // Corner connections to eliminate gaps between front and side railings
+            BuildBalconyRailing(front.transform, new Vector3(-9.35f, balcY, 0.42f), new Vector3(-9.85f, balcY, 0.90f), 1.05f);
+            BuildBalconyRailing(front.transform, new Vector3(9.35f, balcY, 0.42f), new Vector3(9.85f, balcY, 0.90f), 1.05f);
 
             // Under-balcony AC condenser units on white ground wall (photos 1 & 3)
             BuildAcUnit(front.transform, new Vector3(-6.2f, 2.55f, 3.62f), 0f);

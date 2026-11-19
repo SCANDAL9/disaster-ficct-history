@@ -59,6 +59,11 @@ namespace FicctModulo236.Architecture
             for (float z = 4f; z <= 44f; z += 7.5f)
                 BuildBench(plaza.transform, new Vector3(-16.1f, -0.27f, z), 90f);
 
+            // Outdoor student study tables with attached benches under trees (photo 13.24.21)
+            BuildOutdoorStudyTable(plaza.transform, new Vector3(-13.5f, -0.27f, 12.0f));
+            BuildOutdoorStudyTable(plaza.transform, new Vector3(-13.5f, -0.27f, 22.0f));
+            BuildOutdoorStudyTable(plaza.transform, new Vector3(-13.5f, -0.27f, 32.0f));
+
             // Adjacent fenced campus futsal court edge visible in aerial photo 7
             MeshHelper.CreateBox("FutsalCourtFloor", plaza.transform,
                 new Vector3(-33.5f, -0.32f, 24.0f), new Vector3(12.0f, 0.12f, 26.0f), _mats.AsphaltRoad);
@@ -69,12 +74,31 @@ namespace FicctModulo236.Architecture
             }
         }
 
+        private void BuildOutdoorStudyTable(Transform parent, Vector3 pos)
+        {
+            GameObject tbl = MeshHelper.CreateGroup("StudyTableGroup", parent, pos);
+            MeshHelper.CreateBox("TableTop", tbl.transform,
+                new Vector3(0f, 0.74f, 0f), new Vector3(1.80f, 0.10f, 1.00f), _mats.WoodBrown);
+            MeshHelper.CreateBox("TableBase", tbl.transform,
+                new Vector3(0f, 0.35f, 0f), new Vector3(1.40f, 0.70f, 0.60f), _mats.WhiteConcrete);
+            MeshHelper.CreateBox("BenchL", tbl.transform,
+                new Vector3(0f, 0.44f, -0.85f), new Vector3(1.80f, 0.08f, 0.38f), _mats.WoodBrown);
+            MeshHelper.CreateBox("BenchR", tbl.transform,
+                new Vector3(0f, 0.44f, 0.85f), new Vector3(1.80f, 0.08f, 0.38f), _mats.WoodBrown);
+        }
+
         private void BuildParkingAndRoad(Transform parent)
         {
             GameObject park = MeshHelper.CreateGroup("ParkingSide", parent);
 
             MeshHelper.CreateBox("ParkingLotSurface", park.transform,
                 new Vector3(18.2f, -0.34f, 25.0f), new Vector3(12.5f, 0.14f, 44.0f), _mats.DirtParking);
+
+            // Blue handicap parking bay with yellow wheel stop (photo 13.24.20)
+            MeshHelper.CreateBox("HandicapBay", park.transform,
+                new Vector3(13.2f, -0.26f, 6.0f), new Vector3(3.2f, 0.02f, 4.8f), _mats.HandicapBlue);
+            MeshHelper.CreateBox("WheelStopYellow", park.transform,
+                new Vector3(12.5f, -0.20f, 4.0f), new Vector3(0.20f, 0.14f, 1.8f), _mats.YellowCurb);
 
             BuildBlueRoofWalkway(park.transform, 25.6f, 2.0f, 48.0f);
 

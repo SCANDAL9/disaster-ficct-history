@@ -89,7 +89,7 @@ namespace FicctModulo236.Editor
             var player = new GameObject("Player_FirstPerson");
             player.transform.SetParent(parent, false);
             player.transform.position = new Vector3(0f, 0.2f, -9.5f);
-            player.transform.LookAt(new Vector3(0f, 3.5f, 3.0f));
+            player.transform.rotation = Quaternion.identity;
 
             var cc = player.AddComponent<CharacterController>();
             cc.height = 1.75f;
