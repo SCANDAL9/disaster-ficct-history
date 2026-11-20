@@ -97,6 +97,16 @@ namespace FicctModulo236.Architecture
             new Vector2(3f, 3f), 0.10f, 0.0f);
 
         public Material TreeTrunk => GetOrCreate("TreeTrunk", new Color(0.32f, 0.23f, 0.16f), 0.10f, 0.0f);
+        public Material PalmTrunk => GetOrCreate("PalmTrunk", new Color(0.36f, 0.30f, 0.22f), 0.12f, 0.0f);
+        public Material PalmFrond => GetOrCreate("PalmFrond", new Color(0.16f, 0.38f, 0.10f), 0.22f, 0.0f);
+        public Material LightGreyConcrete => GetOrCreate("LightGreyConcrete", new Color(0.82f, 0.83f, 0.84f), 0.15f, 0.0f);
+        public Material StudyTableTerracotta => GetOrCreate("StudyTableTerracotta", new Color(0.76f, 0.45f, 0.33f), 0.12f, 0.0f);
+        public Material WroughtIron => GetOrCreate("WroughtIron", new Color(0.12f, 0.13f, 0.14f), 0.45f, 0.65f);
+        public Material OldBuildingWall => GetOrCreate("OldBuildingWall", new Color(0.85f, 0.82f, 0.77f), 0.10f, 0.0f);
+        public Material Building225Grey => GetOrCreate("Building225Grey", new Color(0.25f, 0.27f, 0.30f), 0.20f, 0.02f);
+        public Material FulBannerGreen => GetOrCreate("FulBannerGreen", new Color(0.12f, 0.50f, 0.22f), 0.25f, 0.0f);
+        public Material SatelliteDishBlue => GetOrCreate("SatelliteDishBlue", new Color(0.15f, 0.38f, 0.75f), 0.55f, 0.25f);
+        public Material MetalGrate => GetOrCreate("MetalGrate", new Color(0.18f, 0.19f, 0.20f), 0.35f, 0.50f);
         public Material CorkBoard => GetOrCreate("CorkBoard", new Color(0.72f, 0.54f, 0.35f), 0.10f, 0.0f);
         public Material BolivianRed => GetOrCreate("BolivianRed", new Color(0.82f, 0.13f, 0.14f), 0.2f, 0f);
         public Material BolivianYellow => GetOrCreate("BolivianYellow", new Color(0.96f, 0.81f, 0.14f), 0.2f, 0f);

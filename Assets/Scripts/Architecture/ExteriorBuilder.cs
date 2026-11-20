@@ -32,27 +32,28 @@ namespace FicctModulo236.Architecture
 
         private void BuildCoralRedFrame(Transform parent)
         {
-            GameObject frame = MeshHelper.CreateGroup("CoralRedFrame", parent);
+            // Concrete framing structure of Módulo 236: white concrete finish per real reference photo 58
+            GameObject frame = MeshHelper.CreateGroup("StructuralConcreteFrame", parent);
             float fw = BuildingSpec.RedFrameWidth;
             float fd = BuildingSpec.RedFrameDepth;
             float topY = BuildingSpec.ParapetTopY;
             float hw = BuildingSpec.HalfWidth;
             float len = BuildingSpec.BuildingLength;
 
-            // Front U-shaped coral-red frame (slight proud offset eliminates any z-fighting)
+            // Front U-shaped concrete frame (slight proud offset eliminates any z-fighting)
             MeshHelper.CreateBox("FrontFrame_Left", frame.transform,
                 new Vector3(-hw + fw * 0.5f, topY * 0.5f, fd * 0.5f),
-                new Vector3(fw + 0.04f, topY, fd + 0.04f), _mats.CoralRed);
+                new Vector3(fw + 0.04f, topY, fd + 0.04f), _mats.WhiteConcrete);
 
             MeshHelper.CreateBox("FrontFrame_Right", frame.transform,
                 new Vector3(hw - fw * 0.5f, topY * 0.5f, fd * 0.5f),
-                new Vector3(fw + 0.04f, topY, fd + 0.04f), _mats.CoralRed);
+                new Vector3(fw + 0.04f, topY, fd + 0.04f), _mats.WhiteConcrete);
 
             MeshHelper.CreateBox("FrontFrame_Top", frame.transform,
                 new Vector3(0f, topY - fw * 0.5f, fd * 0.5f),
-                new Vector3(BuildingSpec.BuildingWidth + 0.04f, fw, fd + 0.04f), _mats.CoralRed);
+                new Vector3(BuildingSpec.BuildingWidth + 0.04f, fw, fd + 0.04f), _mats.WhiteConcrete);
 
-            // Long side top coral-red cornice beams (between front and rear frames)
+            // Long side top cornice beams (between front and rear frames)
             float sideBeamH = 0.78f;
             float sideBeamW = 0.58f;
             float midLen = len - fd * 2f;
@@ -60,19 +61,19 @@ namespace FicctModulo236.Architecture
             {
                 MeshHelper.CreateBox($"SideCornice_{(side < 0 ? "L" : "R")}", frame.transform,
                     new Vector3(side * (hw - sideBeamW * 0.5f + 0.01f), topY - sideBeamH * 0.5f, len * 0.5f),
-                    new Vector3(sideBeamW, sideBeamH, midLen), _mats.CoralRed);
+                    new Vector3(sideBeamW, sideBeamH, midLen), _mats.WhiteConcrete);
 
-                // Rear vertical red corners
+                // Rear vertical concrete corners
                 MeshHelper.CreateBox($"RearCorner_{(side < 0 ? "L" : "R")}", frame.transform,
                     new Vector3(side * (hw - fw * 0.5f), topY * 0.5f, len - fd * 0.5f),
-                    new Vector3(fw + 0.04f, topY, fd + 0.04f), _mats.CoralRed);
+                    new Vector3(fw + 0.04f, topY, fd + 0.04f), _mats.WhiteConcrete);
             }
 
             MeshHelper.CreateBox("RearFrame_Top", frame.transform,
                 new Vector3(0f, topY - fw * 0.5f, len - fd * 0.5f),
-                new Vector3(BuildingSpec.BuildingWidth + 0.04f, fw, fd + 0.04f), _mats.CoralRed);
+                new Vector3(BuildingSpec.BuildingWidth + 0.04f, fw, fd + 0.04f), _mats.WhiteConcrete);
 
-            // Crisp single-sided "236" quad signs on both front coral-red pillars (photos 0 & 9)
+            // Crisp single-sided "236" quad signs on both front pillars (photos 0 & 9)
             Color coralBg = new Color(0.84f, 0.31f, 0.26f);
             MeshHelper.CreateTextSign("Sign236_Right", frame.transform,
                 new Vector3(hw + 0.03f, 4.45f, fd * 0.5f),
