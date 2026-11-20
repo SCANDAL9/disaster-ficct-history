@@ -125,11 +125,12 @@ namespace FicctModulo236.Interaction
             if (_cabDoorL != null) _cabDoorL.localPosition = new Vector3(_cabDoorL.localPosition.x, _cabDoorL.localPosition.y, -0.275f - slide);
             if (_cabDoorR != null) _cabDoorR.localPosition = new Vector3(_cabDoorR.localPosition.x, _cabDoorR.localPosition.y, 0.275f + slide);
 
-            if (_currentFloor >= 0 && _currentFloor < _shaftDoors.Count)
+            for (int f = 0; f < _shaftDoors.Count; f++)
             {
-                var (left, right) = _shaftDoors[_currentFloor];
-                if (left != null) left.localPosition = new Vector3(left.localPosition.x, left.localPosition.y, -0.275f - slide);
-                if (right != null) right.localPosition = new Vector3(right.localPosition.x, right.localPosition.y, 0.275f + slide);
+                var (left, right) = _shaftDoors[f];
+                float floorSlide = (f == _currentFloor) ? slide : 0f;
+                if (left != null) left.localPosition = new Vector3(left.localPosition.x, left.localPosition.y, -0.275f - floorSlide);
+                if (right != null) right.localPosition = new Vector3(right.localPosition.x, right.localPosition.y, 0.275f + floorSlide);
             }
         }
 

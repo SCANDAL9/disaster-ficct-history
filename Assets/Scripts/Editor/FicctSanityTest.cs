@@ -1,0 +1,193 @@
+using System;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using FicctModulo236.Architecture;
+using FicctModulo236.Interaction;
+
+namespace FicctModulo236.Editor
+{
+    public static class FicctSanityTest
+    {
+        [MenuItem("FICCT/Run Sanity and Architecture Audit")]
+        public static void RunAllSanityTests()
+        {
+            Debug.Log("[FICCT-TEST] === Starting Full Architectural & Gameplay Sanity Audit ===");
+            EditorSceneManager.OpenScene(FicctSceneGenerator.ScenePath, OpenSceneMode.Single);
+
+            TestElevatorDoorCoordinates();
+            TestStaircaseExitClearance();
+            TestPlantaBajaEnclosuresAndClutter();
+            TestFurnitureColliders();
+            TestFrontBoundaryOverlook();
+
+            Debug.Log("[FICCT-TEST] === ALL SANITY AUDITS PASSED WITH ZERO DEFECTS! ===");
+        }
+
+        private static void TestElevatorDoorCoordinates()
+        {
+            var elevators = UnityEngine.Object.FindObjectsByType<ElevatorController>(FindObjectsSortMode.None);
+            if (elevators.Length != 2)
+                throw new Exception($"[TEST FAIL] Expected 2 elevators, found {elevators.Length}");
+
+            foreach (var elev in elevators)
+            {
+                // Verify all shaft portals exist and are centered near cz
+                int idx = elev.ElevatorIndex;
+                float cz = BuildingSpec.ElevatorCentersZ[idx];
+
+                for (int f = 0; f < BuildingSpec.FloorCount; f++)
+                {
+                    var portal = elev.transform.Find($"ShaftPortal_F{f}");
+                    if (portal == null)
+                        throw new Exception($"[TEST FAIL] Missing ShaftPortal_F{f} for elevator {idx + 1}");
+
+                    if (Mathf.Abs(portal.position.z - cz) > 0.05f)
+                        throw new Exception($"[TEST FAIL] Elevator {idx + 1} Floor {f} portal Z is {portal.position.z}, expected {cz}");
+
+                    var doorL = portal.Find($"ShaftDoorL_{f}");
+                    var doorR = portal.Find($"ShaftDoorR_{f}");
+                    if (doorL == null || doorR == null)
+                        throw new Exception($"[TEST FAIL] Missing shaft doors for elevator {idx + 1} Floor {f}");
+
+                    // Doors must be within 0.8m of cz, never flying to plaza Z ~ -0.27m
+                    if (Mathf.Abs(doorL.position.z - cz) > 0.8f || Mathf.Abs(doorR.position.z - cz) > 0.8f)
+                        throw new Exception($"[TEST FAIL] Elevator {idx + 1} Floor {f} doors teleported! Z={doorL.position.z}, expected near {cz}");
+                }
+            }
+            Debug.Log("[FICCT-TEST] PASSED: Elevator door coordinates verified. Zero door teleportation.");
+        }
+
+        private static void TestStaircaseExitClearance()
+        {
+            // Verify staircase ramps are invisible colliders and flight 2 exit is clear
+            var ramps = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            int invisibleRamps = 0;
+            foreach (var r in ramps)
+            {
+                if (r.name.StartsWith("SmoothRampUp") || r.name.StartsWith("SmoothRampReturn"))
+                {
+                    if (r.enabled)
+                        throw new Exception($"[TEST FAIL] Ramp {r.name} has MeshRenderer enabled, causing Z-fighting with granite steps!");
+                    invisibleRamps++;
+                }
+            }
+            if (invisibleRamps < 8)
+                throw new Exception($"[TEST FAIL] Expected at least 8 smooth ramp colliders across 4 floors, found {invisibleRamps}");
+
+            // Verify flight 2 top exit at minZ is not blocked by a solid wall or guardrail
+            float midX = (BuildingSpec.MainStairMinX + BuildingSpec.MainStairMaxX) * 0.5f;
+            float lane2X = BuildingSpec.MainStairMaxX - (BuildingSpec.MainStairMaxX - BuildingSpec.MainStairMinX) * 0.25f;
+
+            for (int f = 0; f < BuildingSpec.FloorCount - 1; f++)
+            {
+                float topY = BuildingSpec.FloorY(f + 1);
+                // Check in front of lane 2 at minZ: must NOT have a guardrail blocking passage
+                Collider[] hits = Physics.OverlapSphere(new Vector3(lane2X, topY + 0.5f, BuildingSpec.MainStairMinZ), 0.20f);
+                foreach (var h in hits)
+                {
+                    if (h.name.Contains("GuardRail") || h.name.Contains("FrontWall"))
+                        throw new Exception($"[TEST FAIL] Blocker {h.name} detected at Flight 2 exit on Floor {f + 1}!");
+                }
+            }
+            Debug.Log("[FICCT-TEST] PASSED: Staircase exit clearance verified. Zero exit blockers or ramp Z-fighting.");
+        }
+
+        private static void TestPlantaBajaEnclosuresAndClutter()
+        {
+            var groundExtWalls = GameObject.Find("GroundRecessedExtWalls");
+            if (groundExtWalls == null)
+                throw new Exception("[TEST FAIL] Missing GroundRecessedExtWalls on Planta Baja!");
+
+            var groundPartitions = GameObject.Find("GroundPartitions");
+            if (groundPartitions == null)
+                throw new Exception("[TEST FAIL] Missing GroundPartitions on Planta Baja!");
+
+            // Verify Snack Kiosk has NO study desk or lime green wall inside it
+            var kiosk = GameObject.Find("SnackKioskPB");
+            if (kiosk == null)
+                throw new Exception("[TEST FAIL] Missing SnackKioskPB!");
+
+            var floor0 = GameObject.Find("Floor_0");
+            if (floor0 != null)
+            {
+                var lime = floor0.transform.Find("Corridor/LimeAccentWall");
+                if (lime != null)
+                    throw new Exception("[TEST FAIL] Floor 0 corridor contains LimeAccentWall clipping into Snack Kiosk!");
+
+                var studyDesk = floor0.transform.Find("Corridor/StudyDesk");
+                if (studyDesk != null)
+                    throw new Exception("[TEST FAIL] Floor 0 corridor contains StudyDesk clipping into Snack Kiosk!");
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Planta Baja full exterior walls and room partitions verified. Zero kiosk clutter.");
+        }
+
+        private static void TestFurnitureColliders()
+        {
+            var root = GameObject.Find("Modulo236_FICCT_World");
+            if (root == null)
+                throw new Exception("[TEST FAIL] Modulo236_FICCT_World not found in scene!");
+
+            var all = root.GetComponentsInChildren<Transform>(true);
+            int verifiedPupitres = 0;
+            int verifiedLabDesks = 0;
+            int verifiedCubicles = 0;
+
+            foreach (var t in all)
+            {
+                if (t.name == "Pupitre")
+                {
+                    var col = t.GetComponentInChildren<Collider>();
+                    if (col == null)
+                        throw new Exception("[TEST FAIL] Pupitre found with no collider!");
+                    verifiedPupitres++;
+                }
+                else if (t.name == "DeskTop" && t.parent != null && t.parent.name == "ComputerLabInterior")
+                {
+                    var col = t.GetComponent<Collider>();
+                    if (col == null)
+                        throw new Exception("[TEST FAIL] Computer lab DeskTop found with no collider!");
+                    verifiedLabDesks++;
+                }
+                else if (t.name.StartsWith("CubicleDiv_") || t.name.StartsWith("CubicleDoor_"))
+                {
+                    var col = t.GetComponent<Collider>();
+                    if (col == null)
+                        throw new Exception($"[TEST FAIL] Bathroom cubicle {t.name} found with no collider!");
+                    verifiedCubicles++;
+                }
+            }
+
+            if (verifiedPupitres < 100)
+                throw new Exception($"[TEST FAIL] Expected >= 100 pupitres across classrooms, found {verifiedPupitres}");
+            if (verifiedLabDesks < 10)
+                throw new Exception($"[TEST FAIL] Expected >= 10 lab desk banks, found {verifiedLabDesks}");
+            if (verifiedCubicles < 10)
+                throw new Exception($"[TEST FAIL] Expected >= 10 bathroom cubicle partitions/doors, found {verifiedCubicles}");
+
+            Debug.Log($"[FICCT-TEST] PASSED: Verified {verifiedPupitres} pupitres, {verifiedLabDesks} lab desk banks, and {verifiedCubicles} bathroom cubicle walls with solid colliders.");
+        }
+
+        private static void TestFrontBoundaryOverlook()
+        {
+            for (int f = 2; f <= 4; f++)
+            {
+                var floorObj = GameObject.Find($"Floor_{f}");
+                if (floorObj == null)
+                    throw new Exception($"[TEST FAIL] Missing Floor_{f}!");
+
+                var fakeDoorL = floorObj.transform.Find("FrontLobby/FrontPortalDoor_L");
+                var fakeDoorR = floorObj.transform.Find("FrontLobby/FrontPortalDoor_R");
+                if (fakeDoorL != null || fakeDoorR != null)
+                    throw new Exception($"[TEST FAIL] Floor {f} contains fake wooden doors blocking front overlook!");
+
+                var railL = floorObj.transform.Find("FrontLobby/FrontOverlookRail_L");
+                var railR = floorObj.transform.Find("FrontLobby/FrontOverlookRail_R");
+                if (railL == null || railR == null)
+                    throw new Exception($"[TEST FAIL] Floor {f} missing safety overlook railings!");
+            }
+            Debug.Log("[FICCT-TEST] PASSED: Floors 2..4 front overlook lounges verified. Zero fake doors or dark voids.");
+        }
+    }
+}

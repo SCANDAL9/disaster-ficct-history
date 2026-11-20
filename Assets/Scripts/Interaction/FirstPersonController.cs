@@ -18,7 +18,10 @@ namespace FicctModulo236.Interaction
         [SerializeField] private float crouchSpeed = 2.6f;
         [SerializeField] private float jumpSpeed = 5.6f;
         [SerializeField] private float gravity = 18.0f;
-        [SerializeField] private float mouseSensitivity = 1.6f;
+
+        [Header("Look Controls")]
+        [SerializeField] private float mouseSensitivity = 2.0f;
+        [SerializeField] private float keyboardTurnSpeed = 110.0f;
 
         [Header("Camera & Body")]
         [SerializeField] private float standingHeight = 1.75f;
@@ -79,10 +82,16 @@ namespace FicctModulo236.Interaction
             SetCursorLock(true);
         }
 
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (hasFocus && _cursorLocked)
+                SetCursorLock(true);
+        }
+
         private void Update()
         {
             HandleCursorLockToggle();
-            if (_cursorLocked) HandleLook();
+            HandleLook();
             HandleMovement();
             UpdateCameraAndAnimation();
             HandleInteractionRaycast();
@@ -92,9 +101,13 @@ namespace FicctModulo236.Interaction
         private void HandleCursorLockToggle()
         {
             if (Input.GetKeyDown(KeyCode.Escape))
+            {
                 SetCursorLock(false);
-            else if (!_cursorLocked && Input.GetMouseButtonDown(0))
+            }
+            else if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1))
+            {
                 SetCursorLock(true);
+            }
         }
 
         private void SetCursorLock(bool locked)
@@ -106,20 +119,34 @@ namespace FicctModulo236.Interaction
 
         private void HandleLook()
         {
-            float mx = Input.GetAxis("Mouse X") * mouseSensitivity;
-            float my = Input.GetAxis("Mouse Y") * mouseSensitivity;
+            float mx = 0f;
+            float my = 0f;
+            if (_cursorLocked)
+            {
+                mx = Input.GetAxisRaw("Mouse X") * mouseSensitivity;
+                my = Input.GetAxisRaw("Mouse Y") * mouseSensitivity;
+            }
 
-            _yaw += mx;
+            // Dedicated keyboard camera rotation (Arrow keys)
+            // Essential for laptop touchpads where OS libinput disables touchpad while holding WASD keys
+            float keyYaw = 0f;
+            if (Input.GetKey(KeyCode.RightArrow)) keyYaw += 1f;
+            if (Input.GetKey(KeyCode.LeftArrow)) keyYaw -= 1f;
+
+            float keyPitch = 0f;
+            if (Input.GetKey(KeyCode.DownArrow)) keyPitch += 1f;
+            if (Input.GetKey(KeyCode.UpArrow)) keyPitch -= 1f;
+
+            _yaw += mx + (keyYaw * keyboardTurnSpeed * Time.deltaTime);
+            _pitch = Mathf.Clamp(_pitch - my - (keyPitch * keyboardTurnSpeed * Time.deltaTime),
+                _thirdPerson ? -35f : -80f,
+                _thirdPerson ? 65f : 80f);
+
             if (_yaw > 360f) _yaw -= 360f;
             else if (_yaw < -360f) _yaw += 360f;
 
-            if (_thirdPerson)
+            if (!_thirdPerson)
             {
-                _pitch = Mathf.Clamp(_pitch - my, -35f, 65f);
-            }
-            else
-            {
-                _pitch = Mathf.Clamp(_pitch - my, -80f, 80f);
                 transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
             }
         }
@@ -131,8 +158,26 @@ namespace FicctModulo236.Interaction
             _controller.height = Mathf.Lerp(_controller.height, targetHeight, Time.deltaTime * 10f);
             _controller.center = new Vector3(0f, _controller.height * 0.5f, 0f);
 
-            float moveX = Input.GetAxisRaw("Horizontal");
-            float moveZ = Input.GetAxisRaw("Vertical");
+            // WASD keys dedicated strictly to character locomotion
+            // Decoupled from Arrow keys so Arrow keys can smoothly steer the camera while walking
+            float moveX = 0f;
+            if (Input.GetKey(KeyCode.D)) moveX += 1f;
+            if (Input.GetKey(KeyCode.A)) moveX -= 1f;
+
+            float moveZ = 0f;
+            if (Input.GetKey(KeyCode.W)) moveZ += 1f;
+            if (Input.GetKey(KeyCode.S)) moveZ -= 1f;
+
+            // Optional Gamepad / Joystick fallback if no WASD keys are pressed
+            if (Mathf.Approximately(moveX, 0f) && Mathf.Approximately(moveZ, 0f))
+            {
+                if (!Input.GetKey(KeyCode.LeftArrow) && !Input.GetKey(KeyCode.RightArrow) &&
+                    !Input.GetKey(KeyCode.UpArrow) && !Input.GetKey(KeyCode.DownArrow))
+                {
+                    moveX = Input.GetAxisRaw("Horizontal");
+                    moveZ = Input.GetAxisRaw("Vertical");
+                }
+            }
 
             Vector3 moveDir = Vector3.zero;
             if (_thirdPerson && _cam != null)
@@ -314,16 +359,17 @@ namespace FicctModulo236.Interaction
                 floorLabel = "Exterior (Campus / Parqueo / Plaza)";
 
             string camMode = _thirdPerson ? "3ra Persona" : "1ra Persona";
-            GUI.Box(new Rect(14, 14, 370, _showHelp ? 148 : 34), "");
-            GUI.Label(new Rect(24, 20, 350, 24), $"<b>Módulo 236 - FICCT</b> | {floorLabel} | {camMode}");
+            GUI.Box(new Rect(14, 14, 380, _showHelp ? 162 : 34), "");
+            GUI.Label(new Rect(24, 20, 360, 24), $"<b>Módulo 236 - FICCT</b> | {floorLabel} | {camMode}");
 
             if (_showHelp)
             {
-                GUI.Label(new Rect(24, 46, 350, 108),
+                GUI.Label(new Rect(24, 46, 360, 120),
                     "WASD: Caminar | Shift: Correr | Espacio: Saltar\n" +
+                    "Ratón / Flechas [← ↑ ↓ →]: Girar cámara libremente\n" +
                     "C / Ctrl: Agacharse | V: Cambiar 1ra / 3ra Persona\n" +
                     "E: Puertas / Ascensores | F: Linterna | H: Ocultar\n" +
-                    "Teclas 0-4: Ir a Planta 0..4 | 5: Entrada Exterior\n" +
+                    "Teclas 0-4: Ir a Piso 0..4 | 5: Entrada Exterior\n" +
                     "Click: Capturar ratón | Esc: Liberar ratón");
             }
 
