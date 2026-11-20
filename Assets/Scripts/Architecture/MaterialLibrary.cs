@@ -111,6 +111,51 @@ namespace FicctModulo236.Architecture
         public Material BolivianRed => GetOrCreate("BolivianRed", new Color(0.82f, 0.13f, 0.14f), 0.2f, 0f);
         public Material BolivianYellow => GetOrCreate("BolivianYellow", new Color(0.96f, 0.81f, 0.14f), 0.2f, 0f);
         public Material BolivianGreen => GetOrCreate("BolivianGreen", new Color(0.08f, 0.48f, 0.22f), 0.2f, 0f);
+        public Material SantaCruzGreen => GetOrCreate("SantaCruzGreen", new Color(0.08f, 0.58f, 0.24f), 0.25f, 0.0f);
+        public Material WaterFountainSteel => GetOrCreate("WaterFountainSteel", new Color(0.78f, 0.80f, 0.82f), 0.78f, 0.70f);
+
+        public Material BronzePlaque => GetOrCreateTextured("BronzePlaque",
+            Textures.GetBronzePlaqueTexture(), Vector2.one, 0.45f, 0.40f);
+
+        public Material StudentTv => GetOrCreateTextured("StudentTv",
+            Textures.GetStudentTvTexture(), Vector2.one, 0.82f, 0.08f);
+
+        public Material DrinkCooler => GetOrCreateTextured("DrinkCooler",
+            Textures.GetDrinkCoolerTexture(), Vector2.one, 0.65f, 0.15f);
+
+        public Material FireCabinet => GetOrCreateTextured("FireCabinet",
+            Textures.GetFireCabinetTexture(), Vector2.one, 0.50f, 0.10f);
+
+        public Material GraniteSpeckled => GetOrCreateTextured("GraniteSpeckled",
+            Textures.GetGraniteTexture(), new Vector2(4f, 4f), 0.75f, 0.10f);
+
+        public Material ElevatorInterior => GetOrCreateTextured("ElevatorInterior",
+            Textures.GetElevatorInteriorTexture(), Vector2.one, 0.68f, 0.60f);
+
+        public Material ElevatorButtons => GetOrCreateTextured("ElevatorButtons",
+            Textures.GetElevatorButtonsTexture(), Vector2.one, 0.55f, 0.35f);
+
+        public Material LibrarySign => GetOrCreateTextured("LibrarySign",
+            Textures.GetLibrarySignTexture(), Vector2.one, 0.35f, 0.15f);
+
+        public Material WhiteboardDrawn => GetOrCreateTextured("WhiteboardDrawn",
+            Textures.GetWhiteboardTexture(), Vector2.one, 0.78f, 0.0f);
+
+        public Material AccordionGrille => GetTransparentTextured("AccordionGrille",
+            Textures.GetAccordionGrilleTexture(), new Vector2(6f, 1f), 0.55f);
+
+        private Material GetTransparentTextured(string key, Texture2D tex, Vector2 tiling, float smoothness)
+        {
+            if (_cache.TryGetValue(key, out Material existing)) return existing;
+            var mat = new Material(_opaqueShader) { name = key };
+            SetColor(mat, Color.white);
+            if (mat.HasProperty("_MainTex")) { mat.SetTexture("_MainTex", tex); mat.SetTextureScale("_MainTex", tiling); }
+            if (mat.HasProperty("_BaseMap")) { mat.SetTexture("_BaseMap", tex); mat.SetTextureScale("_BaseMap", tiling); }
+            SetSurfaceParams(mat, smoothness, 0.5f);
+            ConfigureTransparency(mat);
+            _cache[key] = mat;
+            return mat;
+        }
 
         public Material MuralFront => GetOrCreateTextured("MuralFront",
             Textures.GetMuralTexture(), Vector2.one, 0.20f, 0.0f);

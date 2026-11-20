@@ -57,6 +57,43 @@ namespace FicctModulo236.Editor
             // 7. Ground floor colonnade towards handicap parking bay (corresponds to real photo 65)
             RenderShot(cam, "render_07_colonnade_handicap_bay.png", new Vector3(8.85f, 1.55f, 1.9f), new Vector3(15.0f, 0.2f, 5.5f), 1280, 800);
 
+            // --- INTERIORS 1:1 RECONSTRUCTION SHOTS ---
+            // 8. Ground floor atrium lobby (corresponds to real photos 32, 33, 35)
+            RenderShot(cam, "render_08_ground_lobby_atrium.png", new Vector3(0.0f, 1.6f, 4.2f), new Vector3(0.0f, 1.65f, 9.5f), 1280, 800);
+
+            // 9. Ground floor student service counter & queue TV (corresponds to real photo 37)
+            RenderShot(cam, "render_09_ground_service_counter.png", new Vector3(-0.6f, 1.6f, 16.0f), new Vector3(3.2f, 1.6f, 16.0f), 1280, 800);
+
+            // 10. Ground floor snack kiosk with drink cooler (corresponds to real photo 63)
+            RenderShot(cam, "render_10_ground_snack_kiosk.png", new Vector3(1.2f, 1.6f, 25.5f), new Vector3(4.2f, 1.6f, 25.5f), 1280, 800);
+
+            // 11. Ground floor library entrance, sign, security gates (corresponds to real photos 56, 57, 61, 62)
+            RenderShot(cam, "render_11_ground_library.png", new Vector3(0.6f, 1.6f, 14.5f), new Vector3(-1.7f, 2.2f, 16.5f), 1280, 800);
+
+            // 11b. Inside library: study tables, chairs, book stacks (corresponds to real photo 60)
+            RenderShot(cam, "render_11b_ground_library_interior.png", new Vector3(-3.2f, 1.6f, 16.0f), new Vector3(-5.0f, 1.5f, 22.0f), 1280, 800);
+
+            // 12. Standard classroom whiteboard, projector, blue arm-desks, AC, curtains (corresponds to real photos 08, 09, 10, 44)
+            RenderShot(cam, "render_12_classroom_whiteboard_desks.png", new Vector3(-4.5f, 3.7f + 1.6f, 30.5f), new Vector3(-5.5f, 3.7f + 1.6f, 22.0f), 1280, 800);
+
+            // 13. Auditorium stage, podium, projection screen, flags (corresponds to real photo 46)
+            RenderShot(cam, "render_13_auditorium_stage_flags.png", new Vector3(5.5f, 3.7f + 1.6f, 30.5f), new Vector3(5.5f, 3.7f + 1.6f, 22.0f), 1280, 800);
+
+            // 14. Floor 4 computer lab with PC workstations, monitors, blue chairs (corresponds to real photos 47, 48, 49, 52)
+            RenderShot(cam, "render_14_computer_lab_floor4.png", new Vector3(-3.2f, 14.8f + 1.6f, 20.5f), new Vector3(-7.5f, 14.8f + 1.4f, 12.0f), 1280, 800);
+
+            // 15. Corridor lime green study wall, tables, water fountain, fire cabinet (corresponds to real photos 20, 24, 27, 28)
+            RenderShot(cam, "render_15_corridor_lime_green_study.png", new Vector3(0.0f, 7.4f + 1.6f, 22.0f), new Vector3(0.8f, 7.4f + 1.6f, 32.0f), 1280, 800);
+
+            // 16. Main staircase with polished granite steps and wooden handrails (corresponds to real photos 14, 29, 45)
+            RenderShot(cam, "render_16_main_staircase_granite.png", new Vector3(3.2f, 1.8f, 4.8f), new Vector3(3.5f, 2.8f, 9.5f), 1280, 800);
+
+            // 17. Elevator lobby with dual doors, call panel, interior cab (corresponds to real photos 21, 30, 40, 43)
+            RenderShot(cam, "render_17_elevator_lobby_and_cab.png", new Vector3(0.5f, 3.7f + 1.6f, 6.8f), new Vector3(-2.3f, 3.7f + 1.6f, 6.8f), 1280, 800);
+
+            // 18. Restroom with granite vanity counter, washbasins, urinals, cubicles (corresponds to real photos 22, 23, 26)
+            RenderShot(cam, "render_18_restroom_granite_urinals.png", new Vector3(5.8f, 3.7f + 1.6f, 47.0f), new Vector3(2.2f, 3.7f + 1.3f, 44.5f), 1280, 800);
+
             Object.DestroyImmediate(camObj);
             if (playerObj != null) playerObj.SetActive(true);
             if (playerCam != null) playerCam.SetActive(true);

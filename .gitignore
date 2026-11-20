@@ -38,6 +38,7 @@ Assets/AddressableAssetsData/*/*.bin*
 
 # OS & Crash artifacts
 sysinfo.txt
+*.log
 *.apk
 *.aab
 *.unitypackage
