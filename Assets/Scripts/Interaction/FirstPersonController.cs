@@ -11,6 +11,7 @@ namespace FicctModulo236.Interaction
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(PlayerHUD))]
+    [RequireComponent(typeof(PlayerInteraction))]
     public sealed class FirstPersonController : MonoBehaviour
     {
         [Header("Movement")]
@@ -29,8 +30,6 @@ namespace FicctModulo236.Interaction
         [SerializeField] private float crouchHeight = 1.05f;
         [SerializeField] private float thirdPersonDistance = 3.2f;
         [SerializeField] private float thirdPersonHeight = 1.75f;
-        [SerializeField] private float interactDistance = 3.4f;
-
         [SerializeField] private GameObject characterBody;
         [SerializeField] private Transform leftArm;
         [SerializeField] private Transform rightArm;
@@ -40,6 +39,7 @@ namespace FicctModulo236.Interaction
         private CharacterController _controller;
         private Camera _cam;
         private Light _flashlight;
+        private PlayerInteraction _interaction;
 
         private float _yaw;
         private float _pitch;
@@ -49,14 +49,11 @@ namespace FicctModulo236.Interaction
         private bool _thirdPerson;
         private bool _crouching;
         private float _walkCycle;
-        private string _activePrompt = "";
         private PlayerHUD _hud;
-
-        private IInteractable _currentTarget;
 
         public Camera PlayerCamera => _cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true));
         public bool IsThirdPerson => _thirdPerson;
-        public string ActivePrompt => _activePrompt;
+        public string ActivePrompt => _interaction != null ? _interaction.ActivePrompt : "";
 
         public void SetInVehicle(bool inVehicle, Transform vehicleRoot)
         {
@@ -86,6 +83,7 @@ namespace FicctModulo236.Interaction
         {
             _controller = GetComponent<CharacterController>();
             _hud = GetComponent<PlayerHUD>();
+            _interaction = GetComponent<PlayerInteraction>();
             _cam = GetComponentInChildren<Camera>();
             if (_cam != null)
             {
@@ -114,7 +112,7 @@ namespace FicctModulo236.Interaction
             HandleLook();
             HandleMovement();
             UpdateCameraAndAnimation();
-            UpdateInteraction();
+            if (_interaction != null) _interaction.UpdateInteraction(_cam, _thirdPerson, thirdPersonDistance);
             HandleShortcuts();
         }
 
@@ -290,45 +288,6 @@ namespace FicctModulo236.Interaction
                 float scaleY = _crouching ? 0.68f : 1.0f;
                 characterBody.transform.localScale = Vector3.Lerp(
                     characterBody.transform.localScale, new Vector3(1f, scaleY, 1f), Time.deltaTime * 10f);
-            }
-        }
-
-        private void UpdateInteraction()
-        {
-            _currentTarget = null;
-            _activePrompt = "";
-
-            if (_cam == null) return;
-            float maxDist = _thirdPerson ? interactDistance + thirdPersonDistance : interactDistance;
-            Ray ray = new Ray(_cam.transform.position, _cam.transform.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, maxDist))
-            {
-                _currentTarget = hit.collider.GetComponentInParent<IInteractable>();
-                if (_currentTarget != null)
-                {
-                    _activePrompt = _currentTarget.PromptLabel;
-                }
-            }
-
-            // Proximity fallback (e.g. large interactables where raycast might miss)
-            if (_currentTarget == null && string.IsNullOrEmpty(_activePrompt))
-            {
-                Collider[] nearby = Physics.OverlapSphere(transform.position, 2.6f);
-                foreach (Collider col in nearby)
-                {
-                    var interactable = col.GetComponentInParent<IInteractable>();
-                    if (interactable != null && !string.IsNullOrEmpty(interactable.PromptLabel))
-                    {
-                        _currentTarget = interactable;
-                        _activePrompt = interactable.PromptLabel;
-                        break;
-                    }
-                }
-            }
-
-            if (Input.GetKeyDown(KeyCode.E))
-            {
-                if (_currentTarget != null) _currentTarget.Interact(gameObject);
             }
         }
 
