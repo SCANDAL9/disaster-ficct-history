@@ -10,6 +10,7 @@ namespace FicctModulo236.Interaction
     /// Eliminates Dutch roll, snapping, and stiff turning with smooth orbit and direction slerp.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
+    [RequireComponent(typeof(PlayerHUD))]
     public sealed class FirstPersonController : MonoBehaviour
     {
         [Header("Movement")]
@@ -49,11 +50,13 @@ namespace FicctModulo236.Interaction
         private bool _crouching;
         private float _walkCycle;
         private string _activePrompt = "";
-        private bool _showHelp = true;
+        private PlayerHUD _hud;
 
         private IInteractable _currentTarget;
 
         public Camera PlayerCamera => _cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true));
+        public bool IsThirdPerson => _thirdPerson;
+        public string ActivePrompt => _activePrompt;
 
         public void SetInVehicle(bool inVehicle, Transform vehicleRoot)
         {
@@ -82,6 +85,7 @@ namespace FicctModulo236.Interaction
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            _hud = GetComponent<PlayerHUD>();
             _cam = GetComponentInChildren<Camera>();
             if (_cam != null)
             {
@@ -343,8 +347,8 @@ namespace FicctModulo236.Interaction
             if (Input.GetKeyDown(KeyCode.F) && _flashlight != null)
                 _flashlight.enabled = !_flashlight.enabled;
 
-            if (Input.GetKeyDown(KeyCode.H))
-                _showHelp = !_showHelp;
+            if (Input.GetKeyDown(KeyCode.H) && _hud != null)
+                _hud.ToggleHelp();
 
             for (int f = 0; f <= 4; f++)
             {
@@ -373,36 +377,6 @@ namespace FicctModulo236.Interaction
             transform.position = pos;
             _verticalVelocity = 0f;
             _controller.enabled = true;
-        }
-
-        private void OnGUI()
-        {
-            int currentFloor = Mathf.Clamp(Mathf.FloorToInt((transform.position.y + 0.5f) / BuildingSpec.FloorHeight), 0, 4);
-            string floorLabel = currentFloor == 0 ? "Planta Baja (0)" : $"Piso {currentFloor}";
-            if (transform.position.z < 0f || Mathf.Abs(transform.position.x) > BuildingSpec.HalfWidth)
-                floorLabel = "Exterior (Campus / Parqueo / Plaza)";
-
-            string camMode = _thirdPerson ? "3ra Persona" : "1ra Persona";
-            GUI.Box(new Rect(14, 14, 380, _showHelp ? 162 : 34), "");
-            GUI.Label(new Rect(24, 20, 360, 24), $"<b>Módulo 236 - FICCT</b> | {floorLabel} | {camMode}");
-
-            if (_showHelp)
-            {
-                GUI.Label(new Rect(24, 46, 360, 120),
-                    "WASD: Caminar | Shift: Correr | Espacio: Saltar\n" +
-                    "Ratón / Flechas [← ↑ ↓ →]: Girar cámara libremente\n" +
-                    "C / Ctrl: Agacharse | V: Cambiar 1ra / 3ra Persona\n" +
-                    "E: Puertas / Ascensores | F: Linterna | H: Ocultar\n" +
-                    "Teclas 0-4: Ir a Piso 0..4 | 5: Entrada Exterior\n" +
-                    "Click: Capturar ratón | Esc: Liberar ratón");
-            }
-
-            float cx = Screen.width * 0.5f;
-            float cy = Screen.height * 0.5f;
-            GUI.Box(new Rect(cx - 2f, cy - 2f, 4f, 4f), "");
-
-            if (!string.IsNullOrEmpty(_activePrompt))
-                GUI.Box(new Rect(cx - 170f, cy + 22f, 340f, 30f), _activePrompt);
         }
     }
 }

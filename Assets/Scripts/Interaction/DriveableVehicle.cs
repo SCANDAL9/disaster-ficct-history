@@ -11,6 +11,7 @@ namespace FicctModulo236.Interaction
     }
 
     [RequireComponent(typeof(Rigidbody))]
+    [RequireComponent(typeof(VehicleHUD))]
     public class DriveableVehicle : MonoBehaviour, IInteractable
     {
         [Header("Vehicle Specifications")]
@@ -66,6 +67,20 @@ namespace FicctModulo236.Interaction
         private int _sampleRate = 44100;
 
         public bool IsBeingDriven => _isBeingDriven;
+        public string VehicleName => vehicleName;
+        public float CurrentSpeedKmh => _rb != null ? Mathf.Abs(Vector3.Dot(_rb.velocity, transform.forward) * 3.6f) : 0f;
+        public float EngineRpm => _engineRpm;
+        public bool HeadlightsOn => _headlightsOn;
+        public string CurrentGear
+        {
+            get
+            {
+                if (Input.GetKey(KeyCode.Space)) return "P";
+                if (_rb != null && Vector3.Dot(_rb.velocity, transform.forward) < -0.4f) return "R";
+                return "D";
+            }
+        }
+
         public string PromptLabel => vehicleType == VehicleType.Motorcycle
             ? $"<b>[E] Montar {vehicleName}</b>"
             : $"<b>[E] Conducir {vehicleName}</b>";
@@ -535,31 +550,6 @@ namespace FicctModulo236.Interaction
                     data[i + c] = finalSample;
                 }
             }
-        }
-
-        private void OnGUI()
-        {
-            if (!_isBeingDriven) return;
-
-            float speedKmh = Mathf.Abs(Vector3.Dot(_rb.velocity, transform.forward) * 3.6f);
-            string gear = "D";
-            float fwd = Vector3.Dot(_rb.velocity, transform.forward);
-            if (Input.GetKey(KeyCode.Space)) gear = "P";
-            else if (fwd < -0.4f) gear = "R";
-
-            string lightsText = _headlightsOn ? "<color=#88FF88>ON</color>" : "<color=#888888>OFF</color>";
-
-            // Dashboard HUD Box
-            GUI.Box(new Rect(Screen.width * 0.5f - 210, Screen.height - 110, 420, 95), "");
-
-            GUI.Label(new Rect(Screen.width * 0.5f - 195, Screen.height - 105, 390, 26),
-                $"<b>{vehicleName.ToUpper()}</b>  |  Marcha: <b>[{gear}]</b>  |  Luces: {lightsText}");
-
-            GUI.Label(new Rect(Screen.width * 0.5f - 195, Screen.height - 78, 390, 32),
-                $"<size=22><b>{speedKmh:0}</b></size> <size=13>KM/H</size>    |  RPM: {_engineRpm:0}");
-
-            GUI.Label(new Rect(Screen.width * 0.5f - 195, Screen.height - 46, 390, 26),
-                "<size=11>WASD: Conducir | Espacio: Freno de mano | F: Luces | H: Bocina | <b>[E] Salir</b></size>");
         }
     }
 }
