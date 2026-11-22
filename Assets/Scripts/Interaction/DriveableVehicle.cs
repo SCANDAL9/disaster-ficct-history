@@ -118,19 +118,26 @@ namespace FicctModulo236.Interaction
 
         private void Awake()
         {
-            _rb = GetComponent<Rigidbody>();
-            _sampleRate = AudioSettings.outputSampleRate;
-
-            // Audio source for synthesized engine hum & horn
-            _audioSource = gameObject.AddComponent<AudioSource>();
-            _audioSource.spatialBlend = 0.75f;
-            _audioSource.minDistance = 3f;
-            _audioSource.maxDistance = 45f;
-            _audioSource.playOnAwake = false;
-            _audioSource.loop = true;
-
-            // Default lights off
+            EnsureComponents();
             SetHeadlights(false);
+        }
+
+        private void EnsureComponents()
+        {
+            if (_rb == null) _rb = GetComponent<Rigidbody>();
+            if (_audioSource == null)
+            {
+                _audioSource = GetComponent<AudioSource>();
+                if (_audioSource == null)
+                    _audioSource = gameObject.AddComponent<AudioSource>();
+                _audioSource.spatialBlend = 0.75f;
+                _audioSource.minDistance = 3f;
+                _audioSource.maxDistance = 45f;
+                _audioSource.playOnAwake = false;
+                _audioSource.loop = true;
+            }
+            if (_sampleRate <= 0)
+                _sampleRate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 44100;
         }
 
         private void Update()
@@ -164,6 +171,7 @@ namespace FicctModulo236.Interaction
 
         public void Enter(FirstPersonController player)
         {
+            EnsureComponents();
             _activeDriver = player;
             _driverCamera = player.PlayerCamera;
             _isBeingDriven = true;
@@ -177,7 +185,7 @@ namespace FicctModulo236.Interaction
             _currentCamPos = transform.position - transform.forward * _camDistance + Vector3.up * _camHeight;
 
             // Start synthesized audio
-            if (!_audioSource.isPlaying)
+            if (_audioSource != null && !_audioSource.isPlaying)
                 _audioSource.Play();
 
             SetHeadlights(true);
@@ -185,6 +193,7 @@ namespace FicctModulo236.Interaction
 
         public void Exit()
         {
+            EnsureComponents();
             if (!_isBeingDriven || _activeDriver == null) return;
 
             // Calculate safe exit position on driver's side
@@ -205,13 +214,16 @@ namespace FicctModulo236.Interaction
             _driverCamera = null;
 
             // Stop audio & headlights
-            if (_audioSource.isPlaying)
+            if (_audioSource != null && _audioSource.isPlaying)
                 _audioSource.Stop();
             SetHeadlights(false);
 
             // Apply handbrake to leave vehicle stationary
-            _rb.velocity = Vector3.zero;
-            _rb.angularVelocity = Vector3.zero;
+            if (_rb != null)
+            {
+                _rb.velocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+            }
         }
 
         private void HandleDriverInput()

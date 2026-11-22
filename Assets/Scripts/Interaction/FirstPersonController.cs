@@ -55,7 +55,7 @@ namespace FicctModulo236.Interaction
         private ElevatorButtonInteractable _targetElevatorBtn;
         private DriveableVehicle _targetVehicle;
 
-        public Camera PlayerCamera => _cam;
+        public Camera PlayerCamera => _cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true));
 
         public void SetInVehicle(bool inVehicle, Transform vehicleRoot)
         {

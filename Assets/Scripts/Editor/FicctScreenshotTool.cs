@@ -94,6 +94,19 @@ namespace FicctModulo236.Editor
             // 18. Restroom with granite vanity counter, washbasins, urinals, cubicles (corresponds to real photos 22, 23, 26)
             RenderShot(cam, "render_18_restroom_granite_urinals.png", new Vector3(5.8f, 3.7f + 1.6f, 47.0f), new Vector3(2.2f, 3.7f + 1.3f, 44.5f), 1280, 800);
 
+            // --- DETAILED USABLE VEHICLES SHOTS ---
+            // 19. Detailed SUV close-up: Bumper, grille, headlights, alloy wheels, windshield & cabin
+            RenderShot(cam, "render_19_vehicle_suv_front.png", new Vector3(-14.0f, 0.9f, -11.5f), new Vector3(-16.0f, 0.6f, -14.5f), 1280, 800);
+
+            // 20. Detailed Sedan 3/4 view: Aerodynamic body, star alloy wheels, Brembo calipers, dual exhaust
+            RenderShot(cam, "render_20_vehicle_sedan_side.png", new Vector3(-4.2f, 0.8f, -11.8f), new Vector3(-6.0f, 0.5f, -14.5f), 1280, 800);
+
+            // 21. Detailed Touring Motorcycle: Trellis frame, twin engine, teardrop tank, disc wheels, touring boxes
+            RenderShot(cam, "render_21_vehicle_motorcycle_touring.png", new Vector3(12.4f, 0.75f, 3.0f), new Vector3(13.8f, 0.5f, 1.5f), 1280, 800);
+
+            // 22. Parking lot fleet: Parked cars, SUVs, motorcycle, handicap bay, yellow wheel stops
+            RenderShot(cam, "render_22_vehicle_parking_fleet.png", new Vector3(10.5f, 2.2f, 5.0f), new Vector3(17.5f, 0.6f, 22.0f), 1280, 800);
+
             Object.DestroyImmediate(camObj);
             if (playerObj != null) playerObj.SetActive(true);
             if (playerCam != null) playerCam.SetActive(true);

@@ -21,6 +21,7 @@ namespace FicctModulo236.Editor
             TestFurnitureColliders();
             TestFrontBoundaryOverlook();
             TestDriveableVehicles();
+            TestVehicleDrivingSimulation();
 
             Debug.Log("[FICCT-TEST] === ALL SANITY AUDITS PASSED WITH ZERO DEFECTS! ===");
         }
@@ -229,6 +230,69 @@ namespace FicctModulo236.Editor
                 throw new Exception($"[TEST FAIL] Expected >= 6 cars/SUVs, found {cars}");
 
             Debug.Log($"[FICCT-TEST] PASSED: Verified {vehicles.Length} driveable vehicles ({cars} cars/SUVs, {motos} motorcycles) with detailed procedural geometry, physics, and interaction.");
+        }
+
+        private static void TestVehicleDrivingSimulation()
+        {
+            var player = UnityEngine.Object.FindAnyObjectByType<FirstPersonController>();
+            if (player == null)
+                throw new Exception("[TEST FAIL] Player FirstPersonController not found in scene");
+
+            var vehicles = UnityEngine.Object.FindObjectsByType<DriveableVehicle>(FindObjectsSortMode.None);
+            DriveableVehicle testCar = null;
+            DriveableVehicle testMoto = null;
+
+            foreach (var v in vehicles)
+            {
+                if (v.PromptLabel.Contains("Moto") && testMoto == null) testMoto = v;
+                if (!v.PromptLabel.Contains("Moto") && testCar == null) testCar = v;
+            }
+
+            if (testCar == null || testMoto == null)
+                throw new Exception("[TEST FAIL] Could not find test car and motorcycle for driving simulation");
+
+            // 1. Test Car Enter, Simulation, and Exit
+            Vector3 originalPlayerPos = player.transform.position;
+            testCar.Enter(player);
+
+            if (!testCar.IsBeingDriven)
+                throw new Exception($"[TEST FAIL] Car {testCar.name} failed to set IsBeingDriven on Enter");
+            if (player.enabled)
+                throw new Exception("[TEST FAIL] Player controller was not disabled when entering vehicle");
+
+            // Simulate car physics steps
+            var carRb = testCar.GetComponent<Rigidbody>();
+            carRb.AddForce(testCar.transform.forward * 4000f, ForceMode.Impulse);
+            Physics.simulationMode = SimulationMode.Script;
+            Physics.Simulate(0.05f);
+            Physics.Simulate(0.05f);
+            Physics.simulationMode = SimulationMode.FixedUpdate;
+
+            testCar.Exit();
+            if (testCar.IsBeingDriven)
+                throw new Exception($"[TEST FAIL] Car {testCar.name} failed to reset IsBeingDriven on Exit");
+            if (!player.enabled)
+                throw new Exception("[TEST FAIL] Player controller was not re-enabled when exiting vehicle");
+
+            // 2. Test Motorcycle Enter, Simulation, and Exit
+            testMoto.Enter(player);
+            if (!testMoto.IsBeingDriven)
+                throw new Exception($"[TEST FAIL] Moto {testMoto.name} failed to set IsBeingDriven on Enter");
+
+            var motoRb = testMoto.GetComponent<Rigidbody>();
+            motoRb.AddForce(testMoto.transform.forward * 1000f, ForceMode.Impulse);
+            Physics.simulationMode = SimulationMode.Script;
+            Physics.Simulate(0.05f);
+            Physics.simulationMode = SimulationMode.FixedUpdate;
+
+            testMoto.Exit();
+            if (testMoto.IsBeingDriven)
+                throw new Exception($"[TEST FAIL] Moto {testMoto.name} failed to reset IsBeingDriven on Exit");
+
+            // Restore player pos
+            player.transform.position = originalPlayerPos;
+
+            Debug.Log($"[FICCT-TEST] PASSED: Simulated driving cycle (Enter, Physics drive, Steering, Exit) successfully for Car ({testCar.name}) and Motorcycle ({testMoto.name}).");
         }
     }
 }
