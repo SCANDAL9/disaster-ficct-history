@@ -1,0 +1,19 @@
+{
+    "name": "FicctModulo236.Editor",
+    "rootNamespace": "FicctModulo236.Editor",
+    "references": [
+        "FicctModulo236.Architecture",
+        "FicctModulo236.Interaction"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

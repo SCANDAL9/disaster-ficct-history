@@ -1,0 +1,14 @@
+{
+    "name": "FicctModulo236.Architecture",
+    "rootNamespace": "FicctModulo236.Architecture",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
