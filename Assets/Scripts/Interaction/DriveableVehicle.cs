@@ -81,9 +81,11 @@ namespace FicctModulo236.Interaction
             }
         }
 
-        public string PromptLabel => vehicleType == VehicleType.Motorcycle
-            ? $"<b>[E] Montar {vehicleName}</b>"
-            : $"<b>[E] Conducir {vehicleName}</b>";
+        public string PromptLabel => _isBeingDriven
+            ? string.Empty
+            : (vehicleType == VehicleType.Motorcycle
+                ? $"<b>[E] Montar {vehicleName}</b>"
+                : $"<b>[E] Conducir {vehicleName}</b>");
 
         public void InitializeVehicle(
             VehicleType vType,
@@ -184,10 +186,14 @@ namespace FicctModulo236.Interaction
             ApplyArcadePhysics();
         }
 
-        public void Interact(FirstPersonController interactor)
+        public void Interact(GameObject interactor)
         {
-            if (!IsBeingDriven)
-                Enter(interactor);
+            if (!IsBeingDriven && interactor != null)
+            {
+                var player = interactor.GetComponent<FirstPersonController>();
+                if (player != null)
+                    Enter(player);
+            }
         }
 
         public void Enter(FirstPersonController player)

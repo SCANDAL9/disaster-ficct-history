@@ -32,7 +32,7 @@ namespace FicctModulo236.Interaction
                 controller.CallToFloor(floor);
         }
 
-        public void Interact(FirstPersonController interactor)
+        public void Interact(GameObject interactor)
         {
             Activate();
         }

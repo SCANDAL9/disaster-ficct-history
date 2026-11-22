@@ -310,17 +310,17 @@ namespace FicctModulo236.Interaction
                 }
             }
 
-            // Proximity fallback for vehicles (if player stands near a car/moto)
+            // Proximity fallback (e.g. large interactables where raycast might miss)
             if (_currentTarget == null && string.IsNullOrEmpty(_activePrompt))
             {
                 Collider[] nearby = Physics.OverlapSphere(transform.position, 2.6f);
                 foreach (Collider col in nearby)
                 {
-                    var v = col.GetComponentInParent<DriveableVehicle>();
-                    if (v != null && !v.IsBeingDriven)
+                    var interactable = col.GetComponentInParent<IInteractable>();
+                    if (interactable != null && !string.IsNullOrEmpty(interactable.PromptLabel))
                     {
-                        _currentTarget = v;
-                        _activePrompt = v.PromptLabel;
+                        _currentTarget = interactable;
+                        _activePrompt = interactable.PromptLabel;
                         break;
                     }
                 }
@@ -328,7 +328,7 @@ namespace FicctModulo236.Interaction
 
             if (Input.GetKeyDown(KeyCode.E))
             {
-                if (_currentTarget != null) _currentTarget.Interact(this);
+                if (_currentTarget != null) _currentTarget.Interact(gameObject);
             }
         }
 

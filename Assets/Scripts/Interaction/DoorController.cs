@@ -34,7 +34,7 @@ namespace FicctModulo236.Interaction
             _isOpen = !_isOpen;
         }
 
-        public void Interact(FirstPersonController interactor)
+        public void Interact(GameObject interactor)
         {
             Toggle();
         }
