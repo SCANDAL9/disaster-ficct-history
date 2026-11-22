@@ -11,7 +11,7 @@ namespace FicctModulo236.Interaction
     }
 
     [RequireComponent(typeof(Rigidbody))]
-    public class DriveableVehicle : MonoBehaviour
+    public class DriveableVehicle : MonoBehaviour, IInteractable
     {
         [Header("Vehicle Specifications")]
         [SerializeField] private VehicleType vehicleType = VehicleType.Car;
@@ -167,6 +167,12 @@ namespace FicctModulo236.Interaction
             }
 
             ApplyArcadePhysics();
+        }
+
+        public void Interact(FirstPersonController interactor)
+        {
+            if (!IsBeingDriven)
+                Enter(interactor);
         }
 
         public void Enter(FirstPersonController player)

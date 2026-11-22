@@ -6,7 +6,7 @@ namespace FicctModulo236.Interaction
     /// Attached to exterior call panels and interior cab control panels for raycast interaction.
     /// Own file required so Unity serializes a valid MonoScript GUID in Standalone builds.
     /// </summary>
-    public sealed class ElevatorButtonInteractable : MonoBehaviour
+    public sealed class ElevatorButtonInteractable : MonoBehaviour, IInteractable
     {
         [SerializeField] private ElevatorController controller;
         [SerializeField] private int floor;
@@ -30,6 +30,11 @@ namespace FicctModulo236.Interaction
                 controller.CycleNextFloor();
             else
                 controller.CallToFloor(floor);
+        }
+
+        public void Interact(FirstPersonController interactor)
+        {
+            Activate();
         }
 
         public void SelectSpecificFloor(int specificFloor)

@@ -5,7 +5,7 @@ namespace FicctModulo236.Interaction
     /// <summary>
     /// Simple interactive hinged door (press E when nearby to toggle open/closed).
     /// </summary>
-    public sealed class DoorController : MonoBehaviour
+    public sealed class DoorController : MonoBehaviour, IInteractable
     {
         [SerializeField] private float openAngle = 88f;
         [SerializeField] private float speed = 5f;
@@ -32,6 +32,11 @@ namespace FicctModulo236.Interaction
         public void Toggle()
         {
             _isOpen = !_isOpen;
+        }
+
+        public void Interact(FirstPersonController interactor)
+        {
+            Toggle();
         }
 
         private void Update()

@@ -51,9 +51,7 @@ namespace FicctModulo236.Interaction
         private string _activePrompt = "";
         private bool _showHelp = true;
 
-        private DoorController _targetDoor;
-        private ElevatorButtonInteractable _targetElevatorBtn;
-        private DriveableVehicle _targetVehicle;
+        private IInteractable _currentTarget;
 
         public Camera PlayerCamera => _cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true));
 
@@ -112,7 +110,7 @@ namespace FicctModulo236.Interaction
             HandleLook();
             HandleMovement();
             UpdateCameraAndAnimation();
-            HandleInteractionRaycast();
+            UpdateInteraction();
             HandleShortcuts();
         }
 
@@ -291,11 +289,9 @@ namespace FicctModulo236.Interaction
             }
         }
 
-        private void HandleInteractionRaycast()
+        private void UpdateInteraction()
         {
-            _targetDoor = null;
-            _targetElevatorBtn = null;
-            _targetVehicle = null;
+            _currentTarget = null;
             _activePrompt = "";
 
             if (_cam == null) return;
@@ -303,31 +299,15 @@ namespace FicctModulo236.Interaction
             Ray ray = new Ray(_cam.transform.position, _cam.transform.forward);
             if (Physics.Raycast(ray, out RaycastHit hit, maxDist))
             {
-                _targetDoor = hit.collider.GetComponentInParent<DoorController>();
-                if (_targetDoor != null)
+                _currentTarget = hit.collider.GetComponentInParent<IInteractable>();
+                if (_currentTarget != null)
                 {
-                    _activePrompt = _targetDoor.PromptLabel;
-                }
-                else
-                {
-                    _targetElevatorBtn = hit.collider.GetComponentInParent<ElevatorButtonInteractable>();
-                    if (_targetElevatorBtn != null)
-                    {
-                        _activePrompt = _targetElevatorBtn.PromptLabel;
-                    }
-                    else
-                    {
-                        _targetVehicle = hit.collider.GetComponentInParent<DriveableVehicle>();
-                        if (_targetVehicle != null && !_targetVehicle.IsBeingDriven)
-                        {
-                            _activePrompt = _targetVehicle.PromptLabel;
-                        }
-                    }
+                    _activePrompt = _currentTarget.PromptLabel;
                 }
             }
 
             // Proximity fallback for vehicles (if player stands near a car/moto)
-            if (_targetVehicle == null && string.IsNullOrEmpty(_activePrompt))
+            if (_currentTarget == null && string.IsNullOrEmpty(_activePrompt))
             {
                 Collider[] nearby = Physics.OverlapSphere(transform.position, 2.6f);
                 foreach (Collider col in nearby)
@@ -335,7 +315,7 @@ namespace FicctModulo236.Interaction
                     var v = col.GetComponentInParent<DriveableVehicle>();
                     if (v != null && !v.IsBeingDriven)
                     {
-                        _targetVehicle = v;
+                        _currentTarget = v;
                         _activePrompt = v.PromptLabel;
                         break;
                     }
@@ -344,9 +324,7 @@ namespace FicctModulo236.Interaction
 
             if (Input.GetKeyDown(KeyCode.E))
             {
-                if (_targetVehicle != null) _targetVehicle.Enter(this);
-                else if (_targetDoor != null) _targetDoor.Toggle();
-                else if (_targetElevatorBtn != null) _targetElevatorBtn.Activate();
+                if (_currentTarget != null) _currentTarget.Interact(this);
             }
         }
 
