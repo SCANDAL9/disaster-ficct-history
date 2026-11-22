@@ -53,6 +53,24 @@ namespace FicctModulo236.Interaction
 
         private DoorController _targetDoor;
         private ElevatorButtonInteractable _targetElevatorBtn;
+        private DriveableVehicle _targetVehicle;
+
+        public Camera PlayerCamera => _cam;
+
+        public void SetInVehicle(bool inVehicle, Transform vehicleRoot)
+        {
+            if (_controller != null) _controller.enabled = !inVehicle;
+            if (characterBody != null) characterBody.SetActive(!inVehicle);
+            if (inVehicle && vehicleRoot != null)
+            {
+                transform.SetParent(vehicleRoot, true);
+            }
+            else
+            {
+                transform.SetParent(null, true);
+            }
+            this.enabled = !inVehicle;
+        }
 
         public void BindCharacterRig(GameObject body, Transform lArm, Transform rArm, Transform lLeg, Transform rLeg)
         {
@@ -277,6 +295,7 @@ namespace FicctModulo236.Interaction
         {
             _targetDoor = null;
             _targetElevatorBtn = null;
+            _targetVehicle = null;
             _activePrompt = "";
 
             if (_cam == null) return;
@@ -293,13 +312,40 @@ namespace FicctModulo236.Interaction
                 {
                     _targetElevatorBtn = hit.collider.GetComponentInParent<ElevatorButtonInteractable>();
                     if (_targetElevatorBtn != null)
+                    {
                         _activePrompt = _targetElevatorBtn.PromptLabel;
+                    }
+                    else
+                    {
+                        _targetVehicle = hit.collider.GetComponentInParent<DriveableVehicle>();
+                        if (_targetVehicle != null && !_targetVehicle.IsBeingDriven)
+                        {
+                            _activePrompt = _targetVehicle.PromptLabel;
+                        }
+                    }
+                }
+            }
+
+            // Proximity fallback for vehicles (if player stands near a car/moto)
+            if (_targetVehicle == null && string.IsNullOrEmpty(_activePrompt))
+            {
+                Collider[] nearby = Physics.OverlapSphere(transform.position, 2.6f);
+                foreach (Collider col in nearby)
+                {
+                    var v = col.GetComponentInParent<DriveableVehicle>();
+                    if (v != null && !v.IsBeingDriven)
+                    {
+                        _targetVehicle = v;
+                        _activePrompt = v.PromptLabel;
+                        break;
+                    }
                 }
             }
 
             if (Input.GetKeyDown(KeyCode.E))
             {
-                if (_targetDoor != null) _targetDoor.Toggle();
+                if (_targetVehicle != null) _targetVehicle.Enter(this);
+                else if (_targetDoor != null) _targetDoor.Toggle();
                 else if (_targetElevatorBtn != null) _targetElevatorBtn.Activate();
             }
         }

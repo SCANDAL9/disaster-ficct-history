@@ -16,10 +16,12 @@ namespace FicctModulo236.Architecture
     public sealed class CampusSiteBuilder
     {
         private readonly MaterialLibrary _mats;
+        private readonly VehicleModelBuilder _vehicleBuilder;
 
         public CampusSiteBuilder(MaterialLibrary mats)
         {
             _mats = mats;
+            _vehicleBuilder = new VehicleModelBuilder(mats);
         }
 
         public GameObject Build(Transform parent)
@@ -479,9 +481,10 @@ namespace FicctModulo236.Architecture
                 new Vector3(12.0f, 1.40f, 0.10f), _mats.GetSignMaterial("INTEGRACION ACADEMICA FUL", new Color(0.12f, 0.50f, 0.22f), new Color(0.96f, 0.81f, 0.14f)));
 
             // Parked street vehicles (photo 48, 55)
-            BuildParkedCar(b225.transform, new Vector3(-16.0f, -0.34f, -14.5f), 0f, 1); // Dark SUV
-            BuildParkedCar(b225.transform, new Vector3(-6.0f, -0.34f, -14.5f), 0f, 4);  // Silver Sedan
-            BuildParkedCar(b225.transform, new Vector3(8.0f, -0.34f, -14.5f), 0f, 0);   // White SUV
+            BuildParkedCar(b225.transform, new Vector3(-16.0f, -0.34f, -14.5f), 0f, 1, true); // Dark SUV
+            BuildParkedCar(b225.transform, new Vector3(-6.0f, -0.34f, -14.5f), 0f, 4, false); // Silver Sedan
+            BuildParkedCar(b225.transform, new Vector3(8.0f, -0.34f, -14.5f), 0f, 0, true);   // White SUV
+            BuildTouringMotorcycle(b225.transform, new Vector3(-1.0f, -0.34f, -14.0f), 0f);  // Front Plaza Moto
         }
 
         private void BuildParkingAndVehicles(Transform parent)
@@ -505,18 +508,19 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("WheelStopYellow", park.transform,
                 new Vector3(12.8f, -0.19f, 4.4f), new Vector3(0.22f, 0.14f, 2.2f), _mats.YellowCurb);
 
-            // Renault Duster Red (photos 52, 59)
-            BuildParkedCar(park.transform, new Vector3(17.5f, -0.27f, 10.0f), 90f, 2);
+            // Renault Duster Red SUV (photos 52, 59)
+            BuildParkedCar(park.transform, new Vector3(17.5f, -0.27f, 10.0f), 90f, 2, true);
 
-            // Nissan Pathfinder Maroon / Dark (photos 46, 51, 53)
-            BuildParkedCar(park.transform, new Vector3(17.5f, -0.27f, 15.0f), 90f, 1);
+            // Nissan Pathfinder Maroon / Dark SUV (photos 46, 51, 53)
+            BuildParkedCar(park.transform, new Vector3(17.5f, -0.27f, 15.0f), 90f, 1, true);
 
-            // Other parked cars in stalls with yellow wheel stops
+            // Other parked cars in stalls with yellow wheel stops (alternating Sedan and SUV)
             int[] carColors = { 0, 4, 3, 0 };
+            bool[] isSuv = { false, true, false, true };
             float[] carZ = { 20.0f, 25.0f, 30.0f, 35.0f };
             for (int c = 0; c < carZ.Length; c++)
             {
-                BuildParkedCar(park.transform, new Vector3(17.5f, -0.27f, carZ[c]), 90f, carColors[c]);
+                BuildParkedCar(park.transform, new Vector3(17.5f, -0.27f, carZ[c]), 90f, carColors[c], isSuv[c]);
                 MeshHelper.CreateBox($"WheelStop_{c}", park.transform,
                     new Vector3(14.8f, -0.20f, carZ[c]), new Vector3(0.20f, 0.14f, 1.8f), _mats.YellowCurb);
             }
@@ -527,61 +531,12 @@ namespace FicctModulo236.Architecture
 
         private void BuildTouringMotorcycle(Transform parent, Vector3 pos, float rotY)
         {
-            GameObject moto = MeshHelper.CreateGroup("TouringMotorcycle", parent, pos);
-            moto.transform.localEulerAngles = new Vector3(0f, rotY, 0f);
-
-            // Yellow fuel tank / fairing
-            MeshHelper.CreateBox("TankFairing", moto.transform,
-                new Vector3(0f, 0.72f, 0.15f), new Vector3(0.42f, 0.38f, 0.65f), _mats.BolivianYellow);
-
-            // Black frame & engine block
-            MeshHelper.CreateBox("EngineFrame", moto.transform,
-                new Vector3(0f, 0.45f, 0f), new Vector3(0.35f, 0.40f, 0.85f), _mats.DarkMetal);
-
-            // Seat
-            MeshHelper.CreateBox("Seat", moto.transform,
-                new Vector3(0f, 0.74f, -0.25f), new Vector3(0.32f, 0.14f, 0.55f), _mats.CharcoalGray);
-
-            // Black top box / luggage carrier (photo 57, 64)
-            MeshHelper.CreateBox("TopBox", moto.transform,
-                new Vector3(0f, 0.95f, -0.72f), new Vector3(0.46f, 0.34f, 0.44f), _mats.CharcoalGray);
-
-            // Wheels
-            GameObject fWheel = MeshHelper.CreateCylinder("FrontWheel", moto.transform,
-                new Vector3(0f, 0.30f, 0.75f), new Vector3(0.60f, 0.09f, 0.60f), _mats.CharcoalGray, false);
-            fWheel.transform.localEulerAngles = new Vector3(0f, 0f, 90f);
-
-            GameObject rWheel = MeshHelper.CreateCylinder("RearWheel", moto.transform,
-                new Vector3(0f, 0.30f, -0.65f), new Vector3(0.60f, 0.12f, 0.60f), _mats.CharcoalGray, false);
-            rWheel.transform.localEulerAngles = new Vector3(0f, 0f, 90f);
+            _vehicleBuilder.BuildDetailedMotorcycle(parent, pos, rotY);
         }
 
-        private void BuildParkedCar(Transform parent, Vector3 pos, float rotY, int colorIndex)
+        private void BuildParkedCar(Transform parent, Vector3 pos, float rotY, int colorIndex, bool isSuv = false)
         {
-            GameObject car = MeshHelper.CreateGroup($"ParkedCar_{colorIndex}", parent, pos);
-            car.transform.localEulerAngles = new Vector3(0f, rotY, 0f);
-            Material paint = _mats.GetCarPaint(colorIndex);
-
-            MeshHelper.CreateBox("Chassis", car.transform,
-                new Vector3(0f, 0.48f, 0f), new Vector3(1.82f, 0.62f, 4.20f), paint);
-            MeshHelper.CreateBox("Cabin", car.transform,
-                new Vector3(0f, 1.05f, -0.15f), new Vector3(1.54f, 0.58f, 2.25f), paint);
-            MeshHelper.CreateBox("Windshield", car.transform,
-                new Vector3(0f, 1.05f, -0.15f), new Vector3(1.56f, 0.46f, 2.05f), _mats.ClearGlass, false);
-
-            Vector3[] wheelOffsets =
-            {
-                new Vector3(-0.88f, 0.28f, 1.30f),
-                new Vector3(0.88f, 0.28f, 1.30f),
-                new Vector3(-0.88f, 0.28f, -1.30f),
-                new Vector3(0.88f, 0.28f, -1.30f)
-            };
-            for (int w = 0; w < wheelOffsets.Length; w++)
-            {
-                GameObject wheel = MeshHelper.CreateCylinder($"Wheel_{w}", car.transform, wheelOffsets[w],
-                    new Vector3(0.58f, 0.14f, 0.58f), _mats.CharcoalGray, false);
-                wheel.transform.localEulerAngles = new Vector3(0f, 0f, 90f);
-            }
+            _vehicleBuilder.BuildDetailedCar(parent, pos, rotY, colorIndex, isSuv);
         }
 
         private void BuildLandscapingAndTrees(Transform parent)

@@ -20,6 +20,7 @@ namespace FicctModulo236.Editor
             TestPlantaBajaEnclosuresAndClutter();
             TestFurnitureColliders();
             TestFrontBoundaryOverlook();
+            TestDriveableVehicles();
 
             Debug.Log("[FICCT-TEST] === ALL SANITY AUDITS PASSED WITH ZERO DEFECTS! ===");
         }
@@ -188,6 +189,46 @@ namespace FicctModulo236.Editor
                     throw new Exception($"[TEST FAIL] Floor {f} missing safety overlook railings!");
             }
             Debug.Log("[FICCT-TEST] PASSED: Floors 2..4 front overlook lounges verified. Zero fake doors or dark voids.");
+        }
+
+        private static void TestDriveableVehicles()
+        {
+            var vehicles = UnityEngine.Object.FindObjectsByType<DriveableVehicle>(FindObjectsSortMode.None);
+            if (vehicles.Length < 8)
+                throw new Exception($"[TEST FAIL] Expected >= 8 vehicles, found {vehicles.Length}");
+
+            int cars = 0;
+            int motos = 0;
+
+            foreach (var v in vehicles)
+            {
+                var rb = v.GetComponent<Rigidbody>();
+                if (rb == null || rb.mass <= 0f)
+                    throw new Exception($"[TEST FAIL] Vehicle {v.name} missing valid Rigidbody");
+
+                var cols = v.GetComponents<Collider>();
+                if (cols.Length == 0)
+                    throw new Exception($"[TEST FAIL] Vehicle {v.name} missing physical Colliders");
+
+                // Verify prompt
+                if (!v.PromptLabel.Contains("[E]"))
+                    throw new Exception($"[TEST FAIL] Vehicle {v.name} invalid prompt: {v.PromptLabel}");
+
+                // Verify not just crude cubes (check child count in Visuals)
+                var visuals = v.transform.Find("Visuals");
+                if (visuals == null || visuals.childCount < 10)
+                    throw new Exception($"[TEST FAIL] Vehicle {v.name} lacks detailed procedural parts (childCount={visuals?.childCount ?? 0})");
+
+                if (v.PromptLabel.Contains("Moto")) motos++;
+                else cars++;
+            }
+
+            if (motos < 2)
+                throw new Exception($"[TEST FAIL] Expected >= 2 motorcycles, found {motos}");
+            if (cars < 6)
+                throw new Exception($"[TEST FAIL] Expected >= 6 cars/SUVs, found {cars}");
+
+            Debug.Log($"[FICCT-TEST] PASSED: Verified {vehicles.Length} driveable vehicles ({cars} cars/SUVs, {motos} motorcycles) with detailed procedural geometry, physics, and interaction.");
         }
     }
 }
