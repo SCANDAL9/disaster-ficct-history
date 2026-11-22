@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace FicctModulo236.Interaction
@@ -12,6 +11,9 @@ namespace FicctModulo236.Interaction
 
     [RequireComponent(typeof(Rigidbody))]
     [RequireComponent(typeof(VehicleHUD))]
+    [RequireComponent(typeof(VehicleAudioSynthesizer))]
+    [RequireComponent(typeof(VehicleVisuals))]
+    [RequireComponent(typeof(VehicleChaseCamera))]
     public class DriveableVehicle : MonoBehaviour, IInteractable
     {
         [Header("Vehicle Specifications")]
@@ -30,47 +32,28 @@ namespace FicctModulo236.Interaction
         [SerializeField] private float springDamping = 3800f;
         [SerializeField] private float tireGrip = 9.5f;
 
-        [Header("Visual & Functional Bindings")]
-        [SerializeField] private Transform wheelFL;
-        [SerializeField] private Transform wheelFR;
-        [SerializeField] private Transform wheelRL;
-        [SerializeField] private Transform wheelRR;
-        [SerializeField] private Transform steeringMechanism; // Steering wheel (car) or SteeringFork (moto)
-        [SerializeField] private Light[] headlights;
-        [SerializeField] private Renderer[] taillights;
+        [Header("Driver Seat & Exit")]
         [SerializeField] private Vector3 driverSeatLocalPos = new Vector3(-0.38f, 0.60f, -0.10f);
         [SerializeField] private Vector3 exitOffsetLocal = new Vector3(-1.45f, 0.10f, 0f);
 
         private Rigidbody _rb;
-        private AudioSource _audioSource;
+        private VehicleAudioSynthesizer _audioSynth;
+        private VehicleVisuals _visuals;
+        private VehicleChaseCamera _chaseCam;
         private FirstPersonController _activeDriver;
         private Camera _driverCamera;
 
         private float _currentSteerAngle;
-        private float _wheelSpinAngle;
         private float _engineRpm = 900f;
         private bool _isBeingDriven;
-        private bool _headlightsOn;
         private bool _hornActive;
         private float _hornTimer;
-
-        // Camera Orbit Controls
-        private float _camYaw;
-        private float _camPitch = 12f;
-        private float _camDistance = 5.6f;
-        private float _camHeight = 2.1f;
-        private Vector3 _currentCamPos;
-
-        // Audio synthesizer variables
-        private double _phaseEngine;
-        private double _phaseHorn;
-        private int _sampleRate = 44100;
 
         public bool IsBeingDriven => _isBeingDriven;
         public string VehicleName => vehicleName;
         public float CurrentSpeedKmh => _rb != null ? Mathf.Abs(Vector3.Dot(_rb.velocity, transform.forward) * 3.6f) : 0f;
         public float EngineRpm => _engineRpm;
-        public bool HeadlightsOn => _headlightsOn;
+        public bool HeadlightsOn => _visuals != null && _visuals.HeadlightsOn;
         public string CurrentGear
         {
             get
@@ -97,64 +80,46 @@ namespace FicctModulo236.Interaction
             Vector3 seatPos,
             Vector3 exitPos)
         {
+            EnsureComponents();
             vehicleType = vType;
             vehicleName = vName;
-            wheelFL = wFL;
-            wheelFR = wFR;
-            wheelRL = wRL;
-            wheelRR = wRR;
-            steeringMechanism = steerMech;
-            headlights = lights;
-            taillights = tails;
             driverSeatLocalPos = seatPos;
             exitOffsetLocal = exitPos;
+
+            _visuals.Initialize(vType, wFL, wFR, wRL, wRR, steerMech, lights, tails);
 
             if (vehicleType == VehicleType.Motorcycle)
             {
                 maxSpeedKmh = 85f;
                 acceleration = 24f;
                 maxSteerAngle = 28f;
-                _camDistance = 4.2f;
-                _camHeight = 1.75f;
+                _chaseCam.Configure(4.2f, 1.75f);
             }
             else if (vehicleType == VehicleType.SUV)
             {
                 maxSpeedKmh = 68f;
                 acceleration = 16f;
-                _camDistance = 5.8f;
-                _camHeight = 2.3f;
+                _chaseCam.Configure(5.8f, 2.3f);
             }
             else
             {
                 maxSpeedKmh = 75f;
                 acceleration = 19f;
-                _camDistance = 5.4f;
-                _camHeight = 2.0f;
+                _chaseCam.Configure(5.4f, 2.0f);
             }
         }
 
         private void Awake()
         {
             EnsureComponents();
-            SetHeadlights(false);
         }
 
         private void EnsureComponents()
         {
             if (_rb == null) _rb = GetComponent<Rigidbody>();
-            if (_audioSource == null)
-            {
-                _audioSource = GetComponent<AudioSource>();
-                if (_audioSource == null)
-                    _audioSource = gameObject.AddComponent<AudioSource>();
-                _audioSource.spatialBlend = 0.75f;
-                _audioSource.minDistance = 3f;
-                _audioSource.maxDistance = 45f;
-                _audioSource.playOnAwake = false;
-                _audioSource.loop = true;
-            }
-            if (_sampleRate <= 0)
-                _sampleRate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 44100;
+            if (_audioSynth == null) _audioSynth = GetComponent<VehicleAudioSynthesizer>();
+            if (_visuals == null) _visuals = GetComponent<VehicleVisuals>();
+            if (_chaseCam == null) _chaseCam = GetComponent<VehicleChaseCamera>();
         }
 
         private void Update()
@@ -162,15 +127,17 @@ namespace FicctModulo236.Interaction
             if (!_isBeingDriven) return;
 
             HandleDriverInput();
-            UpdateVisualSteeringAndWheels();
-            UpdateHeadlightsAndTaillights();
+
+            float forwardSpeed = _rb != null ? Vector3.Dot(_rb.velocity, transform.forward) : 0f;
+            bool brakingOrReversing = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.S);
+            _visuals.UpdateVisuals(forwardSpeed, _currentSteerAngle, brakingOrReversing, Time.deltaTime);
         }
 
         private void LateUpdate()
         {
             if (_isBeingDriven && _driverCamera != null)
             {
-                UpdateChaseCamera();
+                _chaseCam.UpdateCamera(_driverCamera, transform, Time.deltaTime);
             }
         }
 
@@ -184,6 +151,7 @@ namespace FicctModulo236.Interaction
             }
 
             ApplyArcadePhysics();
+            _audioSynth.SetAudioState(_engineRpm, _hornActive);
         }
 
         public void Interact(GameObject interactor)
@@ -206,16 +174,12 @@ namespace FicctModulo236.Interaction
             // Notify player controller
             player.SetInVehicle(true, transform);
 
-            // Setup camera starting orientation behind car
-            _camYaw = transform.eulerAngles.y;
-            _camPitch = 14f;
-            _currentCamPos = transform.position - transform.forward * _camDistance + Vector3.up * _camHeight;
+            // Initialize chase camera
+            _chaseCam.ResetPosition(transform, _driverCamera);
 
-            // Start synthesized audio
-            if (_audioSource != null && !_audioSource.isPlaying)
-                _audioSource.Play();
-
-            SetHeadlights(true);
+            // Start synthesized audio & turn on headlights
+            _audioSynth.StartAudio();
+            _visuals.SetHeadlights(true);
         }
 
         public void Exit()
@@ -241,9 +205,8 @@ namespace FicctModulo236.Interaction
             _driverCamera = null;
 
             // Stop audio & headlights
-            if (_audioSource != null && _audioSource.isPlaying)
-                _audioSource.Stop();
-            SetHeadlights(false);
+            _audioSynth.StopAudio();
+            _visuals.SetHeadlights(false);
 
             // Apply handbrake to leave vehicle stationary
             if (_rb != null)
@@ -265,7 +228,7 @@ namespace FicctModulo236.Interaction
             // Toggle Headlights with [F] or [L]
             if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.L))
             {
-                SetHeadlights(!_headlightsOn);
+                _visuals.SetHeadlights(!_visuals.HeadlightsOn);
             }
 
             // Horn with [H]
@@ -288,8 +251,8 @@ namespace FicctModulo236.Interaction
             if (Input.GetKey(KeyCode.RightArrow)) keyTurn += 85f * Time.deltaTime;
             if (Input.GetKey(KeyCode.LeftArrow)) keyTurn -= 85f * Time.deltaTime;
 
-            _camYaw += mx + keyTurn;
-            _camPitch = Mathf.Clamp(_camPitch - my, -10f, 65f);
+            _chaseCam.Yaw += mx + keyTurn;
+            _chaseCam.Pitch = Mathf.Clamp(_chaseCam.Pitch - my, -10f, 65f);
 
             // Smoothly auto-center camera behind vehicle if no camera input
             bool hasCamInput = Mathf.Abs(mx) > 0.05f || Mathf.Abs(my) > 0.05f || Mathf.Abs(keyTurn) > 0.01f;
@@ -297,7 +260,7 @@ namespace FicctModulo236.Interaction
             if (!hasCamInput && Mathf.Abs(forwardSpeed) > 1.5f)
             {
                 float targetYaw = transform.eulerAngles.y;
-                _camYaw = Mathf.LerpAngle(_camYaw, targetYaw, Time.deltaTime * 2.5f);
+                _chaseCam.Yaw = Mathf.LerpAngle(_chaseCam.Yaw, targetYaw, Time.deltaTime * 2.5f);
             }
         }
 
@@ -328,31 +291,18 @@ namespace FicctModulo236.Interaction
 
             // 1. Suspension & Ground Contact
             bool isGrounded = false;
-            Vector3 groundNormal = Vector3.up;
+            float rayDist = suspensionRestLength + 0.25f;
 
-            Transform[] wheels = vehicleType == VehicleType.Motorcycle
-                ? new Transform[] { wheelFL, wheelRL }
-                : new Transform[] { wheelFL, wheelFR, wheelRL, wheelRR };
-
-            int groundedCount = 0;
-            foreach (Transform w in wheels)
+            // Quick Raycast check at vehicle center/sides for ground contact
+            if (Physics.Raycast(transform.position + up * 0.5f, -up, out RaycastHit centerHit, rayDist + 0.5f))
             {
-                if (w == null) continue;
-                Vector3 rayOrigin = w.position + up * 0.25f;
-                if (Physics.Raycast(rayOrigin, -up, out RaycastHit hit, suspensionRestLength + 0.25f))
-                {
-                    groundedCount++;
-                    float compression = (suspensionRestLength + 0.25f) - hit.distance;
-                    float springForce = compression * (springStrength / wheels.Length);
-                    float damperForce = Vector3.Dot(_rb.GetPointVelocity(w.position), hit.normal) * (springDamping / wheels.Length);
-                    float totalSuspension = Mathf.Max(0f, springForce - damperForce);
-
-                    _rb.AddForceAtPosition(hit.normal * totalSuspension, w.position);
-                    groundNormal = hit.normal;
-                }
+                isGrounded = true;
+                float compression = (rayDist + 0.5f) - centerHit.distance;
+                float springForce = compression * springStrength;
+                float damperForce = Vector3.Dot(_rb.velocity, centerHit.normal) * springDamping;
+                float totalSuspension = Mathf.Max(0f, springForce - damperForce);
+                _rb.AddForce(centerHit.normal * totalSuspension, ForceMode.Force);
             }
-
-            isGrounded = groundedCount > 0;
 
             // 2. Drive & Acceleration
             if (isGrounded)
@@ -429,133 +379,6 @@ namespace FicctModulo236.Interaction
             // Update Engine RPM for synthesized sound
             float targetRpm = 850f + (Mathf.Abs(forwardSpeedKmh) / maxSpeedKmh) * 3600f + (Mathf.Abs(accelInput) * 800f);
             _engineRpm = Mathf.Lerp(_engineRpm, targetRpm, Time.fixedDeltaTime * 7f);
-        }
-
-        private void UpdateVisualSteeringAndWheels()
-        {
-            float forwardSpeed = Vector3.Dot(_rb.velocity, transform.forward);
-            float dt = Time.deltaTime;
-
-            // Accumulate wheel spin angle
-            float wheelRadius = vehicleType == VehicleType.Motorcycle ? 0.30f : 0.29f;
-            _wheelSpinAngle += (forwardSpeed / wheelRadius) * Mathf.Rad2Deg * dt;
-
-            // Spin rear wheels
-            if (wheelRL != null) wheelRL.localRotation = Quaternion.Euler(_wheelSpinAngle, 0f, 0f);
-            if (wheelRR != null) wheelRR.localRotation = Quaternion.Euler(_wheelSpinAngle, 0f, 0f);
-
-            // Front wheels: steer yaw + spin pitch
-            if (vehicleType == VehicleType.Motorcycle)
-            {
-                // In motorcycle, the whole steeringMechanism (fork + handlebars + front wheel) turns
-                if (steeringMechanism != null)
-                {
-                    steeringMechanism.localRotation = Quaternion.Euler(0f, _currentSteerAngle, 0f);
-                }
-                if (wheelFL != null)
-                {
-                    wheelFL.localRotation = Quaternion.Euler(_wheelSpinAngle, 0f, 0f);
-                }
-            }
-            else
-            {
-                // Car: Front wheels steer and spin
-                if (wheelFL != null) wheelFL.localRotation = Quaternion.Euler(_wheelSpinAngle, _currentSteerAngle, 0f);
-                if (wheelFR != null) wheelFR.localRotation = Quaternion.Euler(_wheelSpinAngle, _currentSteerAngle, 0f);
-
-                // Car: Steering wheel rotates
-                if (steeringMechanism != null)
-                {
-                    steeringMechanism.localRotation = Quaternion.Euler(65f, 0f, -_currentSteerAngle * 3.5f);
-                }
-            }
-        }
-
-        private void UpdateHeadlightsAndTaillights()
-        {
-            // Taillights brighten when braking or reversing
-            bool brakingOrReversing = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.S);
-            Color tailColor = brakingOrReversing ? new Color(1.0f, 0.08f, 0.08f) : new Color(0.45f, 0.04f, 0.04f);
-
-            if (taillights != null)
-            {
-                foreach (var r in taillights)
-                {
-                    if (r != null && r.material != null)
-                    {
-                        if (r.material.HasProperty("_Color")) r.material.SetColor("_Color", tailColor);
-                        if (r.material.HasProperty("_BaseColor")) r.material.SetColor("_BaseColor", tailColor);
-                    }
-                }
-            }
-        }
-
-        private void SetHeadlights(bool on)
-        {
-            _headlightsOn = on;
-            if (headlights != null)
-            {
-                foreach (Light l in headlights)
-                {
-                    if (l != null) l.enabled = on;
-                }
-            }
-        }
-
-        private void UpdateChaseCamera()
-        {
-            Quaternion camRot = Quaternion.Euler(_camPitch, _camYaw, 0f);
-            Vector3 desiredOffset = camRot * new Vector3(0f, 0f, -_camDistance);
-            Vector3 targetPivot = transform.position + Vector3.up * _camHeight;
-
-            // Smooth camera position with collision avoidance
-            Vector3 desiredPos = targetPivot + desiredOffset;
-            if (Physics.SphereCast(targetPivot, 0.25f, desiredOffset.normalized, out RaycastHit hit, _camDistance, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (!hit.transform.IsChildOf(transform))
-                {
-                    desiredPos = targetPivot + desiredOffset.normalized * Mathf.Max(1.0f, hit.distance - 0.2f);
-                }
-            }
-
-            _currentCamPos = Vector3.Lerp(_currentCamPos, desiredPos, Time.deltaTime * 14f);
-            _driverCamera.transform.position = _currentCamPos;
-            _driverCamera.transform.rotation = Quaternion.LookRotation((targetPivot - _currentCamPos).normalized);
-        }
-
-        // Procedural Audio Synthesizer (Engine hum & Horn)
-        private void OnAudioFilterRead(float[] data, int channels)
-        {
-            if (!_isBeingDriven) return;
-
-            double engineFreq = _engineRpm / 60.0 * 2.8; // Harmonic engine frequency
-            double hornFreq = 440.0;                     // Concert A horn tone
-
-            double engineIncrement = engineFreq * 2.0 * Math.PI / _sampleRate;
-            double hornIncrement = hornFreq * 2.0 * Math.PI / _sampleRate;
-
-            for (int i = 0; i < data.Length; i += channels)
-            {
-                _phaseEngine += engineIncrement;
-                if (_phaseEngine > 2.0 * Math.PI) _phaseEngine -= 2.0 * Math.PI;
-
-                // Rich engine wave (sine + triangle harmonics)
-                float engineSample = (float)(Math.Sin(_phaseEngine) * 0.16 + Math.Sin(_phaseEngine * 2.0) * 0.08);
-
-                float hornSample = 0f;
-                if (_hornActive)
-                {
-                    _phaseHorn += hornIncrement;
-                    if (_phaseHorn > 2.0 * Math.PI) _phaseHorn -= 2.0 * Math.PI;
-                    hornSample = (float)(Math.Sin(_phaseHorn) * 0.28 + Math.Sin(_phaseHorn * 1.25) * 0.22);
-                }
-
-                float finalSample = engineSample + hornSample;
-                for (int c = 0; c < channels; c++)
-                {
-                    data[i + c] = finalSample;
-                }
-            }
         }
     }
 }
