@@ -1,5 +1,4 @@
 using UnityEngine;
-using FicctModulo236.Interaction;
 
 namespace FicctModulo236.Architecture
 {
@@ -56,7 +55,7 @@ namespace FicctModulo236.Architecture
                 label, _mats, new Color(0.10f, 0.28f, 0.66f), Color.white, 0.58f, 0.26f);
 
             GameObject pivot = MeshHelper.CreateGroup("BathDoorPivot", bath.transform, new Vector3(wallX, fy, doorZ - 0.55f));
-            pivot.AddComponent<DoorController>().Configure(dir < 0 ? -85f : 85f);
+            pivot.AddComponent<DoorHingeAnchor>().openAngle = (dir < 0 ? -85f : 85f);
             MeshHelper.CreateBox("BathDoor", pivot.transform,
                 new Vector3(0f, 1.10f, 0.55f), new Vector3(0.06f, 2.20f, 1.10f), _mats.DarkWoodDoor);
 

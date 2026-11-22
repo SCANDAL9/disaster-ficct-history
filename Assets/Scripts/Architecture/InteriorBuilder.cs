@@ -1,5 +1,4 @@
 using UnityEngine;
-using FicctModulo236.Interaction;
 
 namespace FicctModulo236.Architecture
 {
@@ -227,7 +226,7 @@ namespace FicctModulo236.Architecture
                     new Vector3(4.4f, 1.02f, 0.16f), _mats.WarmWall);
 
                 GameObject balcDoorPivot = MeshHelper.CreateGroup("BalconyDoorPivot", lobby.transform, new Vector3(-1.12f, fy, frontZ));
-                balcDoorPivot.AddComponent<DoorController>().Configure(-88f);
+                balcDoorPivot.AddComponent<DoorHingeAnchor>().openAngle = -88f;
                 MeshHelper.CreateBox("BalconyGlassDoor", balcDoorPivot.transform,
                     new Vector3(1.12f, 1.15f, 0f), new Vector3(2.20f, 2.30f, 0.06f), _mats.ClearGlass);
 
@@ -259,14 +258,14 @@ namespace FicctModulo236.Architecture
 
                 // Double interactive glass entrance doors
                 GameObject mainDoorL = MeshHelper.CreateGroup("MainDoorPivot_L", lobby.transform, new Vector3(-1.15f, fy, frontZ));
-                mainDoorL.AddComponent<DoorController>().Configure(-85f);
+                mainDoorL.AddComponent<DoorHingeAnchor>().openAngle = -85f;
                 MeshHelper.CreateBox("MainGlassDoor_L", mainDoorL.transform,
                     new Vector3(0.55f, 1.15f, 0f), new Vector3(1.10f, 2.30f, 0.06f), _mats.ClearGlass);
                 MeshHelper.CreateBox("MainGlassDoorFrame_L", mainDoorL.transform,
                     new Vector3(0.55f, 1.15f, 0f), new Vector3(1.12f, 2.30f, 0.08f), _mats.AluminumMetal);
 
                 GameObject mainDoorR = MeshHelper.CreateGroup("MainDoorPivot_R", lobby.transform, new Vector3(1.15f, fy, frontZ));
-                mainDoorR.AddComponent<DoorController>().Configure(85f);
+                mainDoorR.AddComponent<DoorHingeAnchor>().openAngle = 85f;
                 MeshHelper.CreateBox("MainGlassDoor_R", mainDoorR.transform,
                     new Vector3(-0.55f, 1.15f, 0f), new Vector3(1.10f, 2.30f, 0.06f), _mats.ClearGlass);
                 MeshHelper.CreateBox("MainGlassDoorFrame_R", mainDoorR.transform,
@@ -523,7 +522,7 @@ namespace FicctModulo236.Architecture
             // Interactive wooden door
             GameObject pivot = MeshHelper.CreateGroup("DoorPivot", parent,
                 new Vector3(alcoveWallX, fy, doorZ - BuildingSpec.DoorWidth * 0.5f));
-            pivot.AddComponent<DoorController>().Configure(intoRoomDir < 0 ? -88f : 88f);
+            pivot.AddComponent<DoorHingeAnchor>().openAngle = (intoRoomDir < 0 ? -88f : 88f);
 
             MeshHelper.CreateBox("DoorLeaf", pivot.transform,
                 new Vector3(0f, BuildingSpec.DoorHeight * 0.5f, BuildingSpec.DoorWidth * 0.5f),

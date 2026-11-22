@@ -1,5 +1,4 @@
 using UnityEngine;
-using FicctModulo236.Interaction;
 
 namespace FicctModulo236.Architecture
 {
@@ -42,7 +41,7 @@ namespace FicctModulo236.Architecture
 
             // Double glass entrance door with blue frame (photos 56, 57, 60)
             GameObject pivot = MeshHelper.CreateGroup("LibDoorPivot", lib.transform, new Vector3(wallX, fy, 16.0f));
-            pivot.AddComponent<DoorController>().Configure(-85f);
+            pivot.AddComponent<DoorHingeAnchor>().openAngle = -85f;
             MeshHelper.CreateBox("LibDoorLeaf", pivot.transform,
                 new Vector3(0f, 1.12f, 0.85f), new Vector3(0.06f, 2.25f, 1.70f), _mats.ClearGlass);
             MeshHelper.CreateBox("LibDoorFrame", pivot.transform,

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using FicctModulo236.Interaction;
 
 namespace FicctModulo236.Architecture
 {
@@ -58,7 +57,8 @@ namespace FicctModulo236.Architecture
             {
                 float cz = BuildingSpec.ElevatorCentersZ[idx];
                 GameObject ctrlObj = MeshHelper.CreateGroup($"Elevator_{idx + 1}", elevGroup.transform);
-                var controller = ctrlObj.AddComponent<ElevatorController>();
+                var anchor = ctrlObj.AddComponent<ElevatorShaftAnchor>();
+                anchor.elevatorIndex = idx;
 
                 // Elevator Cab (matching photo 40: stainless steel panels, rubber floor, handrail)
                 GameObject cab = MeshHelper.CreateGroup("Cab", ctrlObj.transform,
@@ -82,21 +82,20 @@ namespace FicctModulo236.Architecture
                 // Inside button panel with floor indicators (photo 43)
                 GameObject cabPanel = MeshHelper.CreateBox("CabButtonPanel", cab.transform,
                     new Vector3(0.75f, 1.20f, 0.78f), new Vector3(0.18f, 0.52f, 0.06f), _mats.ElevatorButtons);
-                cabPanel.AddComponent<ElevatorButtonInteractable>().Configure(controller, 0, true);
+                anchor.cabButtonPanel = cabPanel;
 
-                var shaftDoors = new List<(Transform, Transform)>();
                 for (int f = 0; f < BuildingSpec.FloorCount; f++)
                 {
                     float fy = BuildingSpec.FloorY(f);
                     BuildElevatorDoorWall(ctrlObj.transform, fy, cz, out Transform sL, out Transform sR);
-                    shaftDoors.Add((sL, sR));
+                    anchor.shaftDoors.Add(new ShaftDoorPair { left = sL, right = sR });
 
                     // Call button panel on dark charcoal wall (photo 21)
                     float panelZ = idx == 0 ? 6.66f : 6.94f;
                     GameObject callBtn = MeshHelper.CreateBox($"CallPanel_F{f}", ctrlObj.transform,
                         new Vector3(BuildingSpec.ElevatorWallX + 0.12f, fy + 1.15f, panelZ),
                         new Vector3(0.04f, 0.26f, 0.16f), _mats.AluminumMetal);
-                    callBtn.AddComponent<ElevatorButtonInteractable>().Configure(controller, f, false);
+                    anchor.callPanels.Add(new FloorButtonAnchor { floor = f, buttonPanel = callBtn });
 
                     if (idx == 0)
                     {
@@ -117,7 +116,9 @@ namespace FicctModulo236.Architecture
                     }
                 }
 
-                controller.Initialize(idx, cab.transform, cabDoorL.transform, cabDoorR.transform, shaftDoors);
+                anchor.cab = cab.transform;
+                anchor.cabDoorL = cabDoorL.transform;
+                anchor.cabDoorR = cabDoorR.transform;
             }
 
             // Continuous seamless charcoal wall segments

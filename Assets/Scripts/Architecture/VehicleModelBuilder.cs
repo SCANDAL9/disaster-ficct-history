@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using FicctModulo236.Interaction;
 
 namespace FicctModulo236.Architecture
 {
@@ -303,18 +302,19 @@ namespace FicctModulo236.Architecture
                 BuildDetailedWheel(wheelGroup.transform, w % 2 == 0);
             }
 
-            // 10. Attach DriveableVehicle Controller
-            DriveableVehicle vehicle = root.AddComponent<DriveableVehicle>();
-            vehicle.InitializeVehicle(
-                isSuv ? VehicleType.SUV : VehicleType.Car,
-                isSuv ? "Camioneta SUV 4x4" : "Sedán Deportivo",
-                wheelTransforms[0], wheelTransforms[1], wheelTransforms[2], wheelTransforms[3],
-                steerObj.transform,
-                new Light[] { lComp1, lComp2 },
-                new Renderer[] { tlL.GetComponent<Renderer>(), tlR.GetComponent<Renderer>() },
-                new Vector3(-0.38f, 0.60f, -0.10f), // Driver seat local pos
-                new Vector3(-1.45f, 0.10f, 0f)       // Exit offset
-            );
+            // 10. Attach VehicleAssemblyAnchor
+            VehicleAssemblyAnchor anchor = root.AddComponent<VehicleAssemblyAnchor>();
+            anchor.bodyType = isSuv ? VehicleBodyType.SUV : VehicleBodyType.Car;
+            anchor.vehicleName = isSuv ? "Camioneta SUV 4x4" : "Sedán Deportivo";
+            anchor.wheelFL = wheelTransforms[0];
+            anchor.wheelFR = wheelTransforms[1];
+            anchor.wheelRL = wheelTransforms[2];
+            anchor.wheelRR = wheelTransforms[3];
+            anchor.steeringMechanism = steerObj.transform;
+            anchor.headlights = new Light[] { lComp1, lComp2 };
+            anchor.taillights = new Renderer[] { tlL.GetComponent<Renderer>(), tlR.GetComponent<Renderer>() };
+            anchor.driverSeatLocalPos = new Vector3(-0.38f, 0.60f, -0.10f); // Driver seat local pos
+            anchor.exitOffsetLocal = new Vector3(-1.45f, 0.10f, 0f);       // Exit offset
 
             return root;
         }
@@ -490,18 +490,17 @@ namespace FicctModulo236.Architecture
             // Rear Wheel (in root at Z = -0.65m)
             GameObject rearWheel = BuildMotoWheel(root.transform, new Vector3(0f, 0.30f, -0.65f), 0.13f);
 
-            // 8. Attach DriveableVehicle Controller
-            DriveableVehicle vehicle = root.AddComponent<DriveableVehicle>();
-            vehicle.InitializeVehicle(
-                VehicleType.Motorcycle,
-                "Moto Touring 650cc",
-                frontWheel.transform, null, rearWheel.transform, null,
-                forkGroup.transform,
-                new Light[] { lMoto },
-                new Renderer[] { motoTail.GetComponent<Renderer>() },
-                new Vector3(0f, 0.74f, -0.18f), // Saddle pos
-                new Vector3(-0.95f, 0.10f, -0.18f) // Exit pos
-            );
+            // 8. Attach VehicleAssemblyAnchor
+            VehicleAssemblyAnchor anchor = root.AddComponent<VehicleAssemblyAnchor>();
+            anchor.bodyType = VehicleBodyType.Motorcycle;
+            anchor.vehicleName = "Moto Touring 650cc";
+            anchor.wheelFL = frontWheel.transform;
+            anchor.wheelRL = rearWheel.transform;
+            anchor.steeringMechanism = forkGroup.transform;
+            anchor.headlights = new Light[] { lMoto };
+            anchor.taillights = new Renderer[] { motoTail.GetComponent<Renderer>() };
+            anchor.driverSeatLocalPos = new Vector3(0f, 0.74f, -0.18f); // Saddle pos
+            anchor.exitOffsetLocal = new Vector3(-0.95f, 0.10f, -0.18f); // Exit pos
 
             return root;
         }

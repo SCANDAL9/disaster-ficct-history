@@ -49,6 +49,8 @@ namespace FicctModulo236.Editor
             new InteriorBuilder(mats).Build(root.transform);
             new CampusSiteBuilder(mats).Build(root.transform);
 
+            SceneGameplayBinder.BindAll(root);
+
             CreatePlayer(root.transform, mats);
             VerifyStructuralCounts(root.transform);
             PersistGeneratedAssets(mats, root.transform);
