@@ -25,6 +25,9 @@ namespace FicctModulo236.Editor
             TestInputBoundaryAndMockProviders();
             TestPlayerLocomotionAndViewSeparation();
 
+            // Run isolated architectural seam suite (P3)
+            FicctArchitecturalSeamTests.RunAllSeamTests();
+
             Debug.Log("[FICCT-TEST] === ALL SANITY AUDITS PASSED WITH ZERO DEFECTS! ===");
         }
 

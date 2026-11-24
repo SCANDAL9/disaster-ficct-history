@@ -60,13 +60,14 @@ namespace FicctModulo236.Interaction
         {
             get
             {
-                if (_currentInput.Handbrake) return "P";
+                if (!_isBeingDriven || _currentInput.Handbrake) return "P";
                 if (_rb != null && Vector3.Dot(_rb.velocity, transform.forward) < -0.4f) return "R";
                 return "D";
             }
         }
 
         public void SetInputProvider(IVehicleInputProvider provider) => _inputProvider = provider;
+        public void SetBeingDrivenForTesting(bool beingDriven) => _isBeingDriven = beingDriven;
 
         public string PromptLabel => _isBeingDriven
             ? string.Empty

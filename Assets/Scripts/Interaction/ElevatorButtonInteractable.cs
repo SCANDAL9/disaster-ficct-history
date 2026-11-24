@@ -12,9 +12,18 @@ namespace FicctModulo236.Interaction
         [SerializeField] private int floor;
         [SerializeField] private bool isInteriorCabPanel;
 
-        public string PromptLabel => isInteriorCabPanel
-            ? $"[E] Subir/Bajar ascensor (actual: {(controller.CurrentFloor == 0 ? "PB" : "P" + controller.CurrentFloor)})"
-            : $"[E] Llamar ascensor {(controller.ElevatorIndex + 1)}";
+        public string PromptLabel
+        {
+            get
+            {
+                if (controller == null)
+                    return isInteriorCabPanel ? "[E] Panel Ascensor" : "[E] Botón Llamar Ascensor";
+
+                return isInteriorCabPanel
+                    ? $"[E] Subir/Bajar ascensor (actual: {(controller.CurrentFloor == 0 ? "PB" : "P" + controller.CurrentFloor)})"
+                    : $"[E] Llamar ascensor {(controller.ElevatorIndex + 1)}";
+            }
+        }
 
         public void Configure(ElevatorController ctrl, int floorIndex, bool interior)
         {

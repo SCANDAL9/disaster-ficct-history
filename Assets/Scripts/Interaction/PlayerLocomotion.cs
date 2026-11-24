@@ -51,6 +51,11 @@ namespace FicctModulo236.Interaction
             Transform rLeg = null)
         {
             _controller = controller != null ? controller : GetComponent<CharacterController>();
+            if (_controller != null)
+            {
+                _controller.height = standingHeight;
+                _controller.center = new Vector3(0f, standingHeight * 0.5f, 0f);
+            }
             _characterBody = characterBody;
             _leftArm = lArm;
             _rightArm = rArm;
