@@ -33,6 +33,7 @@ namespace FicctModulo236.Editor
             TestPlayerLocomotionPhysicsSeam();
             TestPlayerViewPitchClampSeam();
             TestVehicleArcadePhysicsSeam();
+            TestCanvasHudMigrationSeam();
 
             Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
         }
@@ -357,6 +358,61 @@ namespace FicctModulo236.Editor
             }
             finally
             {
+                UnityEngine.Object.DestroyImmediate(vehObj);
+            }
+        }
+
+        public static void TestCanvasHudMigrationSeam()
+        {
+            var playerObj = new GameObject("TestHudPlayer");
+            var vehObj = new GameObject("TestHudVehicle");
+
+            try
+            {
+                // 1. PlayerHUD Canvas verification
+                playerObj.AddComponent<FirstPersonController>();
+                var playerHud = playerObj.GetComponent<PlayerHUD>();
+                playerHud.EnsureUI();
+
+                if (playerHud.HudCanvas == null || playerHud.HudCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                    throw new Exception("[SEAM FAIL] PlayerHUD did not create ScreenSpaceOverlay Canvas.");
+
+                bool initialHelp = playerHud.ShowHelp;
+                playerHud.ToggleHelp();
+                if (playerHud.ShowHelp == initialHelp)
+                    throw new Exception("[SEAM FAIL] PlayerHUD ToggleHelp did not change ShowHelp state.");
+
+                var lateUpdatePlayer = typeof(PlayerHUD).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                lateUpdatePlayer?.Invoke(playerHud, null);
+                if (!playerHud.HeaderLabel.Contains("Módulo 236 - FICCT"))
+                    throw new Exception($"[SEAM FAIL] PlayerHUD header label missing title: {playerHud.HeaderLabel}");
+
+                // 2. VehicleHUD Canvas verification
+                var vehicle = vehObj.AddComponent<DriveableVehicle>();
+                var vehicleHud = vehObj.GetComponent<VehicleHUD>();
+                vehicleHud.EnsureUI();
+
+                if (vehicleHud.HudCanvas == null || vehicleHud.HudCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                    throw new Exception("[SEAM FAIL] VehicleHUD did not create ScreenSpaceOverlay Canvas.");
+
+                if (vehicleHud.HudCanvas.gameObject.activeSelf)
+                    throw new Exception("[SEAM FAIL] VehicleHUD Canvas should be inactive when vehicle is not being driven.");
+
+                vehicle.SetBeingDrivenForTesting(true);
+                var lateUpdateVeh = typeof(VehicleHUD).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                lateUpdateVeh?.Invoke(vehicleHud, null);
+
+                if (!vehicleHud.HudCanvas.gameObject.activeSelf)
+                    throw new Exception("[SEAM FAIL] VehicleHUD Canvas did not activate when vehicle is being driven.");
+
+                if (!vehicleHud.SpeedLabel.Contains("KM/H"))
+                    throw new Exception($"[SEAM FAIL] VehicleHUD speed label missing KM/H: {vehicleHud.SpeedLabel}");
+
+                Debug.Log("[SEAM-TEST] PASSED: Canvas HUD migration seam verified for PlayerHUD and VehicleHUD.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(playerObj);
                 UnityEngine.Object.DestroyImmediate(vehObj);
             }
         }
