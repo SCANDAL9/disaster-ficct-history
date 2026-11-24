@@ -4,32 +4,18 @@ using FicctModulo236.Architecture;
 namespace FicctModulo236.Interaction
 {
     /// <summary>
-    /// Playable character controller (1st-person & toggleable 3rd-person with [V])
-    /// supporting walking, sprinting, jumping, crouching, flashlight, and interacting
-    /// with Módulo 236 doors and both elevators.
-    /// Eliminates Dutch roll, snapping, and stiff turning with smooth orbit and direction slerp.
+    /// Playable character facade and coordinator.
+    /// Orchestrates decoupled locomotion physics (PlayerLocomotion), camera view (PlayerViewController),
+    /// interaction detection (PlayerInteraction), UI presentation (PlayerHUD), and abstract input (IPlayerInputProvider).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
-    [RequireComponent(typeof(PlayerHUD))]
+    [RequireComponent(typeof(PlayerLocomotion))]
+    [RequireComponent(typeof(PlayerViewController))]
     [RequireComponent(typeof(PlayerInteraction))]
+    [RequireComponent(typeof(PlayerHUD))]
     public sealed class FirstPersonController : MonoBehaviour
     {
-        [Header("Movement")]
-        [SerializeField] private float walkSpeed = 5.0f;
-        [SerializeField] private float sprintSpeed = 8.8f;
-        [SerializeField] private float crouchSpeed = 2.6f;
-        [SerializeField] private float jumpSpeed = 5.6f;
-        [SerializeField] private float gravity = 18.0f;
-
-        [Header("Look Controls")]
-        [SerializeField] private float mouseSensitivity = 2.0f;
-        [SerializeField] private float keyboardTurnSpeed = 110.0f;
-
-        [Header("Camera & Body")]
-        [SerializeField] private float standingHeight = 1.75f;
-        [SerializeField] private float crouchHeight = 1.05f;
-        [SerializeField] private float thirdPersonDistance = 3.2f;
-        [SerializeField] private float thirdPersonHeight = 1.75f;
+        [Header("Character Rig References")]
         [SerializeField] private GameObject characterBody;
         [SerializeField] private Transform leftArm;
         [SerializeField] private Transform rightArm;
@@ -37,31 +23,29 @@ namespace FicctModulo236.Interaction
         [SerializeField] private Transform rightLeg;
 
         private CharacterController _controller;
+        private PlayerLocomotion _locomotion;
+        private PlayerViewController _view;
+        private PlayerInteraction _interaction;
+        private PlayerHUD _hud;
+        private IPlayerInputProvider _inputProvider;
         private Camera _cam;
         private Light _flashlight;
-        private PlayerInteraction _interaction;
-        private IPlayerInputProvider _inputProvider;
 
-        private float _yaw;
-        private float _pitch;
-        private float _currentCamDist;
-        private float _verticalVelocity;
-        private bool _cursorLocked = true;
-        private bool _thirdPerson;
-        private bool _crouching;
-        private float _walkCycle;
-        private PlayerHUD _hud;
-
-        public Camera PlayerCamera => _cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true));
-        public bool IsThirdPerson => _thirdPerson;
+        public Camera PlayerCamera => _view != null ? _view.PlayerCamera : (_cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true)));
+        public bool IsThirdPerson => _view != null && _view.IsThirdPerson;
         public string ActivePrompt => _interaction != null ? _interaction.ActivePrompt : "";
+        public PlayerLocomotion Locomotion => _locomotion;
+        public PlayerViewController ViewController => _view;
 
         public void SetInputProvider(IPlayerInputProvider provider) => _inputProvider = provider;
 
         public void SetInVehicle(bool inVehicle, Transform vehicleRoot)
         {
             if (_controller != null) _controller.enabled = !inVehicle;
+            if (_locomotion != null) _locomotion.enabled = !inVehicle;
+            if (_view != null) _view.enabled = !inVehicle;
             if (characterBody != null) characterBody.SetActive(!inVehicle);
+
             if (inVehicle && vehicleRoot != null)
             {
                 transform.SetParent(vehicleRoot, true);
@@ -80,14 +64,22 @@ namespace FicctModulo236.Interaction
             rightArm = rArm;
             leftLeg = lLeg;
             rightLeg = rLeg;
+
+            if (_locomotion != null)
+                _locomotion.BindCharacterRig(body, lArm, rArm, lLeg, rLeg);
+            if (_view != null)
+                _view.Initialize(PlayerCamera, body);
         }
 
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
-            _hud = GetComponent<PlayerHUD>();
+            _locomotion = GetComponent<PlayerLocomotion>();
+            _view = GetComponent<PlayerViewController>();
             _interaction = GetComponent<PlayerInteraction>();
+            _hud = GetComponent<PlayerHUD>();
             _inputProvider = GetComponent<IPlayerInputProvider>() ?? gameObject.AddComponent<UnifiedInputProvider>();
+
             _cam = GetComponentInChildren<Camera>();
             if (_cam != null)
             {
@@ -95,184 +87,64 @@ namespace FicctModulo236.Interaction
                 if (_flashlight != null) _flashlight.enabled = false;
             }
 
-            _yaw = transform.eulerAngles.y;
-            _pitch = 0f;
-            _currentCamDist = thirdPersonDistance;
-            transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
-
-            ApplyViewMode();
-            SetCursorLock(true);
+            _locomotion.Initialize(_controller, characterBody, leftArm, rightArm, leftLeg, rightLeg);
+            _view.Initialize(_cam, characterBody);
         }
 
         private void OnApplicationFocus(bool hasFocus)
         {
-            if (hasFocus && _cursorLocked)
-                SetCursorLock(true);
+            if (hasFocus && _view != null && _view.CursorLocked)
+                _view.SetCursorLock(true);
         }
 
         private void Update()
         {
             PlayerInputState input = _inputProvider != null ? _inputProvider.GetPlayerInput() : default;
-            HandleCursorLockToggle(input);
-            HandleLook(input);
-            HandleMovement(input);
-            UpdateCameraAndAnimation();
-            if (_interaction != null) _interaction.UpdateInteraction(_cam, _thirdPerson, thirdPersonDistance, input.Interact);
+
+            // 1. View & Cursor Lock
+            if (input.ToggleCursorLock && _view != null)
+            {
+                _view.ToggleCursorLock();
+            }
+            else if (_view != null && !_view.CursorLocked && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
+            {
+                _view.SetCursorLock(true);
+            }
+
+            if (_view != null)
+            {
+                _view.ProcessLook(input.Look);
+            }
+
+            // 2. Locomotion
+            if (_locomotion != null)
+            {
+                Camera activeCam = _view != null ? _view.PlayerCamera : _cam;
+                bool is3rd = _view != null && _view.IsThirdPerson;
+                _locomotion.ProcessMovement(input.Move, input.Sprint, input.Crouch, input.Jump, activeCam, is3rd);
+            }
+
+            // 3. Camera Positioning & Head Bob
+            if (_view != null && _locomotion != null)
+            {
+                _view.UpdateCamera(_locomotion.EyeHeight, _locomotion.WalkCycle, _locomotion.IsGrounded);
+            }
+
+            // 4. Interaction
+            if (_interaction != null && _view != null)
+            {
+                _interaction.UpdateInteraction(_view.PlayerCamera, _view.IsThirdPerson, _view.ThirdPersonDistance, input.Interact);
+            }
+
+            // 5. Shortcuts
             HandleShortcuts(input);
-        }
-
-        private void HandleCursorLockToggle(PlayerInputState input)
-        {
-            if (input.ToggleCursorLock)
-            {
-                SetCursorLock(!_cursorLocked);
-            }
-            else if (!_cursorLocked && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
-            {
-                SetCursorLock(true);
-            }
-        }
-
-        private void SetCursorLock(bool locked)
-        {
-            _cursorLocked = locked;
-            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = !locked;
-        }
-
-        private void HandleLook(PlayerInputState input)
-        {
-            if (_cursorLocked)
-            {
-                _yaw += input.Look.x;
-                _pitch = Mathf.Clamp(_pitch + input.Look.y,
-                    _thirdPerson ? -35f : -80f,
-                    _thirdPerson ? 65f : 80f);
-            }
-
-            if (_yaw > 360f) _yaw -= 360f;
-            else if (_yaw < -360f) _yaw += 360f;
-
-            if (!_thirdPerson)
-            {
-                transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
-            }
-        }
-
-        private void HandleMovement(PlayerInputState input)
-        {
-            _crouching = input.Crouch;
-            float targetHeight = _crouching ? crouchHeight : standingHeight;
-            _controller.height = Mathf.Lerp(_controller.height, targetHeight, Time.deltaTime * 10f);
-            _controller.center = new Vector3(0f, _controller.height * 0.5f, 0f);
-
-            float moveX = input.Move.x;
-            float moveZ = input.Move.y;
-
-            Vector3 moveDir = Vector3.zero;
-            if (_thirdPerson && _cam != null)
-            {
-                Vector3 camFwd = _cam.transform.forward;
-                camFwd.y = 0f;
-                camFwd.Normalize();
-                Vector3 camRight = _cam.transform.right;
-                camRight.y = 0f;
-                camRight.Normalize();
-                moveDir = (camRight * moveX + camFwd * moveZ).normalized;
-            }
-            else
-            {
-                moveDir = (transform.right * moveX + transform.forward * moveZ).normalized;
-            }
-
-            bool sprinting = !_crouching && input.Sprint;
-            float speed = _crouching ? crouchSpeed : (sprinting ? sprintSpeed : walkSpeed);
-
-            if (_controller.isGrounded)
-            {
-                if (_verticalVelocity < 0f) _verticalVelocity = -2f;
-                if (input.Jump)
-                    _verticalVelocity = jumpSpeed;
-            }
-            _verticalVelocity -= gravity * Time.deltaTime;
-
-            Vector3 velocity = moveDir * speed + Vector3.up * _verticalVelocity;
-            _controller.Move(velocity * Time.deltaTime);
-
-            bool isMoving = moveDir.sqrMagnitude > 0.001f;
-            if (_thirdPerson && characterBody != null && isMoving)
-            {
-                Quaternion targetBodyRot = Quaternion.LookRotation(moveDir);
-                characterBody.transform.rotation = Quaternion.Slerp(
-                    characterBody.transform.rotation, targetBodyRot, Time.deltaTime * 14f);
-            }
-
-            if (_controller.isGrounded && isMoving)
-                _walkCycle += Time.deltaTime * (sprinting ? 11f : 7.5f);
-            else
-                _walkCycle = 0f;
-        }
-
-        private void UpdateCameraAndAnimation()
-        {
-            if (_cam != null)
-            {
-                float eyeY = _controller.height - 0.14f;
-                if (_thirdPerson)
-                {
-                    Vector3 pivot = transform.position + Vector3.up * thirdPersonHeight;
-                    Quaternion camRot = Quaternion.Euler(_pitch, _yaw, 0f);
-                    Vector3 desiredOffset = camRot * new Vector3(0f, 0f, -thirdPersonDistance);
-
-                    float targetDist = thirdPersonDistance;
-                    if (Physics.SphereCast(pivot, 0.22f, desiredOffset.normalized, out RaycastHit hit, thirdPersonDistance, ~0, QueryTriggerInteraction.Ignore))
-                    {
-                        if (!hit.transform.IsChildOf(transform))
-                            targetDist = Mathf.Clamp(hit.distance - 0.15f, 0.70f, thirdPersonDistance);
-                    }
-
-                    _currentCamDist = Mathf.Lerp(_currentCamDist, targetDist, Time.deltaTime * 15f);
-                    _cam.transform.position = pivot + desiredOffset.normalized * _currentCamDist;
-                    _cam.transform.rotation = camRot;
-                }
-                else
-                {
-                    float bob = (_controller.isGrounded && _walkCycle > 0f) ? Mathf.Sin(_walkCycle) * 0.035f : 0f;
-                    _cam.transform.localPosition = new Vector3(0f, eyeY + bob, 0f);
-                    _cam.transform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
-                }
-            }
-
-            if (characterBody != null && characterBody.activeSelf)
-            {
-                bool isWalking = _walkCycle > 0f;
-                float swing = isWalking ? Mathf.Sin(_walkCycle) * 32f : 0f;
-
-                if (leftArm != null)
-                    leftArm.localRotation = Quaternion.Slerp(leftArm.localRotation, Quaternion.Euler(swing, 0f, 0f), Time.deltaTime * 15f);
-                if (rightArm != null)
-                    rightArm.localRotation = Quaternion.Slerp(rightArm.localRotation, Quaternion.Euler(-swing, 0f, 0f), Time.deltaTime * 15f);
-                if (leftLeg != null)
-                    leftLeg.localRotation = Quaternion.Slerp(leftLeg.localRotation, Quaternion.Euler(-swing, 0f, 0f), Time.deltaTime * 15f);
-                if (rightLeg != null)
-                    rightLeg.localRotation = Quaternion.Slerp(rightLeg.localRotation, Quaternion.Euler(swing, 0f, 0f), Time.deltaTime * 15f);
-
-                float scaleY = _crouching ? 0.68f : 1.0f;
-                characterBody.transform.localScale = Vector3.Lerp(
-                    characterBody.transform.localScale, new Vector3(1f, scaleY, 1f), Time.deltaTime * 10f);
-            }
         }
 
         private void HandleShortcuts(PlayerInputState input)
         {
-            if (input.TogglePerspective)
+            if (input.TogglePerspective && _view != null)
             {
-                _thirdPerson = !_thirdPerson;
-                if (!_thirdPerson)
-                {
-                    transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
-                }
-                ApplyViewMode();
+                _view.TogglePerspective();
             }
 
             if (input.ToggleFlashlight && _flashlight != null)
@@ -281,6 +153,7 @@ namespace FicctModulo236.Interaction
             if (Input.GetKeyDown(KeyCode.H) && _hud != null)
                 _hud.ToggleHelp();
 
+            // Floor debug teleportation shortcuts
             for (int f = 0; f <= 4; f++)
             {
                 if (Input.GetKeyDown(KeyCode.Alpha0 + f))
@@ -290,24 +163,16 @@ namespace FicctModulo236.Interaction
                 TeleportTo(new Vector3(0f, 0.2f, -9.5f));
         }
 
-        private void ApplyViewMode()
+        public void TeleportTo(Vector3 pos)
         {
-            if (characterBody != null)
+            if (_locomotion != null)
+                _locomotion.Teleport(pos);
+            else if (_controller != null)
             {
-                characterBody.SetActive(_thirdPerson);
-                if (_thirdPerson)
-                {
-                    characterBody.transform.localRotation = Quaternion.identity;
-                }
+                _controller.enabled = false;
+                transform.position = pos;
+                _controller.enabled = true;
             }
-        }
-
-        private void TeleportTo(Vector3 pos)
-        {
-            _controller.enabled = false;
-            transform.position = pos;
-            _verticalVelocity = 0f;
-            _controller.enabled = true;
         }
     }
 }

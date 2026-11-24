@@ -23,6 +23,7 @@ namespace FicctModulo236.Editor
             TestDriveableVehicles();
             TestVehicleDrivingSimulation();
             TestInputBoundaryAndMockProviders();
+            TestPlayerLocomotionAndViewSeparation();
 
             Debug.Log("[FICCT-TEST] === ALL SANITY AUDITS PASSED WITH ZERO DEFECTS! ===");
         }
@@ -365,6 +366,51 @@ namespace FicctModulo236.Editor
             vehicle.SetInputProvider(vehicle.GetComponent<UnifiedInputProvider>() ?? vehicle.gameObject.AddComponent<UnifiedInputProvider>());
 
             Debug.Log("[FICCT-TEST] PASSED: Input boundary verified. IPlayerInputProvider and IVehicleInputProvider successfully decoupled hardware from gameplay simulation.");
+        }
+
+        private static void TestPlayerLocomotionAndViewSeparation()
+        {
+            var player = UnityEngine.Object.FindAnyObjectByType<FirstPersonController>();
+            if (player == null)
+                throw new Exception("[TEST FAIL] FirstPersonController not found in scene");
+
+            var locomotion = player.GetComponent<PlayerLocomotion>();
+            if (locomotion == null)
+                throw new Exception("[TEST FAIL] PlayerLocomotion component missing from player");
+
+            var view = player.GetComponent<PlayerViewController>();
+            if (view == null)
+                throw new Exception("[TEST FAIL] PlayerViewController component missing from player");
+
+            // 1. Verify PlayerLocomotion independent operations
+            Vector3 originalPos = player.transform.position;
+            Vector3 testPos = new Vector3(0f, 10f, 0f);
+            locomotion.Teleport(testPos);
+            if (Vector3.Distance(player.transform.position, testPos) > 0.05f)
+                throw new Exception($"[TEST FAIL] PlayerLocomotion Teleport failed. Expected {testPos}, got {player.transform.position}");
+
+            // Verify locomotion physics step
+            locomotion.ProcessMovement(new Vector2(0f, 1f), false, false, false, view.PlayerCamera, false);
+            if (locomotion.Height <= 0f || locomotion.EyeHeight <= 0f)
+                throw new Exception("[TEST FAIL] PlayerLocomotion height calculations invalid");
+
+            // Restore position
+            locomotion.Teleport(originalPos);
+
+            // 2. Verify PlayerViewController independent operations
+            float initialYaw = view.Yaw;
+            view.ProcessLook(new Vector2(45f, 10f));
+            if (Mathf.Abs(view.Yaw - (initialYaw + 45f)) > 0.1f)
+                throw new Exception($"[TEST FAIL] PlayerViewController look processing failed. Expected {initialYaw + 45f}, got {view.Yaw}");
+
+            // Verify perspective toggle
+            bool initial3rd = view.IsThirdPerson;
+            view.TogglePerspective();
+            if (view.IsThirdPerson == initial3rd)
+                throw new Exception("[TEST FAIL] PlayerViewController TogglePerspective failed to toggle state");
+            view.TogglePerspective(); // Restore
+
+            Debug.Log("[FICCT-TEST] PASSED: P2 Player architecture verified. PlayerLocomotion and PlayerViewController are independently testable focused components.");
         }
     }
 }
