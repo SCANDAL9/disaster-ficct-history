@@ -18,7 +18,7 @@ namespace FicctModulo236.Interaction
         public string ActivePrompt => _activePrompt;
         public IInteractable CurrentTarget => _currentTarget;
 
-        public void UpdateInteraction(Camera playerCamera, bool isThirdPerson, float thirdPersonDistance)
+        public void UpdateInteraction(Camera playerCamera, bool isThirdPerson, float thirdPersonDistance, bool interactTriggered = false)
         {
             _currentTarget = null;
             _activePrompt = "";
@@ -54,8 +54,8 @@ namespace FicctModulo236.Interaction
                 }
             }
 
-            // 3. Dispatch interaction on [E]
-            if (Input.GetKeyDown(KeyCode.E))
+            // 3. Dispatch interaction when triggered by input provider
+            if (interactTriggered)
             {
                 if (_currentTarget != null)
                 {

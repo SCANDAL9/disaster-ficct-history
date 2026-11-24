@@ -40,6 +40,7 @@ namespace FicctModulo236.Interaction
         private Camera _cam;
         private Light _flashlight;
         private PlayerInteraction _interaction;
+        private IPlayerInputProvider _inputProvider;
 
         private float _yaw;
         private float _pitch;
@@ -54,6 +55,8 @@ namespace FicctModulo236.Interaction
         public Camera PlayerCamera => _cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true));
         public bool IsThirdPerson => _thirdPerson;
         public string ActivePrompt => _interaction != null ? _interaction.ActivePrompt : "";
+
+        public void SetInputProvider(IPlayerInputProvider provider) => _inputProvider = provider;
 
         public void SetInVehicle(bool inVehicle, Transform vehicleRoot)
         {
@@ -84,6 +87,7 @@ namespace FicctModulo236.Interaction
             _controller = GetComponent<CharacterController>();
             _hud = GetComponent<PlayerHUD>();
             _interaction = GetComponent<PlayerInteraction>();
+            _inputProvider = GetComponent<IPlayerInputProvider>() ?? gameObject.AddComponent<UnifiedInputProvider>();
             _cam = GetComponentInChildren<Camera>();
             if (_cam != null)
             {
@@ -108,21 +112,22 @@ namespace FicctModulo236.Interaction
 
         private void Update()
         {
-            HandleCursorLockToggle();
-            HandleLook();
-            HandleMovement();
+            PlayerInputState input = _inputProvider != null ? _inputProvider.GetPlayerInput() : default;
+            HandleCursorLockToggle(input);
+            HandleLook(input);
+            HandleMovement(input);
             UpdateCameraAndAnimation();
-            if (_interaction != null) _interaction.UpdateInteraction(_cam, _thirdPerson, thirdPersonDistance);
-            HandleShortcuts();
+            if (_interaction != null) _interaction.UpdateInteraction(_cam, _thirdPerson, thirdPersonDistance, input.Interact);
+            HandleShortcuts(input);
         }
 
-        private void HandleCursorLockToggle()
+        private void HandleCursorLockToggle(PlayerInputState input)
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (input.ToggleCursorLock)
             {
-                SetCursorLock(false);
+                SetCursorLock(!_cursorLocked);
             }
-            else if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1))
+            else if (!_cursorLocked && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
             {
                 SetCursorLock(true);
             }
@@ -135,30 +140,15 @@ namespace FicctModulo236.Interaction
             Cursor.visible = !locked;
         }
 
-        private void HandleLook()
+        private void HandleLook(PlayerInputState input)
         {
-            float mx = 0f;
-            float my = 0f;
             if (_cursorLocked)
             {
-                mx = Input.GetAxisRaw("Mouse X") * mouseSensitivity;
-                my = Input.GetAxisRaw("Mouse Y") * mouseSensitivity;
+                _yaw += input.Look.x;
+                _pitch = Mathf.Clamp(_pitch + input.Look.y,
+                    _thirdPerson ? -35f : -80f,
+                    _thirdPerson ? 65f : 80f);
             }
-
-            // Dedicated keyboard camera rotation (Arrow keys)
-            // Essential for laptop touchpads where OS libinput disables touchpad while holding WASD keys
-            float keyYaw = 0f;
-            if (Input.GetKey(KeyCode.RightArrow)) keyYaw += 1f;
-            if (Input.GetKey(KeyCode.LeftArrow)) keyYaw -= 1f;
-
-            float keyPitch = 0f;
-            if (Input.GetKey(KeyCode.DownArrow)) keyPitch += 1f;
-            if (Input.GetKey(KeyCode.UpArrow)) keyPitch -= 1f;
-
-            _yaw += mx + (keyYaw * keyboardTurnSpeed * Time.deltaTime);
-            _pitch = Mathf.Clamp(_pitch - my - (keyPitch * keyboardTurnSpeed * Time.deltaTime),
-                _thirdPerson ? -35f : -80f,
-                _thirdPerson ? 65f : 80f);
 
             if (_yaw > 360f) _yaw -= 360f;
             else if (_yaw < -360f) _yaw += 360f;
@@ -169,33 +159,15 @@ namespace FicctModulo236.Interaction
             }
         }
 
-        private void HandleMovement()
+        private void HandleMovement(PlayerInputState input)
         {
-            _crouching = Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
+            _crouching = input.Crouch;
             float targetHeight = _crouching ? crouchHeight : standingHeight;
             _controller.height = Mathf.Lerp(_controller.height, targetHeight, Time.deltaTime * 10f);
             _controller.center = new Vector3(0f, _controller.height * 0.5f, 0f);
 
-            // WASD keys dedicated strictly to character locomotion
-            // Decoupled from Arrow keys so Arrow keys can smoothly steer the camera while walking
-            float moveX = 0f;
-            if (Input.GetKey(KeyCode.D)) moveX += 1f;
-            if (Input.GetKey(KeyCode.A)) moveX -= 1f;
-
-            float moveZ = 0f;
-            if (Input.GetKey(KeyCode.W)) moveZ += 1f;
-            if (Input.GetKey(KeyCode.S)) moveZ -= 1f;
-
-            // Optional Gamepad / Joystick fallback if no WASD keys are pressed
-            if (Mathf.Approximately(moveX, 0f) && Mathf.Approximately(moveZ, 0f))
-            {
-                if (!Input.GetKey(KeyCode.LeftArrow) && !Input.GetKey(KeyCode.RightArrow) &&
-                    !Input.GetKey(KeyCode.UpArrow) && !Input.GetKey(KeyCode.DownArrow))
-                {
-                    moveX = Input.GetAxisRaw("Horizontal");
-                    moveZ = Input.GetAxisRaw("Vertical");
-                }
-            }
+            float moveX = input.Move.x;
+            float moveZ = input.Move.y;
 
             Vector3 moveDir = Vector3.zero;
             if (_thirdPerson && _cam != null)
@@ -213,13 +185,13 @@ namespace FicctModulo236.Interaction
                 moveDir = (transform.right * moveX + transform.forward * moveZ).normalized;
             }
 
-            bool sprinting = !_crouching && Input.GetKey(KeyCode.LeftShift);
+            bool sprinting = !_crouching && input.Sprint;
             float speed = _crouching ? crouchSpeed : (sprinting ? sprintSpeed : walkSpeed);
 
             if (_controller.isGrounded)
             {
                 if (_verticalVelocity < 0f) _verticalVelocity = -2f;
-                if (Input.GetButtonDown("Jump"))
+                if (input.Jump)
                     _verticalVelocity = jumpSpeed;
             }
             _verticalVelocity -= gravity * Time.deltaTime;
@@ -291,9 +263,9 @@ namespace FicctModulo236.Interaction
             }
         }
 
-        private void HandleShortcuts()
+        private void HandleShortcuts(PlayerInputState input)
         {
-            if (Input.GetKeyDown(KeyCode.V))
+            if (input.TogglePerspective)
             {
                 _thirdPerson = !_thirdPerson;
                 if (!_thirdPerson)
@@ -303,7 +275,7 @@ namespace FicctModulo236.Interaction
                 ApplyViewMode();
             }
 
-            if (Input.GetKeyDown(KeyCode.F) && _flashlight != null)
+            if (input.ToggleFlashlight && _flashlight != null)
                 _flashlight.enabled = !_flashlight.enabled;
 
             if (Input.GetKeyDown(KeyCode.H) && _hud != null)

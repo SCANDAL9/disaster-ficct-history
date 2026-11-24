@@ -42,6 +42,8 @@ namespace FicctModulo236.Interaction
         private VehicleChaseCamera _chaseCam;
         private FirstPersonController _activeDriver;
         private Camera _driverCamera;
+        private IVehicleInputProvider _inputProvider;
+        private VehicleInputState _currentInput;
 
         private float _currentSteerAngle;
         private float _engineRpm = 900f;
@@ -58,11 +60,13 @@ namespace FicctModulo236.Interaction
         {
             get
             {
-                if (Input.GetKey(KeyCode.Space)) return "P";
+                if (_currentInput.Handbrake) return "P";
                 if (_rb != null && Vector3.Dot(_rb.velocity, transform.forward) < -0.4f) return "R";
                 return "D";
             }
         }
+
+        public void SetInputProvider(IVehicleInputProvider provider) => _inputProvider = provider;
 
         public string PromptLabel => _isBeingDriven
             ? string.Empty
@@ -120,16 +124,24 @@ namespace FicctModulo236.Interaction
             if (_audioSynth == null) _audioSynth = GetComponent<VehicleAudioSynthesizer>();
             if (_visuals == null) _visuals = GetComponent<VehicleVisuals>();
             if (_chaseCam == null) _chaseCam = GetComponent<VehicleChaseCamera>();
+            if (_inputProvider == null) _inputProvider = GetComponent<IVehicleInputProvider>() ?? gameObject.AddComponent<UnifiedInputProvider>();
         }
 
         private void Update()
         {
-            if (!_isBeingDriven) return;
-
-            HandleDriverInput();
+            EnsureComponents();
+            if (_isBeingDriven)
+            {
+                _currentInput = _inputProvider != null ? _inputProvider.GetVehicleInput() : default;
+                HandleDriverInput(_currentInput);
+            }
+            else
+            {
+                _currentInput = default;
+            }
 
             float forwardSpeed = _rb != null ? Vector3.Dot(_rb.velocity, transform.forward) : 0f;
-            bool brakingOrReversing = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.S);
+            bool brakingOrReversing = _currentInput.Handbrake || _currentInput.BrakeReverse > 0.05f;
             _visuals.UpdateVisuals(forwardSpeed, _currentSteerAngle, brakingOrReversing, Time.deltaTime);
         }
 
@@ -150,7 +162,7 @@ namespace FicctModulo236.Interaction
                 return;
             }
 
-            ApplyArcadePhysics();
+            ApplyArcadePhysics(_currentInput);
             _audioSynth.SetAudioState(_engineRpm, _hornActive);
         }
 
@@ -216,23 +228,23 @@ namespace FicctModulo236.Interaction
             }
         }
 
-        private void HandleDriverInput()
+        private void HandleDriverInput(VehicleInputState input)
         {
-            // Exit vehicle with [E] or [Escape]
-            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Escape))
+            // Exit vehicle with action
+            if (input.ExitVehicle)
             {
                 Exit();
                 return;
             }
 
-            // Toggle Headlights with [F] or [L]
-            if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.L))
+            // Toggle Headlights
+            if (input.ToggleHeadlights)
             {
                 _visuals.SetHeadlights(!_visuals.HeadlightsOn);
             }
 
-            // Horn with [H]
-            if (Input.GetKey(KeyCode.H))
+            // Horn
+            if (input.Horn)
             {
                 _hornActive = true;
                 _hornTimer = 0.15f;
@@ -243,39 +255,20 @@ namespace FicctModulo236.Interaction
                 if (_hornTimer <= 0f) _hornActive = false;
             }
 
-            // Camera orbit with Mouse or Keyboard Arrow keys
-            float mx = Input.GetAxisRaw("Mouse X") * 2.2f;
-            float my = Input.GetAxisRaw("Mouse Y") * 1.8f;
-
-            float keyTurn = 0f;
-            if (Input.GetKey(KeyCode.RightArrow)) keyTurn += 85f * Time.deltaTime;
-            if (Input.GetKey(KeyCode.LeftArrow)) keyTurn -= 85f * Time.deltaTime;
-
-            _chaseCam.Yaw += mx + keyTurn;
-            _chaseCam.Pitch = Mathf.Clamp(_chaseCam.Pitch - my, -10f, 65f);
-
-            // Smoothly auto-center camera behind vehicle if no camera input
-            bool hasCamInput = Mathf.Abs(mx) > 0.05f || Mathf.Abs(my) > 0.05f || Mathf.Abs(keyTurn) > 0.01f;
+            // Smoothly auto-center camera behind vehicle if moving
             float forwardSpeed = Vector3.Dot(_rb.velocity, transform.forward);
-            if (!hasCamInput && Mathf.Abs(forwardSpeed) > 1.5f)
+            if (Mathf.Abs(forwardSpeed) > 1.5f)
             {
                 float targetYaw = transform.eulerAngles.y;
                 _chaseCam.Yaw = Mathf.LerpAngle(_chaseCam.Yaw, targetYaw, Time.deltaTime * 2.5f);
             }
         }
 
-        private void ApplyArcadePhysics()
+        private void ApplyArcadePhysics(VehicleInputState input)
         {
-            // Inputs: Locomotion strictly WASD
-            float steerInput = 0f;
-            if (Input.GetKey(KeyCode.D)) steerInput += 1f;
-            if (Input.GetKey(KeyCode.A)) steerInput -= 1f;
-
-            float accelInput = 0f;
-            if (Input.GetKey(KeyCode.W)) accelInput += 1f;
-            if (Input.GetKey(KeyCode.S)) accelInput -= 1f;
-
-            bool handbrake = Input.GetKey(KeyCode.Space);
+            float steerInput = input.Steering;
+            float accelInput = input.Throttle - input.BrakeReverse;
+            bool handbrake = input.Handbrake;
 
             Vector3 fwd = transform.forward;
             Vector3 right = transform.right;

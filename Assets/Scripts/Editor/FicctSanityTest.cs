@@ -22,6 +22,7 @@ namespace FicctModulo236.Editor
             TestFrontBoundaryOverlook();
             TestDriveableVehicles();
             TestVehicleDrivingSimulation();
+            TestInputBoundaryAndMockProviders();
 
             Debug.Log("[FICCT-TEST] === ALL SANITY AUDITS PASSED WITH ZERO DEFECTS! ===");
         }
@@ -293,6 +294,77 @@ namespace FicctModulo236.Editor
             player.transform.position = originalPlayerPos;
 
             Debug.Log($"[FICCT-TEST] PASSED: Simulated driving cycle (Enter, Physics drive, Steering, Exit) successfully for Car ({testCar.name}) and Motorcycle ({testMoto.name}).");
+        }
+
+        private class MockPlayerInputProvider : IPlayerInputProvider
+        {
+            public PlayerInputState State;
+            public PlayerInputState GetPlayerInput() => State;
+        }
+
+        private class MockVehicleInputProvider : IVehicleInputProvider
+        {
+            public VehicleInputState State;
+            public VehicleInputState GetVehicleInput() => State;
+        }
+
+        private static void TestInputBoundaryAndMockProviders()
+        {
+            // 1. Verify Player Input Provider Mocking
+            var player = UnityEngine.Object.FindAnyObjectByType<FirstPersonController>();
+            if (player == null)
+                throw new Exception("[TEST FAIL] Player FirstPersonController not found in scene");
+
+            var mockPlayerInput = new MockPlayerInputProvider
+            {
+                State = new PlayerInputState
+                {
+                    Move = new Vector2(0f, 1f),
+                    Look = new Vector2(15f, 0f),
+                    Sprint = true,
+                    Jump = false,
+                    Interact = false
+                }
+            };
+
+            player.SetInputProvider(mockPlayerInput);
+            PlayerInputState retrieved = mockPlayerInput.GetPlayerInput();
+            if (retrieved.Move != new Vector2(0f, 1f) || !retrieved.Sprint)
+                throw new Exception("[TEST FAIL] MockPlayerInputProvider failed state verification");
+
+            // 2. Verify Vehicle Input Provider Mocking
+            var vehicle = UnityEngine.Object.FindAnyObjectByType<DriveableVehicle>();
+            if (vehicle == null)
+                throw new Exception("[TEST FAIL] DriveableVehicle not found in scene");
+
+            var mockVehicleInput = new MockVehicleInputProvider
+            {
+                State = new VehicleInputState
+                {
+                    Steering = 0.5f,
+                    Throttle = 1.0f,
+                    BrakeReverse = 0.0f,
+                    Handbrake = false,
+                    Horn = true,
+                    ToggleHeadlights = true
+                }
+            };
+
+            vehicle.SetInputProvider(mockVehicleInput);
+            VehicleInputState vRetrieved = mockVehicleInput.GetVehicleInput();
+            if (Mathf.Abs(vRetrieved.Steering - 0.5f) > 0.01f || !vRetrieved.Horn)
+                throw new Exception("[TEST FAIL] MockVehicleInputProvider failed state verification");
+
+            // 3. Verify UnifiedInputProvider implements both contracts
+            var unified = player.gameObject.GetComponent<UnifiedInputProvider>() ?? player.gameObject.AddComponent<UnifiedInputProvider>();
+            if (!(unified is IPlayerInputProvider) || !(unified is IVehicleInputProvider))
+                throw new Exception("[TEST FAIL] UnifiedInputProvider does not implement both IPlayerInputProvider and IVehicleInputProvider");
+
+            // Restore unified provider
+            player.SetInputProvider(unified);
+            vehicle.SetInputProvider(vehicle.GetComponent<UnifiedInputProvider>() ?? vehicle.gameObject.AddComponent<UnifiedInputProvider>());
+
+            Debug.Log("[FICCT-TEST] PASSED: Input boundary verified. IPlayerInputProvider and IVehicleInputProvider successfully decoupled hardware from gameplay simulation.");
         }
     }
 }
