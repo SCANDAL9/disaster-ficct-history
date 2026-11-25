@@ -15,6 +15,8 @@ namespace FicctModulo236.Interaction
     [RequireComponent(typeof(PlayerHUD))]
     public sealed class FirstPersonController : MonoBehaviour
     {
+        private const float SeatedBodyOffsetY = -0.85f;
+
         [Header("Character Rig References")]
         [SerializeField] private GameObject characterBody;
         [SerializeField] private Transform leftArm;
@@ -67,7 +69,7 @@ namespace FicctModulo236.Interaction
             if (characterBody != null)
             {
                 characterBody.SetActive(seated || IsThirdPerson);
-                characterBody.transform.localPosition = seated ? new Vector3(0f, -0.45f, 0f) : Vector3.zero;
+                characterBody.transform.localPosition = seated ? new Vector3(0f, SeatedBodyOffsetY, 0f) : Vector3.zero;
                 characterBody.transform.localRotation = Quaternion.identity;
             }
 

@@ -35,9 +35,14 @@ namespace FicctModulo236.Editor
             TestPlayerLocomotionPhysicsSeam();
             TestPlayerViewPitchClampSeam();
             TestVehicleArcadePhysicsSeam();
+            TestVehicleSeatedCharacterPoseSeam();
+            TestVehicleWheelSuspensionContactSeam();
             TestCanvasHudMigrationSeam();
             TestFirstPersonControllerInputBoundarySeam();
             TestUrpPipelineAndMaterialsSeam();
+            TestUrpPostProcessVolumeSeam();
+            TestBuiltInFallbackConvertsTransientMaterials();
+            TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges();
 
             Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
         }
@@ -366,6 +371,115 @@ namespace FicctModulo236.Editor
             }
         }
 
+        public static void TestVehicleSeatedCharacterPoseSeam()
+        {
+            var playerObject = new GameObject("TestSeatedPlayer");
+            var vehicleRoot = new GameObject("TestSeatedVehicle");
+            try
+            {
+                var player = playerObject.AddComponent<FirstPersonController>();
+                var characterBody = new GameObject("CharacterBody");
+                characterBody.transform.SetParent(playerObject.transform, false);
+                characterBody.SetActive(false);
+                player.BindCharacterRig(characterBody, null, null, null, null);
+
+                Vector3 seatPosition = new Vector3(-0.38f, 0.60f, -0.10f);
+                player.SetInVehicle(true, vehicleRoot.transform, seatPosition);
+
+                if (!characterBody.activeSelf)
+                    throw new Exception("[SEAM FAIL] Character body must stay visible while driving.");
+                if (Mathf.Abs(characterBody.transform.localPosition.y + 0.85f) > 0.01f)
+                    throw new Exception($"[SEAM FAIL] Car driver body was not lowered into a seated pose: {characterBody.transform.localPosition.y}");
+                if (characterBody.transform.lossyScale != Vector3.one)
+                    throw new Exception("[SEAM FAIL] Entering a vehicle must not resize the player rig.");
+
+                player.SetInVehicle(false, null);
+                if (characterBody.transform.localPosition != Vector3.zero)
+                    throw new Exception("[SEAM FAIL] Character body offset was not restored after exiting the vehicle.");
+
+                Debug.Log("[SEAM-TEST] PASSED: Seated driver visibility, scale preservation, and pose verified.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(vehicleRoot);
+                UnityEngine.Object.DestroyImmediate(playerObject);
+            }
+        }
+
+        public static void TestVehicleWheelSuspensionContactSeam()
+        {
+            var testObjects = new List<GameObject>();
+            try
+            {
+                var carObject = new GameObject("TestCarWheelContact");
+                testObjects.Add(carObject);
+                var car = carObject.AddComponent<DriveableVehicle>();
+                Transform carFrontLeft = CreateWheelAnchor(carObject.transform, "Wheel_FL", new Vector3(-0.88f, 0.29f, 1.30f));
+                Transform carFrontRight = CreateWheelAnchor(carObject.transform, "Wheel_FR", new Vector3(0.88f, 0.29f, 1.30f));
+                Transform carRearLeft = CreateWheelAnchor(carObject.transform, "Wheel_RL", new Vector3(-0.88f, 0.29f, -1.30f));
+                Transform carRearRight = CreateWheelAnchor(carObject.transform, "Wheel_RR", new Vector3(0.88f, 0.29f, -1.30f));
+                car.InitializeVehicle(VehicleType.Car, "Test Car", carFrontLeft, carFrontRight, carRearLeft, carRearRight, null, null, null, Vector3.zero, Vector3.left);
+                AddWheelGroundPatch(testObjects, carFrontLeft.position);
+                AddWheelGroundPatch(testObjects, carFrontRight.position);
+                AddWheelGroundPatch(testObjects, carRearLeft.position);
+                AddWheelGroundPatch(testObjects, carRearRight.position);
+                car.SetBeingDrivenForTesting(true);
+                car.SetInputProvider(new MockVehicleSeamInput());
+                Physics.SyncTransforms();
+                car.SendMessage("Update");
+                car.SendMessage("FixedUpdate");
+
+                var groundedWheelCount = typeof(DriveableVehicle).GetProperty("GroundedWheelCount");
+                if (groundedWheelCount == null)
+                    throw new Exception("[SEAM FAIL] DriveableVehicle must expose grounded wheel contacts for the driving HUD and tests.");
+                int carContacts = (int)groundedWheelCount.GetValue(car);
+                if (carContacts != 4)
+                    throw new Exception($"[SEAM FAIL] Car suspension must detect all four wheel contacts over uneven support patches; got {carContacts}.");
+
+                var motorcycleObject = new GameObject("TestMotorcycleWheelContact");
+                testObjects.Add(motorcycleObject);
+                var motorcycle = motorcycleObject.AddComponent<DriveableVehicle>();
+                Transform motoFront = CreateWheelAnchor(motorcycleObject.transform, "Wheel_Front", new Vector3(0f, 0.30f, 0.65f));
+                Transform motoRear = CreateWheelAnchor(motorcycleObject.transform, "Wheel_Rear", new Vector3(0f, 0.30f, -0.65f));
+                motorcycle.InitializeVehicle(VehicleType.Motorcycle, "Test Motorcycle", motoFront, null, motoRear, null, null, null, null, Vector3.zero, Vector3.left);
+                AddWheelGroundPatch(testObjects, motoFront.position);
+                AddWheelGroundPatch(testObjects, motoRear.position);
+                motorcycle.SetBeingDrivenForTesting(true);
+                motorcycle.SetInputProvider(new MockVehicleSeamInput());
+                Physics.SyncTransforms();
+                motorcycle.SendMessage("Update");
+                motorcycle.SendMessage("FixedUpdate");
+
+                int motorcycleContacts = (int)groundedWheelCount.GetValue(motorcycle);
+                if (motorcycleContacts != 2)
+                    throw new Exception($"[SEAM FAIL] Motorcycle suspension must detect both wheel contacts; got {motorcycleContacts}.");
+
+                Debug.Log("[SEAM-TEST] PASSED: Car and motorcycle suspension ground contacts verified at their wheels.");
+            }
+            finally
+            {
+                foreach (var testObject in testObjects)
+                    UnityEngine.Object.DestroyImmediate(testObject);
+            }
+        }
+
+        private static Transform CreateWheelAnchor(Transform parent, string name, Vector3 localPosition)
+        {
+            var wheel = new GameObject(name);
+            wheel.transform.SetParent(parent, false);
+            wheel.transform.localPosition = localPosition;
+            return wheel.transform;
+        }
+
+        private static void AddWheelGroundPatch(List<GameObject> testObjects, Vector3 wheelPosition)
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.name = "WheelGroundPatch";
+            ground.transform.position = new Vector3(wheelPosition.x, -0.05f, wheelPosition.z);
+            ground.transform.localScale = new Vector3(0.52f, 0.10f, 0.52f);
+            testObjects.Add(ground);
+        }
+
         public static void TestCanvasHudMigrationSeam()
         {
             var playerObj = new GameObject("TestHudPlayer");
@@ -496,6 +610,140 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log($"[SEAM-TEST] PASSED: URP pipeline and {matGuids.Length} persisted materials verified on Universal Render Pipeline/Lit.");
+        }
+
+        public static void TestUrpPostProcessVolumeSeam()
+        {
+            var volumes = UnityEngine.Object.FindObjectsByType<Volume>(FindObjectsSortMode.None);
+            Volume globalVolume = null;
+            foreach (var volume in volumes)
+            {
+                if (volume.isGlobal)
+                {
+                    globalVolume = volume;
+                    break;
+                }
+            }
+
+            if (globalVolume == null || globalVolume.sharedProfile == null)
+                throw new Exception("[SEAM FAIL] Scene must have a global Volume with a shared profile.");
+
+            var profile = globalVolume.sharedProfile;
+            if (!profile.TryGet(out Tonemapping tonemapping) || !tonemapping.active ||
+                !tonemapping.mode.overrideState || tonemapping.mode.value != TonemappingMode.ACES)
+                throw new Exception("[SEAM FAIL] Global Volume profile must persist an active ACES Tonemapping override.");
+
+            if (!profile.TryGet(out Bloom bloom) || !bloom.active ||
+                !bloom.threshold.overrideState || Mathf.Abs(bloom.threshold.value - 0.95f) > 0.001f ||
+                !bloom.intensity.overrideState || Mathf.Abs(bloom.intensity.value - 0.45f) > 0.001f ||
+                !bloom.scatter.overrideState || Mathf.Abs(bloom.scatter.value - 0.65f) > 0.001f)
+                throw new Exception("[SEAM FAIL] Global Volume profile must persist the configured Bloom overrides.");
+
+            if (!profile.TryGet(out Vignette vignette) || !vignette.active ||
+                !vignette.intensity.overrideState || Mathf.Abs(vignette.intensity.value - 0.22f) > 0.001f ||
+                !vignette.smoothness.overrideState || Mathf.Abs(vignette.smoothness.value - 0.45f) > 0.001f)
+                throw new Exception("[SEAM FAIL] Global Volume profile must persist the configured Vignette overrides.");
+
+            bool cameraPostProcessingEnabled = false;
+            foreach (var camera in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            {
+                var cameraData = camera.GetComponent<UniversalAdditionalCameraData>();
+                if (cameraData != null && cameraData.renderPostProcessing)
+                {
+                    cameraPostProcessingEnabled = true;
+                    break;
+                }
+            }
+
+            if (!cameraPostProcessingEnabled)
+                throw new Exception("[SEAM FAIL] At least one scene camera must enable URP post-processing.");
+
+            Debug.Log("[SEAM-TEST] PASSED: Saved scene volume profile persists ACES, Bloom, Vignette, and camera post-processing.");
+        }
+
+        public static void TestBuiltInFallbackConvertsTransientMaterials()
+        {
+            Shader urpShader = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpShader == null)
+                throw new Exception("[SEAM FAIL] URP/Lit shader is unavailable for the Built-in conversion test.");
+
+            var transparent = new Material(urpShader);
+            var opaque = new Material(urpShader);
+            var texture = new Texture2D(2, 2);
+            try
+            {
+                Color expectedColor = new Color(0.56f, 0.72f, 0.82f, 0.38f);
+                Color expectedEmission = new Color(0.4f, 0.6f, 0.8f, 1f);
+                Vector2 expectedScale = new Vector2(2f, 3f);
+                Vector2 expectedOffset = new Vector2(0.25f, -0.5f);
+                transparent.SetFloat("_Surface", 1f);
+                transparent.SetFloat("_Blend", 0f);
+                transparent.SetColor("_BaseColor", expectedColor);
+                transparent.SetTexture("_BaseMap", texture);
+                transparent.SetTextureScale("_BaseMap", expectedScale);
+                transparent.SetTextureOffset("_BaseMap", expectedOffset);
+                transparent.SetFloat("_Smoothness", 0.88f);
+                transparent.SetFloat("_Metallic", 0.08f);
+                transparent.SetColor("_EmissionColor", expectedEmission);
+                transparent.EnableKeyword("_EMISSION");
+
+                if (!FicctUrpPipelineSetup.TryRevertMaterialToBuiltIn(transparent, out string reason))
+                    throw new Exception($"[SEAM FAIL] Transparent URP material conversion failed: {reason}");
+
+                if (transparent.shader == null || transparent.shader.name != "Standard" ||
+                    Mathf.Abs(transparent.GetFloat("_Mode") - 2f) > 0.001f ||
+                    !transparent.IsKeywordEnabled("_ALPHABLEND_ON") ||
+                    transparent.GetColor("_Color") != expectedColor || transparent.GetTexture("_MainTex") != texture ||
+                    transparent.GetTextureScale("_MainTex") != expectedScale ||
+                    transparent.GetTextureOffset("_MainTex") != expectedOffset ||
+                    Mathf.Abs(transparent.GetFloat("_Glossiness") - 0.88f) > 0.001f ||
+                    Mathf.Abs(transparent.GetFloat("_Metallic") - 0.08f) > 0.001f ||
+                    !transparent.IsKeywordEnabled("_EMISSION") || transparent.GetColor("_EmissionColor") != expectedEmission)
+                    throw new Exception("[SEAM FAIL] Built-in conversion did not preserve transparent material properties.");
+
+                opaque.SetFloat("_Surface", 0f);
+                opaque.SetColor("_BaseColor", Color.white);
+                if (!FicctUrpPipelineSetup.TryRevertMaterialToBuiltIn(opaque, out reason) ||
+                    opaque.shader == null || opaque.shader.name != "Standard" ||
+                    Mathf.Abs(opaque.GetFloat("_Mode")) > 0.001f)
+                    throw new Exception("[SEAM FAIL] Built-in conversion did not restore an opaque URP material.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(transparent);
+                UnityEngine.Object.DestroyImmediate(opaque);
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+
+            Debug.Log("[SEAM-TEST] PASSED: Built-in conversion preserves opaque and transparent material properties in memory.");
+        }
+
+        public static void TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges()
+        {
+            Shader urpShader = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpShader == null)
+                throw new Exception("[SEAM FAIL] URP/Lit shader is unavailable for the Built-in rejection test.");
+
+            var material = new Material(urpShader);
+            try
+            {
+                material.SetFloat("_Surface", 1f);
+                material.SetFloat("_Blend", 2f);
+                material.SetColor("_BaseColor", new Color(0.2f, 0.3f, 0.4f, 0.5f));
+                Shader originalShader = material.shader;
+                Color originalColor = material.GetColor("_BaseColor");
+
+                if (FicctUrpPipelineSetup.TryRevertMaterialToBuiltIn(material, out string reason) ||
+                    material.shader != originalShader || Mathf.Abs(material.GetFloat("_Blend") - 2f) > 0.001f ||
+                    material.GetColor("_BaseColor") != originalColor || string.IsNullOrEmpty(reason))
+                    throw new Exception("[SEAM FAIL] Unsupported fallback mode must be rejected without changing the material.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(material);
+            }
+
+            Debug.Log("[SEAM-TEST] PASSED: Unsupported Built-in fallback mode is rejected without partial conversion.");
         }
 
         #endregion
