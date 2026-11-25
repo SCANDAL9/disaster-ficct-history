@@ -151,12 +151,52 @@ namespace FicctModulo236.Interaction
             if (gamepad != null && gamepad.rightShoulder.wasPressedThisFrame) perspective = true; // R1 on PS3
             state.TogglePerspective = perspective;
 
-            // Cursor Lock / Pause (Escape / Start / Select)
+            // Cursor Lock / Pause (Escape / Start)
             bool pause = false;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) pause = true;
             else if (Input.GetKeyDown(KeyCode.Escape)) pause = true;
-            if (gamepad != null && (gamepad.startButton.wasPressedThisFrame || gamepad.selectButton.wasPressedThisFrame)) pause = true;
+            if (gamepad != null && gamepad.startButton.wasPressedThisFrame) pause = true;
             state.ToggleCursorLock = pause;
+
+            // Capture cursor on mouse click
+            bool captureCursor = false;
+            if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)) captureCursor = true;
+            else if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) captureCursor = true;
+            state.CaptureCursor = captureCursor;
+
+            // Toggle Help overlay (H / Select)
+            bool toggleHelp = false;
+            if (keyboard != null && keyboard.hKey.wasPressedThisFrame) toggleHelp = true;
+            else if (Input.GetKeyDown(KeyCode.H)) toggleHelp = true;
+            if (gamepad != null && gamepad.selectButton.wasPressedThisFrame) toggleHelp = true;
+            state.ToggleHelp = toggleHelp;
+
+            // Debug floor teleportation shortcuts (Alpha0..Alpha5)
+            int teleportFloor = 0;
+            bool hasTeleport = false;
+            if (keyboard != null)
+            {
+                if (keyboard.digit0Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 0; }
+                else if (keyboard.digit1Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 1; }
+                else if (keyboard.digit2Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 2; }
+                else if (keyboard.digit3Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 3; }
+                else if (keyboard.digit4Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 4; }
+                else if (keyboard.digit5Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 5; }
+            }
+            else
+            {
+                for (int f = 0; f <= 5; f++)
+                {
+                    if (Input.GetKeyDown(KeyCode.Alpha0 + f))
+                    {
+                        hasTeleport = true;
+                        teleportFloor = f;
+                        break;
+                    }
+                }
+            }
+            state.HasTeleportRequest = hasTeleport;
+            state.TeleportFloor = teleportFloor;
 
             return state;
         }

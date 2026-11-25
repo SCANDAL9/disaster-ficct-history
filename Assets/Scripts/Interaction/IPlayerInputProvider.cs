@@ -17,6 +17,10 @@ namespace FicctModulo236.Interaction
         public bool ToggleFlashlight;        // True if flashlight toggle triggered this frame
         public bool TogglePerspective;       // True if perspective toggle (1st/3rd) triggered this frame
         public bool ToggleCursorLock;        // True if escape or lock toggle triggered this frame
+        public bool CaptureCursor;           // True if mouse click requests cursor lock
+        public bool ToggleHelp;              // True if help overlay toggle triggered this frame
+        public bool HasTeleportRequest;      // True if a debug floor teleport shortcut was triggered
+        public int TeleportFloor;            // 0..4 = floor 0..4, 5 = exterior entrance
     }
 
     /// <summary>

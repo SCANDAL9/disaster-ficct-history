@@ -78,7 +78,8 @@ namespace FicctModulo236.Interaction
             _view = GetComponent<PlayerViewController>();
             _interaction = GetComponent<PlayerInteraction>();
             _hud = GetComponent<PlayerHUD>();
-            _inputProvider = GetComponent<IPlayerInputProvider>() ?? gameObject.AddComponent<UnifiedInputProvider>();
+            if (_inputProvider == null)
+                _inputProvider = GetComponent<IPlayerInputProvider>() ?? gameObject.AddComponent<UnifiedInputProvider>();
 
             _cam = GetComponentInChildren<Camera>();
             if (_cam != null)
@@ -106,7 +107,7 @@ namespace FicctModulo236.Interaction
             {
                 _view.ToggleCursorLock();
             }
-            else if (_view != null && !_view.CursorLocked && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
+            else if (_view != null && !_view.CursorLocked && input.CaptureCursor)
             {
                 _view.SetCursorLock(true);
             }
@@ -150,17 +151,17 @@ namespace FicctModulo236.Interaction
             if (input.ToggleFlashlight && _flashlight != null)
                 _flashlight.enabled = !_flashlight.enabled;
 
-            if (Input.GetKeyDown(KeyCode.H) && _hud != null)
+            if (input.ToggleHelp && _hud != null)
                 _hud.ToggleHelp();
 
             // Floor debug teleportation shortcuts
-            for (int f = 0; f <= 4; f++)
+            if (input.HasTeleportRequest)
             {
-                if (Input.GetKeyDown(KeyCode.Alpha0 + f))
-                    TeleportTo(new Vector3(0f, BuildingSpec.FloorY(f) + 0.15f, 7.2f));
+                if (input.TeleportFloor >= 0 && input.TeleportFloor <= 4)
+                    TeleportTo(new Vector3(0f, BuildingSpec.FloorY(input.TeleportFloor) + 0.15f, 7.2f));
+                else if (input.TeleportFloor == 5)
+                    TeleportTo(new Vector3(0f, 0.2f, -9.5f));
             }
-            if (Input.GetKeyDown(KeyCode.Alpha5))
-                TeleportTo(new Vector3(0f, 0.2f, -9.5f));
         }
 
         public void TeleportTo(Vector3 pos)

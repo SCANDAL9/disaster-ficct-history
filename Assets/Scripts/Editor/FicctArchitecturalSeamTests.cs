@@ -34,6 +34,7 @@ namespace FicctModulo236.Editor
             TestPlayerViewPitchClampSeam();
             TestVehicleArcadePhysicsSeam();
             TestCanvasHudMigrationSeam();
+            TestFirstPersonControllerInputBoundarySeam();
 
             Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
         }
@@ -414,6 +415,50 @@ namespace FicctModulo236.Editor
             {
                 UnityEngine.Object.DestroyImmediate(playerObj);
                 UnityEngine.Object.DestroyImmediate(vehObj);
+            }
+        }
+
+        private class MockPlayerSeamInput : IPlayerInputProvider
+        {
+            public PlayerInputState State;
+            public PlayerInputState GetPlayerInput() => State;
+        }
+
+        public static void TestFirstPersonControllerInputBoundarySeam()
+        {
+            var playerObj = new GameObject("TestFpcInputSeam");
+            try
+            {
+                var fpc = playerObj.AddComponent<FirstPersonController>();
+                var mockInput = new MockPlayerSeamInput();
+                fpc.SetInputProvider(mockInput);
+
+                var awake = typeof(FirstPersonController).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var update = typeof(FirstPersonController).GetMethod("Update", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                awake?.Invoke(fpc, null);
+
+                var hud = playerObj.GetComponent<PlayerHUD>();
+                bool initialHelp = hud.ShowHelp;
+
+                mockInput.State = new PlayerInputState
+                {
+                    ToggleHelp = true,
+                    HasTeleportRequest = true,
+                    TeleportFloor = 5
+                };
+                update?.Invoke(fpc, null);
+
+                if (hud.ShowHelp == initialHelp)
+                    throw new Exception("[SEAM FAIL] FirstPersonController did not route ToggleHelp through IPlayerInputProvider.");
+
+                if (Vector3.Distance(playerObj.transform.position, new Vector3(0f, 0.2f, -9.5f)) > 0.05f)
+                    throw new Exception($"[SEAM FAIL] FirstPersonController did not route TeleportFloor through IPlayerInputProvider. Pos: {playerObj.transform.position}");
+
+                Debug.Log("[SEAM-TEST] PASSED: FirstPersonController input boundary zero-leak seam verified.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(playerObj);
             }
         }
 
