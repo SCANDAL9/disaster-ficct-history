@@ -8,13 +8,32 @@ namespace FicctModulo236.Editor
     {
         static McpPackageResolver()
         {
-            EditorApplication.delayCall += TriggerResolve;
+            EditorApplication.delayCall += TriggerMcpStart;
+            EditorApplication.delayCall += TriggerSceneSync;
         }
 
-        private static void TriggerResolve()
+        private static void TriggerMcpStart()
         {
-            Debug.Log("[MCP-Resolver] Requesting PackageManager Client.Resolve()...");
-            UnityEditor.PackageManager.Client.Resolve();
+            try
+            {
+                com.IvanMurzak.Unity.MCP.Editor.McpServerManager.StartServerIfNeeded();
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[MCP-Resolver] Note on MCP auto-start: {ex.Message}");
+            }
+        }
+
+        private static void TriggerSceneSync()
+        {
+            try
+            {
+                FicctDashboardWindow.EnsureSceneOpenAndIsolate2D();
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[SceneSync] Auto-open scene note: {ex.Message}");
+            }
         }
     }
 }
