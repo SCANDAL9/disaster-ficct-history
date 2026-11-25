@@ -21,12 +21,12 @@ namespace FicctModulo236.Architecture
         {
             GameObject elevGroup = MeshHelper.CreateGroup("ElevatorCore", parent);
             float totalH = BuildingSpec.FloorCount * BuildingSpec.FloorHeight;
-            float shaftZ0 = 3.80f;
-            float shaftZ1 = 11.40f;
+            float shaftZ0 = 4.65f;
+            float shaftZ1 = 10.15f;
             float shaftLen = shaftZ1 - shaftZ0;
-            float shaftMidZ = (shaftZ0 + shaftZ1) * 0.5f;
+            float shaftMidZ = (shaftZ0 + shaftZ1) * 0.5f; // 7.40f
 
-            // Back & side charcoal enclosure of the 2-elevator shaft (right side of corridor, X > 0)
+            // Tightly trimmed charcoal enclosure of the 2-elevator shaft (right side of lobby, X > 0, photo 30)
             MeshHelper.CreateBox("ShaftBackWall", elevGroup.transform,
                 new Vector3(BuildingSpec.ElevatorWallX + BuildingSpec.ElevatorShaftDepth, totalH * 0.5f, shaftMidZ),
                 new Vector3(0.20f, totalH, shaftLen), _mats.CharcoalGray);
@@ -40,18 +40,8 @@ namespace FicctModulo236.Architecture
                 new Vector3(BuildingSpec.ElevatorShaftDepth, totalH, 0.20f), _mats.CharcoalGray);
 
             MeshHelper.CreateBox("ShaftDivider", elevGroup.transform,
-                new Vector3(BuildingSpec.ElevatorWallX + BuildingSpec.ElevatorShaftDepth * 0.5f, totalH * 0.5f, 6.80f),
+                new Vector3(BuildingSpec.ElevatorWallX + BuildingSpec.ElevatorShaftDepth * 0.5f, totalH * 0.5f, shaftMidZ),
                 new Vector3(BuildingSpec.ElevatorShaftDepth, totalH, 0.16f), _mats.CharcoalGray);
-
-            // Corridor transition walls
-            float transW = 2.25f - 1.70f;
-            float transX = 1.975f;
-            MeshHelper.CreateBox("ElevCorridorTransition_Front", elevGroup.transform,
-                new Vector3(transX, totalH * 0.5f, shaftZ0),
-                new Vector3(transW, totalH, 0.20f), _mats.CharcoalGray);
-            MeshHelper.CreateBox("ElevCorridorTransition_Rear", elevGroup.transform,
-                new Vector3(transX, totalH * 0.5f, shaftZ1),
-                new Vector3(transW, totalH, 0.20f), _mats.CharcoalGray);
 
             for (int idx = 0; idx < BuildingSpec.ElevatorCentersZ.Length; idx++)
             {
@@ -92,8 +82,8 @@ namespace FicctModulo236.Architecture
                     BuildElevatorDoorWall(ctrlObj.transform, fy, cz, out Transform sL, out Transform sR);
                     anchor.shaftDoors.Add(new ShaftDoorPair { left = sL, right = sR });
 
-                    // Call button panel on dark charcoal wall (photo 21, facing -X into corridor)
-                    float panelZ = idx == 0 ? 6.66f : 6.94f;
+                    // Call button panel on dark charcoal wall (photo 21, facing -X into lobby)
+                    float panelZ = idx == 0 ? 7.26f : 7.54f;
                     GameObject callBtn = MeshHelper.CreateBox($"CallPanel_F{f}", ctrlObj.transform,
                         new Vector3(BuildingSpec.ElevatorWallX - 0.12f, fy + 1.15f, panelZ),
                         new Vector3(0.04f, 0.26f, 0.16f), _mats.AluminumMetal);
@@ -103,7 +93,7 @@ namespace FicctModulo236.Architecture
                     {
                         // "ASCENSOR" blue sign clearly visible between doors (photo 21)
                         MeshHelper.CreateTextSign($"CareSign_F{f}", ctrlObj.transform,
-                            new Vector3(BuildingSpec.ElevatorWallX - 0.115f, fy + 1.58f, 6.80f),
+                            new Vector3(BuildingSpec.ElevatorWallX - 0.115f, fy + 1.58f, 7.40f),
                             new Vector3(0f, 90f, 0f),
                             "ASCENSOR", _mats, new Color(0.12f, 0.34f, 0.72f), Color.white, 0.48f, 0.24f);
 
@@ -111,7 +101,7 @@ namespace FicctModulo236.Architecture
                         if (f == 1)
                         {
                             MeshHelper.CreateTextSign("BienestarSign", ctrlObj.transform,
-                                new Vector3(BuildingSpec.ElevatorWallX - 0.115f, fy + 2.45f, 6.80f),
+                                new Vector3(BuildingSpec.ElevatorWallX - 0.115f, fy + 2.45f, 7.40f),
                                 new Vector3(0f, 90f, 0f),
                                 "BIENESTAR ESTUDIANTIL", _mats, new Color(0.08f, 0.45f, 0.22f), Color.white, 1.4f, 0.28f);
                         }
@@ -123,19 +113,19 @@ namespace FicctModulo236.Architecture
                 anchor.cabDoorR = cabDoorR.transform;
             }
 
-            // Continuous seamless charcoal wall segments
+            // Tightly trimmed charcoal wall segments around the two elevator doors (4.65..10.15)
             for (int f = 0; f < BuildingSpec.FloorCount; f++)
             {
                 float fy = BuildingSpec.FloorY(f);
                 MeshHelper.CreateBox($"CoreGapFront_F{f}", elevGroup.transform,
-                    new Vector3(BuildingSpec.ElevatorWallX, fy + _clearHeight * 0.5f, 4.35f),
-                    new Vector3(0.20f, _clearHeight, 1.10f), _mats.CharcoalGray);
+                    new Vector3(BuildingSpec.ElevatorWallX, fy + _clearHeight * 0.5f, 5.10f),
+                    new Vector3(0.20f, _clearHeight, 0.90f), _mats.CharcoalGray);
                 MeshHelper.CreateBox($"CoreGapMid_F{f}", elevGroup.transform,
-                    new Vector3(BuildingSpec.ElevatorWallX, fy + _clearHeight * 0.5f, 6.80f),
-                    new Vector3(0.20f, _clearHeight, 1.60f), _mats.CharcoalGray);
+                    new Vector3(BuildingSpec.ElevatorWallX, fy + _clearHeight * 0.5f, 7.40f),
+                    new Vector3(0.20f, _clearHeight, 1.50f), _mats.CharcoalGray);
                 MeshHelper.CreateBox($"CoreGapRear_F{f}", elevGroup.transform,
-                    new Vector3(BuildingSpec.ElevatorWallX, fy + _clearHeight * 0.5f, 10.05f),
-                    new Vector3(0.20f, _clearHeight, 2.70f), _mats.CharcoalGray);
+                    new Vector3(BuildingSpec.ElevatorWallX, fy + _clearHeight * 0.5f, 9.70f),
+                    new Vector3(0.20f, _clearHeight, 0.90f), _mats.CharcoalGray);
             }
         }
 
@@ -287,6 +277,25 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("UpperFlight1WoodCap", group.transform,
                 new Vector3(maxX, topY + 1.06f, (minZ + midZ) * 0.5f),
                 new Vector3(0.12f, 0.06f, laneW), _mats.WoodBrown, false);
+
+            // Planta Baja under-stairs wooden office partition with two doors & blue mailbox (photo 41)
+            if (Mathf.Approximately(baseY, 0f))
+            {
+                float underX = minX + landingDepth + 0.35f;
+                float underH = 1.95f;
+                MeshHelper.CreateBox("UnderStairWoodWall", group.transform,
+                    new Vector3(underX, underH * 0.5f, midZ),
+                    new Vector3(0.10f, underH, lengthZ - 0.6f), _mats.DarkWoodDoor);
+                MeshHelper.CreateBox("UnderStairDoor_1", group.transform,
+                    new Vector3(underX + 0.06f, 0.95f, minZ + 1.35f),
+                    new Vector3(0.04f, 1.90f, 0.95f), _mats.WoodBrown);
+                MeshHelper.CreateBox("UnderStairDoor_2", group.transform,
+                    new Vector3(underX + 0.06f, 0.95f, maxZ - 1.35f),
+                    new Vector3(0.04f, 1.90f, 0.95f), _mats.WoodBrown);
+                MeshHelper.CreateBox("UnderStairBlueMailbox", group.transform,
+                    new Vector3(underX + 0.08f, 1.35f, midZ),
+                    new Vector3(0.08f, 0.42f, 0.36f), _mats.RoyalBlue, false);
+            }
         }
 
         private void BuildSlopedHandrailX(Transform parent, string name, float midX, float midY, float z, float length, float pitchDeg)

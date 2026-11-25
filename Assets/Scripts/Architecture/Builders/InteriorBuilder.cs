@@ -45,7 +45,7 @@ namespace FicctModulo236.Architecture
             GameObject slabs = MeshHelper.CreateGroup("FloorSlabs", parent);
             Rect[] openings =
             {
-                new Rect(2.20f, 3.80f, 2.30f, 7.60f), // 2-elevator shaft (right side)
+                new Rect(3.40f, 4.65f, 2.30f, 5.50f), // Trimmed 2-elevator shaft (right side)
                 new Rect(BuildingSpec.MainStairMinX, BuildingSpec.MainStairMinZ,
                     BuildingSpec.MainStairMaxX - BuildingSpec.MainStairMinX,
                     BuildingSpec.MainStairMaxZ - BuildingSpec.MainStairMinZ)
@@ -205,34 +205,9 @@ namespace FicctModulo236.Architecture
             }
             else if (floor == 0)
             {
-                // Planta Baja (PB): Open front entrance + waiting benches ONLY in front of the module / elevators
+                // Planta Baja (PB): Open front entrance + waiting benches ONLY in front of the module / elevators (no columns blocking stairs/elevators)
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(4.2f, fy, 2.3f), 0f);
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(6.2f, fy, 2.3f), 0f);
-
-                // PB Atrium Lobby square columns with commemorative bronze plaques (photos 32, 35)
-                Vector3[] colPositions = {
-                    new Vector3(-1.8f, fy, 6.0f),
-                    new Vector3(1.8f, fy, 6.0f),
-                    new Vector3(-1.8f, fy, 9.2f),
-                    new Vector3(1.8f, fy, 9.2f)
-                };
-
-                for (int c = 0; c < colPositions.Length; c++)
-                {
-                    Vector3 cp = colPositions[c];
-                    MeshHelper.CreateBox($"LobbyCol_{c}", lobby.transform,
-                        new Vector3(cp.x, fy + _clearHeight * 0.5f, cp.z),
-                        new Vector3(0.65f, _clearHeight, 0.65f), _mats.WhiteConcrete);
-
-                    MeshHelper.CreateBox($"BronzePlaque_{c}", lobby.transform,
-                        new Vector3(cp.x, fy + 1.65f, cp.z - 0.34f),
-                        new Vector3(0.48f, 0.60f, 0.04f), _mats.BronzePlaque, false);
-                }
-
-                // Large cork bulletin notice board with flyers (photo 38)
-                MeshHelper.CreateBox("LobbyCorkBoard", lobby.transform,
-                    new Vector3(-BuildingSpec.GroundColonnadeWallX + 0.10f, fy + 1.65f, 6.5f),
-                    new Vector3(0.04f, 1.20f, 2.80f), _mats.CorkBoard, false);
 
                 // Left colonnade wall spanning front lobby up to Atención al Estudiante (Z = 3.8..14.5)
                 // Right side remains open between columns into the right-side gallery (photo 56)
