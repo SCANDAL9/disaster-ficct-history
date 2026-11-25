@@ -79,14 +79,23 @@ namespace FicctModulo236.Editor
             var sun = sunObj.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1.0f, 0.96f, 0.90f);
-            sun.intensity = 1.25f;
+            sun.intensity = 1.45f;
             sun.shadows = LightShadows.Soft;
             sunObj.transform.eulerAngles = new Vector3(48f, -38f, 0f);
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.72f, 0.80f, 0.90f);
-            RenderSettings.ambientEquatorColor = new Color(0.62f, 0.60f, 0.56f);
-            RenderSettings.ambientGroundColor = new Color(0.32f, 0.30f, 0.28f);
+            // Cool sky-bounce fill light so shaded exterior faces in URP never crush to black
+            var skyFillObj = new GameObject("DirectionalSkyFill");
+            var skyFill = skyFillObj.AddComponent<Light>();
+            skyFill.type = LightType.Directional;
+            skyFill.color = new Color(0.68f, 0.78f, 0.94f);
+            skyFill.intensity = 0.55f;
+            skyFill.shadows = LightShadows.None;
+            skyFillObj.transform.eulerAngles = new Vector3(38f, 142f, 0f);
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.54f, 0.58f, 0.64f);
+            RenderSettings.ambientIntensity = 1.0f;
+            DynamicGI.UpdateEnvironment();
         }
 
         private static void CreatePlayer(Transform parent, MaterialLibrary mats)

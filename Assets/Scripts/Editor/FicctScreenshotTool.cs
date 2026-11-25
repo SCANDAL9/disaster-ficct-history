@@ -35,6 +35,12 @@ namespace FicctModulo236.Editor
             cam.fieldOfView = 55f;
             cam.clearFlags = CameraClearFlags.Skybox;
             cam.backgroundColor = new Color(0.58f, 0.76f, 0.94f);
+            FicctUrpPipelineSetup.ConfigureCameraForUrp(cam);
+
+            // Warm up URP shader/lighting buffers before capturing the first shot
+            cam.transform.position = new Vector3(25f, 3.8f, -14f);
+            cam.transform.LookAt(new Vector3(0f, 9.5f, 15f));
+            cam.Render();
 
             // 1. Facade 3/4 front-right view (corresponds to real photo 58 & 01)
             RenderShot(cam, "render_01_facade_front_right.png", new Vector3(25f, 3.8f, -14f), new Vector3(0f, 9.5f, 15f), 1280, 800);
