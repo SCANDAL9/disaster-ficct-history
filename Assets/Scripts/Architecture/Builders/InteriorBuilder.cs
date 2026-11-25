@@ -45,7 +45,7 @@ namespace FicctModulo236.Architecture
             GameObject slabs = MeshHelper.CreateGroup("FloorSlabs", parent);
             Rect[] openings =
             {
-                new Rect(-4.50f, 3.80f, 2.30f, 7.60f), // 2-elevator shaft
+                new Rect(2.20f, 3.80f, 2.30f, 7.60f), // 2-elevator shaft (right side)
                 new Rect(BuildingSpec.MainStairMinX, BuildingSpec.MainStairMinZ,
                     BuildingSpec.MainStairMaxX - BuildingSpec.MainStairMinX,
                     BuildingSpec.MainStairMaxZ - BuildingSpec.MainStairMinZ)
@@ -239,9 +239,9 @@ namespace FicctModulo236.Architecture
             }
             else if (floor == 0)
             {
-                // Planta Baja (PB): Open front entrance (no main door/wall) + waiting benches in front of the elevator
-                _facilities.BuildStudentBench(lobby.transform, new Vector3(-4.2f, fy, 2.3f), 0f);
-                _facilities.BuildStudentBench(lobby.transform, new Vector3(-6.2f, fy, 2.3f), 0f);
+                // Planta Baja (PB): Open front entrance (no main door/wall) + waiting benches in front of the elevator (right side)
+                _facilities.BuildStudentBench(lobby.transform, new Vector3(4.2f, fy, 2.3f), 0f);
+                _facilities.BuildStudentBench(lobby.transform, new Vector3(6.2f, fy, 2.3f), 0f);
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(-4.5f, fy, 14.5f), 90f);
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(4.5f, fy, 14.5f), -90f);
 
