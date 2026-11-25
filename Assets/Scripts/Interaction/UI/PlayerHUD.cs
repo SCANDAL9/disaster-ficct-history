@@ -11,20 +11,21 @@ namespace FicctModulo236.Interaction
     [RequireComponent(typeof(FirstPersonController))]
     public sealed class PlayerHUD : MonoBehaviour
     {
+        private const float InfoPanelWidth = 660f;
+
         private const string HelpControlsText =
-            "WASD / Stick Izq: Caminar | Shift / L1: Correr | Espacio / Cruz: Saltar\n" +
-            "Ratón / Flechas / Stick Der: Girar cámara libremente\n" +
-            "C / Ctrl / Círculo: Agacharse | V / R1: Cambiar 1ra / 3ra Persona\n" +
-            "E / Cuadrado: Puertas / Ascensores | F / Triángulo: Linterna | H: Ocultar\n" +
-            "Teclas 0-4: Ir a Piso 0..4 | 5: Entrada Exterior\n" +
-            "Click: Capturar ratón | Esc / Start: Liberar ratón";
+            "<color=#93C5FD><b>Movimiento:</b></color> WASD / Stick Izq   ·   <color=#93C5FD><b>Correr:</b></color> Shift / L1   ·   <color=#93C5FD><b>Saltar:</b></color> Espacio / Cruz\n" +
+            "<color=#93C5FD><b>Cámara:</b></color> Ratón / Flechas / Stick Der   ·   <color=#93C5FD><b>Agacharse:</b></color> C / Ctrl / Círculo\n" +
+            "<color=#93C5FD><b>Vista:</b></color> V / R1 (1ra / 3ra)   ·   <color=#93C5FD><b>Interactuar:</b></color> E / Cuadrado   ·   <color=#93C5FD><b>Linterna:</b></color> F / Triángulo\n" +
+            "<color=#93C5FD><b>Atajos de piso:</b></color> 0–4 (Piso 0..4)  |  5 (Exterior)   ·   <color=#93C5FD><b>Ratón:</b></color> Click / Esc";
 
         private FirstPersonController _controller;
-        private bool _showHelp = true;
+        private bool _showHelp;
 
         private Canvas _canvas;
         private Image _infoPanel;
         private Text _headerText;
+        private Image _divider;
         private Text _helpText;
         private Image _promptPanel;
         private Text _promptText;
@@ -55,7 +56,7 @@ namespace FicctModulo236.Interaction
 
             _canvas = CanvasHUDBuilder.CreateOverlayCanvas(transform, "PlayerHUD_Canvas", 10);
 
-            // Top-left info & controls panel
+            // Top-left info & controls panel (auto-sized via VerticalLayoutGroup so header and help never overlap)
             _infoPanel = CanvasHUDBuilder.CreatePanel(
                 _canvas.transform,
                 "PlayerInfoPanel",
@@ -63,30 +64,58 @@ namespace FicctModulo236.Interaction
                 new Vector2(0f, 1f),
                 new Vector2(0f, 1f),
                 new Vector2(18f, -18f),
-                new Vector2(540f, 215f),
-                new Color(0.06f, 0.08f, 0.11f, 0.76f));
+                new Vector2(InfoPanelWidth, 44f),
+                new Color(0.06f, 0.08f, 0.11f, 0.80f));
+
+            var layout = _infoPanel.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(16, 16, 10, 10);
+            layout.spacing = 8f;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            var fitter = _infoPanel.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             _headerText = CanvasHUDBuilder.CreateText(
                 _infoPanel.transform,
                 "HeaderText",
                 new Vector2(0f, 1f),
                 new Vector2(1f, 1f),
-                new Vector2(14f, -38f),
-                new Vector2(-14f, -8f),
-                18,
-                TextAnchor.UpperLeft,
+                Vector2.zero,
+                Vector2.zero,
+                16,
+                TextAnchor.MiddleLeft,
                 Color.white);
+            _headerText.supportRichText = true;
+            _headerText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _headerText.verticalOverflow = VerticalWrapMode.Overflow;
+
+            var dividerGo = new GameObject("HeaderDivider", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            dividerGo.transform.SetParent(_infoPanel.transform, false);
+            _divider = dividerGo.GetComponent<Image>();
+            _divider.color = new Color(1f, 1f, 1f, 0.14f);
+            _divider.raycastTarget = false;
+            var dividerLayout = dividerGo.GetComponent<LayoutElement>();
+            dividerLayout.minHeight = 1f;
+            dividerLayout.preferredHeight = 1f;
 
             _helpText = CanvasHUDBuilder.CreateText(
                 _infoPanel.transform,
                 "HelpText",
-                new Vector2(0f, 0f),
+                new Vector2(0f, 1f),
                 new Vector2(1f, 1f),
-                new Vector2(14f, 10f),
-                new Vector2(-14f, -42f),
-                15,
+                Vector2.zero,
+                Vector2.zero,
+                14,
                 TextAnchor.UpperLeft,
                 new Color(0.88f, 0.91f, 0.96f, 1f));
+            _helpText.supportRichText = true;
+            _helpText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _helpText.verticalOverflow = VerticalWrapMode.Overflow;
+            _helpText.lineSpacing = 1.32f;
             _helpText.text = HelpControlsText;
 
             // Center crosshair
@@ -149,7 +178,10 @@ namespace FicctModulo236.Interaction
                 floorLabel = "Exterior (Campus / Parqueo / Plaza)";
 
             string camMode = _controller.IsThirdPerson ? "3ra Persona" : "1ra Persona";
-            _headerText.text = $"<b>Módulo 236 - FICCT</b> | {floorLabel} | {camMode}";
+            string toggleHint = _showHelp
+                ? "<color=#93C5FD>[H] Ocultar</color>"
+                : "<color=#93C5FD>[H] Controles</color>";
+            _headerText.text = $"<b>Módulo 236 - FICCT</b>  ·  {floorLabel}  ·  {camMode}  ·  {toggleHint}";
 
             string prompt = _controller.ActivePrompt;
             bool hasPrompt = !string.IsNullOrEmpty(prompt);
@@ -162,14 +194,14 @@ namespace FicctModulo236.Interaction
 
         private void SyncHelpVisibility()
         {
+            if (_divider != null)
+                _divider.gameObject.SetActive(_showHelp);
+
             if (_helpText != null)
                 _helpText.gameObject.SetActive(_showHelp);
 
             if (_infoPanel != null)
-            {
-                var rt = _infoPanel.rectTransform;
-                rt.sizeDelta = new Vector2(540f, _showHelp ? 215f : 44f);
-            }
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_infoPanel.rectTransform);
         }
     }
 }
