@@ -16,10 +16,10 @@ namespace FicctModulo236.Interaction
         [SerializeField] private float doorSlideSpeed = 2.6f;
         [SerializeField] private float doorStayOpenSeconds = 4.0f;
 
-        private Transform _cab;
-        private Transform _cabDoorL;
-        private Transform _cabDoorR;
-        private readonly List<(Transform left, Transform right)> _shaftDoors = new List<(Transform, Transform)>();
+        [SerializeField] private Transform _cab;
+        [SerializeField] private Transform _cabDoorL;
+        [SerializeField] private Transform _cabDoorR;
+        [SerializeField] private List<ShaftDoorPair> _shaftDoors = new List<ShaftDoorPair>();
 
         private int _currentFloor;
         private int _targetFloor;
@@ -32,20 +32,22 @@ namespace FicctModulo236.Interaction
 
         public int CurrentFloor => _currentFloor;
         public int ElevatorIndex => elevatorIndex;
+        public bool HasValidBindings => _cab != null && _cabDoorL != null && _cabDoorR != null && _shaftDoors.Count == BuildingSpec.FloorCount;
 
         public void Initialize(
             int index,
             Transform cab,
             Transform cabDoorL,
             Transform cabDoorR,
-            List<(Transform left, Transform right)> shaftDoors)
+            List<ShaftDoorPair> shaftDoors)
         {
             elevatorIndex = index;
             _cab = cab;
             _cabDoorL = cabDoorL;
             _cabDoorR = cabDoorR;
             _shaftDoors.Clear();
-            _shaftDoors.AddRange(shaftDoors);
+            if (shaftDoors != null)
+                _shaftDoors.AddRange(shaftDoors);
         }
 
         public void CallToFloor(int floor)
@@ -127,10 +129,10 @@ namespace FicctModulo236.Interaction
 
             for (int f = 0; f < _shaftDoors.Count; f++)
             {
-                var (left, right) = _shaftDoors[f];
+                var pair = _shaftDoors[f];
                 float floorSlide = (f == _currentFloor) ? slide : 0f;
-                if (left != null) left.localPosition = new Vector3(left.localPosition.x, left.localPosition.y, -0.275f - floorSlide);
-                if (right != null) right.localPosition = new Vector3(right.localPosition.x, right.localPosition.y, 0.275f + floorSlide);
+                if (pair.left != null) pair.left.localPosition = new Vector3(pair.left.localPosition.x, pair.left.localPosition.y, -0.275f - floorSlide);
+                if (pair.right != null) pair.right.localPosition = new Vector3(pair.right.localPosition.x, pair.right.localPosition.y, 0.275f + floorSlide);
             }
         }
 

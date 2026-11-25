@@ -235,12 +235,12 @@ namespace FicctModulo236.Architecture
             float flightAngle = Mathf.Atan2(BuildingSpec.FloorHeight * 0.5f, runLength) * Mathf.Rad2Deg;
             float flightHyp = Mathf.Sqrt(Mathf.Pow(BuildingSpec.FloorHeight * 0.5f, 2) + runLength * runLength);
 
-            // Flight 1: Upward flight from minZ to maxZ (photo 14)
+            // Flight 1: Upward flight from minZ to maxZ (-flightAngle tilts +Z upward in Unity left-handed coords)
             float lane1X = minX + flightW * 0.5f;
             GameObject rampUp = MeshHelper.CreateSlopedPanel("SmoothRampUp", group.transform,
                 new Vector3(lane1X, baseY + BuildingSpec.FloorHeight * 0.25f, minZ + runLength * 0.5f),
                 new Vector3(flightW - 0.05f, 0.08f, flightHyp),
-                new Vector3(flightAngle, 0f, 0f), _mats.GraniteSpeckled);
+                new Vector3(-flightAngle, 0f, 0f), _mats.GraniteSpeckled);
             var rendUp = rampUp.GetComponent<MeshRenderer>();
             if (rendUp != null) rendUp.enabled = false; // Invisible smooth slope collider (no Z-fighting)
 
@@ -252,12 +252,12 @@ namespace FicctModulo236.Architecture
                     new Vector3(lane1X, sy, sz), new Vector3(flightW - 0.04f, stepRise, stepRun + 0.04f), _mats.GraniteSpeckled, false);
             }
 
-            // Flight 2: Return flight from maxZ to minZ (photos 14, 29)
+            // Flight 2: Return flight from maxZ to minZ (+flightAngle tilts -Z upward)
             float lane2X = maxX - flightW * 0.5f;
             GameObject rampRet = MeshHelper.CreateSlopedPanel("SmoothRampReturn", group.transform,
                 new Vector3(lane2X, midY + BuildingSpec.FloorHeight * 0.25f, (maxZ - landingDepth) - runLength * 0.5f),
                 new Vector3(flightW - 0.05f, 0.08f, flightHyp),
-                new Vector3(-flightAngle, 0f, 0f), _mats.GraniteSpeckled);
+                new Vector3(flightAngle, 0f, 0f), _mats.GraniteSpeckled);
             var rendRet = rampRet.GetComponent<MeshRenderer>();
             if (rendRet != null) rendRet.enabled = false; // Invisible smooth slope collider (no Z-fighting)
 

@@ -34,16 +34,7 @@ namespace FicctModulo236.Interaction
             foreach (var anchor in anchors)
             {
                 var controller = anchor.gameObject.AddComponent<ElevatorController>();
-                var shaftDoors = new List<(Transform left, Transform right)>();
-                if (anchor.shaftDoors != null)
-                {
-                    foreach (var pair in anchor.shaftDoors)
-                    {
-                        shaftDoors.Add((pair.left, pair.right));
-                    }
-                }
-
-                controller.Initialize(anchor.elevatorIndex, anchor.cab, anchor.cabDoorL, anchor.cabDoorR, shaftDoors);
+                controller.Initialize(anchor.elevatorIndex, anchor.cab, anchor.cabDoorL, anchor.cabDoorR, anchor.shaftDoors);
 
                 if (anchor.cabButtonPanel != null)
                 {

@@ -291,9 +291,7 @@ namespace FicctModulo236.Architecture
                         new Vector3(0.48f, 0.60f, 0.04f), _mats.BronzePlaque, false);
                 }
 
-                // Student benches placed cleanly in lobby atrium (never clipping elevator or stair walls)
-                _facilities.BuildStudentBench(lobby.transform, new Vector3(-1.8f, fy, 7.6f), 0f);
-                _facilities.BuildStudentBench(lobby.transform, new Vector3(1.8f, fy, 7.6f), 0f);
+                // Central circulation core between elevators and stairs kept clear of benches
 
                 // Galvanized metal roll-up security shutter at lobby partition (photo 33)
                 MeshHelper.CreateBox("LobbyMetalShutter", lobby.transform,

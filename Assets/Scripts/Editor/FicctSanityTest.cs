@@ -39,6 +39,9 @@ namespace FicctModulo236.Editor
 
             foreach (var elev in elevators)
             {
+                if (!elev.HasValidBindings)
+                    throw new Exception($"[TEST FAIL] Elevator {elev.ElevatorIndex + 1} lost serialized cab/door bindings after scene load!");
+
                 // Verify all shaft portals exist and are centered near cz
                 int idx = elev.ElevatorIndex;
                 float cz = BuildingSpec.ElevatorCentersZ[idx];
@@ -72,11 +75,24 @@ namespace FicctModulo236.Editor
             int invisibleRamps = 0;
             foreach (var r in ramps)
             {
+                if (r.name == "SmoothRampUp" && r.transform.forward.y <= 0.25f)
+                    throw new Exception($"[TEST FAIL] {r.transform.parent.name}/SmoothRampUp is inverted (forward.y={r.transform.forward.y:0.00}, expected > 0.25)");
+                if (r.name == "SmoothRampReturn" && r.transform.forward.y >= -0.25f)
+                    throw new Exception($"[TEST FAIL] {r.transform.parent.name}/SmoothRampReturn is inverted (forward.y={r.transform.forward.y:0.00}, expected < -0.25)");
                 if (r.name.StartsWith("SmoothRampUp") || r.name.StartsWith("SmoothRampReturn"))
                 {
                     if (r.enabled)
                         throw new Exception($"[TEST FAIL] Ramp {r.name} has MeshRenderer enabled, causing Z-fighting with granite steps!");
                     invisibleRamps++;
+                }
+            }
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                if (t.name == "StudentBench")
+                {
+                    Vector3 bp = t.position;
+                    if (bp.x > -2.25f && bp.x < 2.25f && bp.z > 4.0f && bp.z < 11.0f)
+                        throw new Exception($"[TEST FAIL] StudentBench at {bp} blocks elevator/staircase circulation core!");
                 }
             }
             if (invisibleRamps < 8)
