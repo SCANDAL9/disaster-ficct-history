@@ -400,7 +400,10 @@ namespace FicctModulo236.Architecture
 
             if (floor == 4)
             {
-                _rooms.BuildComputerLabInterior(room.transform, fy, innerMinX, innerMaxX, zStart, zEnd, leftSide);
+                if (leftSide && roomIndex == 0)
+                    _rooms.BuildWoodenTableClassroomInterior(room.transform, fy, innerMinX, innerMaxX, zStart, zEnd, leftSide);
+                else
+                    _rooms.BuildComputerLabInterior(room.transform, fy, innerMinX, innerMaxX, zStart, zEnd, leftSide);
             }
             else if (floor == 1 && !leftSide && roomIndex == 1)
             {

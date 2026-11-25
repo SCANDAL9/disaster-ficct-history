@@ -82,8 +82,11 @@ namespace FicctModulo236.Architecture
 
         public static string GetRoomCode(int floor, bool leftSide, int indexZeroBased)
         {
-            int num = leftSide ? (indexZeroBased + 1) : (indexZeroBased + 4);
-            return floor == 4 ? $"LAB-4{num}" : $"236-{floor}{num}";
+            // Even rooms (2, 4, 6) on the left; odd rooms (1, 3, 5) on the right; never 10/20/30/40
+            int num = leftSide ? (indexZeroBased + 1) * 2 : (indexZeroBased * 2 + 1);
+            if (floor == 4)
+                return num == 2 ? "236-42" : $"LAB-4{num}";
+            return $"236-{floor}{num}";
         }
     }
 }

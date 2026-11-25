@@ -323,6 +323,72 @@ namespace FicctModulo236.Architecture
             InteriorLightingHelper.AddCeilingLight(lab.transform, new Vector3(midX + 1.4f, fy + _clearHeight - 0.03f, zEnd - 2.6f), _mats.FluorescentGlow, false);
         }
 
+        public void BuildWoodenTableClassroomInterior(
+            Transform parent,
+            float fy,
+            float minX,
+            float maxX,
+            float zStart,
+            float zEnd,
+            bool leftSide)
+        {
+            // Aula 236-42 (photo 47): long wooden tables with black steel legs, blue chairs, dark blue curtains, no PCs
+            GameObject aula = MeshHelper.CreateGroup("WoodenTableClassroom_42", parent);
+            float midX = (minX + maxX) * 0.5f;
+            float windowWallX = leftSide ? minX + 0.04f : maxX - 0.04f;
+
+            MeshHelper.CreateBox("Aula42Curtain", aula.transform,
+                new Vector3(windowWallX, fy + _clearHeight * 0.5f, (zStart + zEnd) * 0.5f),
+                new Vector3(0.10f, _clearHeight - 0.02f, zEnd - zStart - 0.25f), _mats.RoyalBlueCurtain, false);
+
+            MeshHelper.CreateBox("Aula42Whiteboard", aula.transform,
+                new Vector3(midX, fy + 1.65f, zStart + 0.14f),
+                new Vector3(3.6f, 1.30f, 0.05f), _mats.WhiteboardDrawn, false);
+            MeshHelper.CreateBox("Aula42SpeakerBox", aula.transform,
+                new Vector3(windowWallX + (leftSide ? 0.24f : -0.24f), fy + 2.60f, zStart + 0.25f),
+                new Vector3(0.36f, 0.55f, 0.36f), _mats.CharcoalGray, false);
+            MeshHelper.CreateBox("Aula42TeacherDesk", aula.transform,
+                new Vector3(midX + (leftSide ? 1.8f : -1.8f), fy + 0.38f, zStart + 1.15f),
+                new Vector3(1.5f, 0.76f, 0.75f), _mats.WoodBrown, true);
+
+            const int rows = 5;
+            const int seatsPerTable = 2;
+            float tableW = 2.05f;
+            float leftTableX = midX - 1.35f;
+            float rightTableX = midX + 1.35f;
+
+            for (int r = 0; r < rows; r++)
+            {
+                float rz = zStart + 2.35f + r * 1.48f;
+                CreateWoodenTable(aula.transform, leftTableX, fy, rz, tableW, seatsPerTable);
+                CreateWoodenTable(aula.transform, rightTableX, fy, rz, tableW, seatsPerTable);
+            }
+
+            InteriorLightingHelper.AddCeilingLight(aula.transform, new Vector3(midX - 1.4f, fy + _clearHeight - 0.03f, zStart + 3.4f), _mats.FluorescentGlow, true);
+            InteriorLightingHelper.AddCeilingLight(aula.transform, new Vector3(midX + 1.4f, fy + _clearHeight - 0.03f, zStart + 3.4f), _mats.FluorescentGlow, false);
+            InteriorLightingHelper.AddCeilingLight(aula.transform, new Vector3(midX - 1.4f, fy + _clearHeight - 0.03f, zEnd - 2.6f), _mats.FluorescentGlow, false);
+            InteriorLightingHelper.AddCeilingLight(aula.transform, new Vector3(midX + 1.4f, fy + _clearHeight - 0.03f, zEnd - 2.6f), _mats.FluorescentGlow, false);
+        }
+
+        private void CreateWoodenTable(Transform parent, float centerX, float fy, float rz, float width, int chairs)
+        {
+            MeshHelper.CreateBox("WoodTableTop", parent,
+                new Vector3(centerX, fy + 0.74f, rz), new Vector3(width, 0.05f, 0.65f), _mats.WoodBrown, true);
+            MeshHelper.CreateBox("WoodTableLegL", parent,
+                new Vector3(centerX - width * 0.45f, fy + 0.36f, rz), new Vector3(0.05f, 0.72f, 0.56f), _mats.CharcoalGray, true);
+            MeshHelper.CreateBox("WoodTableLegR", parent,
+                new Vector3(centerX + width * 0.45f, fy + 0.36f, rz), new Vector3(0.05f, 0.72f, 0.56f), _mats.CharcoalGray, true);
+
+            for (int c = 0; c < chairs; c++)
+            {
+                float cx = centerX + (c == 0 ? -width * 0.24f : width * 0.24f);
+                MeshHelper.CreateBox($"BlueChairSeat_{c}", parent,
+                    new Vector3(cx, fy + 0.44f, rz + 0.42f), new Vector3(0.42f, 0.05f, 0.42f), _mats.RoyalBlue, true);
+                MeshHelper.CreateBox($"BlueChairBack_{c}", parent,
+                    new Vector3(cx, fy + 0.72f, rz + 0.61f), new Vector3(0.42f, 0.36f, 0.05f), _mats.RoyalBlue, false);
+            }
+        }
+
         private void CreateLabDeskBank(Transform parent, float centerX, float fy, float rz, float width)
         {
             MeshHelper.CreateBox("DeskTop", parent,

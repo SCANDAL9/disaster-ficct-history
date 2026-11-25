@@ -170,6 +170,7 @@ namespace FicctModulo236.Editor
             int doors = root.GetComponentsInChildren<DoorController>(true).Length;
 
             int classroomsF1To3 = 0;
+            int classroom42 = 0;
             int labsF4 = 0;
             int bathroomsF1To3 = 0;
             int bathroomsF4 = 0;
@@ -178,6 +179,8 @@ namespace FicctModulo236.Editor
             {
                 if (t.name.StartsWith("Room_236-1") || t.name.StartsWith("Room_236-2") || t.name.StartsWith("Room_236-3"))
                     classroomsF1To3++;
+                else if (t.name == "Room_236-42")
+                    classroom42++;
                 else if (t.name.StartsWith("Room_LAB-4"))
                     labsF4++;
                 else if (t.name.StartsWith("Bathroom_") && (t.name.EndsWith("_F1") || t.name.EndsWith("_F2") || t.name.EndsWith("_F3")))
@@ -188,7 +191,8 @@ namespace FicctModulo236.Editor
 
             if (elevators != 2) throw new InvalidOperationException($"Expected 2 elevators, got {elevators}");
             if (classroomsF1To3 != 18) throw new InvalidOperationException($"Expected 18 classrooms across floors 1-3, got {classroomsF1To3}");
-            if (labsF4 != 6) throw new InvalidOperationException($"Expected 6 computer labs on floor 4, got {labsF4}");
+            if (classroom42 != 1) throw new InvalidOperationException($"Expected Aula 236-42 on floor 4, got {classroom42}");
+            if (labsF4 != 5) throw new InvalidOperationException($"Expected 5 computer labs on floor 4, got {labsF4}");
             if (bathroomsF1To3 != 6) throw new InvalidOperationException($"Expected 6 bathrooms across floors 1-3, got {bathroomsF1To3}");
             if (bathroomsF4 != 1) throw new InvalidOperationException($"Expected 1 bathroom on floor 4, got {bathroomsF4}");
 
