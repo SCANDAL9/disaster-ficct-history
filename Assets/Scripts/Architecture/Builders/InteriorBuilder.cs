@@ -106,27 +106,25 @@ namespace FicctModulo236.Architecture
 
             if (floor == 0)
             {
-                // Planta Baja (PB) shifted +7.2m into former rear-bathroom zone, leaving Z=11.4..18.6 open
-                const float pbShiftZ = 7.2f;
-                float pbZ0 = BuildingSpec.RoomBoundsZ[0] + pbShiftZ; // 18.6m
-                float pbZ1 = BuildingSpec.RoomBoundsZ[1] + pbShiftZ; // 28.8m
-                float pbZ2 = BuildingSpec.RoomBoundsZ[2] + pbShiftZ; // 39.0m
-                float pbZ3 = BuildingSpec.RoomBoundsZ[3] + pbShiftZ; // 49.0m
+                // Planta Baja (PB):
+                // - Right-side open colonnade gallery (X = 7.45..10.2, no right wall)
+                // - Atención al Estudiante transverse in front of Library (Z = 14.5..19.0, facing -Z toward lobby/elevators)
+                // - Wide Biblioteca spanning X = -7.45..7.45 (Z = 19.0..39.0), entrance on right gallery wall
+                // - Rear mini-hallway (Z = 39.0..42.2) + Centro Interno (left) + Tienda/Snack (right) at Z = 42.2..49.0
+                // - No central corridor, no server room, no water fountains on Planta Baja
+                const float pbFrontServiceZ = 14.5f;
+                const float pbLibStartZ = 19.0f;
+                const float pbLibEndZ = 39.0f;
+                const float pbRearRoomStartZ = 42.2f;
+                const float pbRearRoomEndZ = 49.0f;
 
-                // Full recessed exterior walls along the colonnade (X = ±7.45m)
-                BuildGroundRecessedExteriorWalls(floorRoot.transform, fy, wallLimitX, pbZ0, pbZ3);
+                BuildGroundRecessedExteriorWalls(floorRoot.transform, fy, wallLimitX, pbLibStartZ, pbRearRoomEndZ);
+                BuildGroundPartitionWalls(floorRoot.transform, fy, wallLimitX, pbFrontServiceZ, pbLibStartZ, pbLibEndZ, pbRearRoomStartZ, pbRearRoomEndZ);
 
-                // Full transverse partition walls at shifted grid lines
-                BuildGroundPartitionWalls(floorRoot.transform, fy, wallLimitX, pbZ0, pbZ1, pbZ2, pbZ3);
-
-                // Left side: Library (Z = 18.6 to 39.0) & Server Room CPD (Z = 39.0 to 49.0)
-                _rooms.BuildLibrary(floorRoot.transform, fy, -wallLimitX, -BuildingSpec.CorridorHalfWidth, pbZ0, pbZ2);
-                _rooms.BuildServerHallwayInterior(floorRoot.transform, fy, -wallLimitX, -BuildingSpec.CorridorHalfWidth, pbZ2, pbZ3);
-
-                // Right side: Student Service Counter (Z = 18.6 to 28.8), Snack Kiosk (Z = 28.8 to 39.0), Faculty Offices (Z = 39.0 to 49.0)
-                _facilities.BuildStudentServiceCounter(floorRoot.transform, fy, BuildingSpec.CorridorHalfWidth, wallLimitX, pbZ0, pbZ1);
-                _facilities.BuildSnackKiosk(floorRoot.transform, fy, BuildingSpec.CorridorHalfWidth, wallLimitX, pbZ1, pbZ2);
-                BuildRoom(floorRoot.transform, floor, false, 2, fy, BuildingSpec.CorridorHalfWidth, wallLimitX, pbZ2, pbZ3);
+                _facilities.BuildStudentServiceCounter(floorRoot.transform, fy, -wallLimitX, wallLimitX, pbFrontServiceZ, pbLibStartZ);
+                _rooms.BuildLibrary(floorRoot.transform, fy, -wallLimitX, wallLimitX, pbLibStartZ, pbLibEndZ);
+                _rooms.BuildCentroInternoPB(floorRoot.transform, fy, -wallLimitX, -1.80f, pbRearRoomStartZ, pbRearRoomEndZ);
+                _facilities.BuildSnackKiosk(floorRoot.transform, fy, 1.80f, wallLimitX, pbRearRoomStartZ, pbRearRoomEndZ);
             }
             else
             {
@@ -146,69 +144,47 @@ namespace FicctModulo236.Architecture
         private void BuildGroundRecessedExteriorWalls(Transform parent, float fy, float wallLimitX, float zStart, float zEnd)
         {
             GameObject extWalls = MeshHelper.CreateGroup("GroundRecessedExtWalls", parent);
-            float len = zEnd - zStart;
-            float midZ = (zStart + zEnd) * 0.5f;
+            float fullStart = 14.5f;
+            float len = zEnd - fullStart;
+            float midZ = (fullStart + zEnd) * 0.5f;
 
-            // Left side exterior wall along colonnade (Library + Server Room)
+            // Left side exterior wall along plaza colonnade (Atención + Biblioteca + Centro Interno)
             MeshHelper.CreateBox("GroundExtWall_L_Low", extWalls.transform,
                 new Vector3(-wallLimitX, fy + 0.55f, midZ), new Vector3(0.20f, 1.10f, len), _mats.WarmWall);
             MeshHelper.CreateBox("GroundExtWall_L_Top", extWalls.transform,
                 new Vector3(-wallLimitX, fy + _clearHeight - 0.28f, midZ), new Vector3(0.20f, 0.56f, len), _mats.WarmWall);
 
-            // Large exterior windows for Library & Server Room
-            for (float z = zStart + 2.4f; z <= zEnd - 2.4f; z += 3.8f)
+            for (float z = fullStart + 2.4f; z <= zEnd - 2.4f; z += 3.8f)
             {
                 MeshHelper.CreateBox($"GroundWin_L_{z:0}", extWalls.transform,
                     new Vector3(-wallLimitX, fy + 1.95f, z), new Vector3(0.06f, 1.70f, 3.20f), _mats.ClearGlass, false);
                 MeshHelper.CreateBox($"GroundMullion_L_{z:0}", extWalls.transform,
                     new Vector3(-wallLimitX, fy + 1.95f, z), new Vector3(0.08f, 1.70f, 0.08f), _mats.AluminumMetal, false);
             }
-
-            // Right side exterior wall along colonnade (Service Counter + Snack + Offices)
-            MeshHelper.CreateBox("GroundExtWall_R_Low", extWalls.transform,
-                new Vector3(wallLimitX, fy + 0.55f, midZ), new Vector3(0.20f, 1.10f, len), _mats.WarmWall);
-            MeshHelper.CreateBox("GroundExtWall_R_Top", extWalls.transform,
-                new Vector3(wallLimitX, fy + _clearHeight - 0.28f, midZ), new Vector3(0.20f, 0.56f, len), _mats.WarmWall);
-
-            for (float z = zStart + 2.4f; z <= zEnd - 2.4f; z += 3.8f)
-            {
-                MeshHelper.CreateBox($"GroundWin_R_{z:0}", extWalls.transform,
-                    new Vector3(wallLimitX, fy + 1.95f, z), new Vector3(0.06f, 1.70f, 3.20f), _mats.ClearGlass, false);
-                MeshHelper.CreateBox($"GroundMullion_R_{z:0}", extWalls.transform,
-                    new Vector3(wallLimitX, fy + 1.95f, z), new Vector3(0.08f, 1.70f, 0.08f), _mats.AluminumMetal, false);
-            }
         }
 
-        private void BuildGroundPartitionWalls(Transform parent, float fy, float wallLimitX, float z0, float z1, float z2, float z3)
+        private void BuildGroundPartitionWalls(Transform parent, float fy, float wallLimitX, float zServiceFront, float zLibStart, float zLibEnd, float zRearStart, float zRearEnd)
         {
             GameObject parts = MeshHelper.CreateGroup("GroundPartitions", parent);
             float thick = BuildingSpec.WallThickness;
-            float leftW = wallLimitX - BuildingSpec.CorridorHalfWidth;
-            float rightW = wallLimitX - BuildingSpec.CorridorHalfWidth;
-            float leftMidX = (-wallLimitX - BuildingSpec.CorridorHalfWidth) * 0.5f;
-            float rightMidX = (BuildingSpec.CorridorHalfWidth + wallLimitX) * 0.5f;
+            float fullW = wallLimitX * 2f;
 
-            // Front wall of Library (left) and Service Counter (right)
-            MeshHelper.CreateBox("Part_Z11_L", parts.transform,
-                new Vector3(leftMidX, fy + _clearHeight * 0.5f, z0), new Vector3(leftW, _clearHeight, thick), _mats.WarmWall);
-            MeshHelper.CreateBox("Part_Z11_R", parts.transform,
-                new Vector3(rightMidX, fy + _clearHeight * 0.5f, z0), new Vector3(rightW, _clearHeight, thick), _mats.WarmWall);
+            // Back of Atención al Estudiante / Front of Biblioteca (Z = 19.0m)
+            MeshHelper.CreateBox("Part_LibFront", parts.transform,
+                new Vector3(0f, fy + _clearHeight * 0.5f, zLibStart), new Vector3(fullW, _clearHeight, thick), _mats.WarmWall);
 
-            // Wall between Service Counter and Snack Kiosk (right)
-            MeshHelper.CreateBox("Part_Z21_R", parts.transform,
-                new Vector3(rightMidX, fy + _clearHeight * 0.5f, z1), new Vector3(rightW, _clearHeight, thick), _mats.WarmWall);
+            // Back of Biblioteca / Front of Rear Mini-Hallway (Z = 39.0m)
+            MeshHelper.CreateBox("Part_LibRear", parts.transform,
+                new Vector3(0f, fy + _clearHeight * 0.5f, zLibEnd), new Vector3(fullW, _clearHeight, thick), _mats.WarmWall);
 
-            // Wall between Library and Server Room (left), and Snack and Offices (right)
-            MeshHelper.CreateBox("Part_Z31_L", parts.transform,
-                new Vector3(leftMidX, fy + _clearHeight * 0.5f, z2), new Vector3(leftW, _clearHeight, thick), _mats.WarmWall);
-            MeshHelper.CreateBox("Part_Z31_R", parts.transform,
-                new Vector3(rightMidX, fy + _clearHeight * 0.5f, z2), new Vector3(rightW, _clearHeight, thick), _mats.WarmWall);
-
-            // Rear wall of Server Room (left) and Offices (right)
-            MeshHelper.CreateBox("Part_Z41_L", parts.transform,
-                new Vector3(leftMidX, fy + _clearHeight * 0.5f, z3), new Vector3(leftW, _clearHeight, thick), _mats.WarmWall);
-            MeshHelper.CreateBox("Part_Z41_R", parts.transform,
-                new Vector3(rightMidX, fy + _clearHeight * 0.5f, z3), new Vector3(rightW, _clearHeight, thick), _mats.WarmWall);
+            // Rear outer walls for Centro Interno (left) and Tienda/Snack (right) at Z = 49.0m
+            float wingW = wallLimitX - 1.80f;
+            float leftMidX = (-wallLimitX - 1.80f) * 0.5f;
+            float rightMidX = (1.80f + wallLimitX) * 0.5f;
+            MeshHelper.CreateBox("Part_RearExt_L", parts.transform,
+                new Vector3(leftMidX, fy + _clearHeight * 0.5f, zRearEnd), new Vector3(wingW, _clearHeight, thick), _mats.WarmWall);
+            MeshHelper.CreateBox("Part_RearExt_R", parts.transform,
+                new Vector3(rightMidX, fy + _clearHeight * 0.5f, zRearEnd), new Vector3(wingW, _clearHeight, thick), _mats.WarmWall);
         }
 
         private void BuildLobbyAndFrontBoundary(Transform parent, int floor, float fy)
@@ -239,11 +215,11 @@ namespace FicctModulo236.Architecture
             }
             else if (floor == 0)
             {
-                // Planta Baja (PB): Open front entrance (no main door/wall) + waiting benches in front of the elevator (right side)
+                // Planta Baja (PB): Open front entrance + waiting benches in front of the elevator & lobby
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(4.2f, fy, 2.3f), 0f);
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(6.2f, fy, 2.3f), 0f);
-                _facilities.BuildStudentBench(lobby.transform, new Vector3(-4.5f, fy, 14.5f), 90f);
-                _facilities.BuildStudentBench(lobby.transform, new Vector3(4.5f, fy, 14.5f), -90f);
+                _facilities.BuildStudentBench(lobby.transform, new Vector3(-3.8f, fy, 12.4f), 0f);
+                _facilities.BuildStudentBench(lobby.transform, new Vector3(0.0f, fy, 12.4f), 0f);
 
                 // PB Atrium Lobby square columns with commemorative bronze plaques (photos 32, 35)
                 Vector3[] colPositions = {
@@ -270,13 +246,11 @@ namespace FicctModulo236.Architecture
                     new Vector3(-BuildingSpec.GroundColonnadeWallX + 0.10f, fy + 1.65f, 6.5f),
                     new Vector3(0.04f, 1.20f, 2.80f), _mats.CorkBoard, false);
 
-                // Side colonnade walls spanning front lobby + open front hall (Z = 3.8..18.6)
+                // Left colonnade wall spanning front lobby up to Atención al Estudiante (Z = 3.8..14.5)
+                // Right side remains open between columns into the right-side gallery (photo 56)
                 MeshHelper.CreateBox("GroundSideWall_L", lobby.transform,
-                    new Vector3(-BuildingSpec.GroundColonnadeWallX, fy + _clearHeight * 0.5f, 11.2f),
-                    new Vector3(0.16f, _clearHeight, 14.8f), _mats.WarmWall);
-                MeshHelper.CreateBox("GroundSideWall_R", lobby.transform,
-                    new Vector3(BuildingSpec.GroundColonnadeWallX, fy + _clearHeight * 0.5f, 11.2f),
-                    new Vector3(0.16f, _clearHeight, 14.8f), _mats.WarmWall);
+                    new Vector3(-BuildingSpec.GroundColonnadeWallX, fy + _clearHeight * 0.5f, 9.15f),
+                    new Vector3(0.16f, _clearHeight, 10.7f), _mats.WarmWall);
             }
             else
             {
@@ -296,6 +270,28 @@ namespace FicctModulo236.Architecture
         private void BuildCorridor(Transform parent, int floor, float fy)
         {
             GameObject corr = MeshHelper.CreateGroup("Corridor", parent);
+
+            if (floor == 0)
+            {
+                // Planta Baja has no central corridor and no water fountains:
+                // Lighting runs along the right-side colonnade gallery (X = 8.6m) & rear mini-hallway (Z = 40.6m)
+                for (float z = 14.0f; z <= 42.0f; z += 5.6f)
+                {
+                    InteriorLightingHelper.AddCeilingLight(corr.transform,
+                        new Vector3(8.6f, fy + _clearHeight - 0.03f, z), _mats.FluorescentGlow, Mathf.Approximately(z, 19.6f));
+                }
+                InteriorLightingHelper.AddCeilingLight(corr.transform,
+                    new Vector3(-2.5f, fy + _clearHeight - 0.03f, 40.6f), _mats.FluorescentGlow, true);
+                InteriorLightingHelper.AddCeilingLight(corr.transform,
+                    new Vector3(3.5f, fy + _clearHeight - 0.03f, 40.6f), _mats.FluorescentGlow, false);
+
+                // Trash bins along right-side gallery wall (photo 56)
+                MeshHelper.CreateBox("TrashBin_Yellow", corr.transform,
+                    new Vector3(BuildingSpec.GroundColonnadeWallX + 0.32f, fy + 0.36f, 26.5f), new Vector3(0.36f, 0.72f, 0.36f), _mats.BolivianYellow);
+                MeshHelper.CreateBox("TrashBin_Blue", corr.transform,
+                    new Vector3(BuildingSpec.GroundColonnadeWallX + 0.32f, fy + 0.36f, 27.0f), new Vector3(0.36f, 0.72f, 0.36f), _mats.RoyalBlue);
+                return;
+            }
 
             // Ceiling fluorescent light fixtures along corridor (photos 5 & 6)
             for (float z = 13.0f; z <= 41.0f; z += 4.6f)
