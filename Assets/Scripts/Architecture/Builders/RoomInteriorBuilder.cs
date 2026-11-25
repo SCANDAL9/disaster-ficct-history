@@ -529,10 +529,10 @@ namespace FicctModulo236.Architecture
 
         public void BuildCentroInternoPB(Transform parent, float fy, float minX, float maxX, float zStart, float zEnd)
         {
-            // Rear Centro Interno on Planta Baja (Z = 42.2..49.0, X = -7.45..-1.80) facing -Z into rear mini-hallway (photo 69)
+            // Centro Interno directly behind Library (Z = 39.0..45.4, X = -7.45..-1.80) facing +Z into rear mini-hallway (photo 69)
             GameObject ci = MeshHelper.CreateGroup("CentroInterno_PB", parent);
             float clearH = _clearHeight;
-            float frontZ = zStart;
+            float rearZ = zEnd;
             float midX = (minX + maxX) * 0.5f;
 
             // Side wall separating from rear stairs (X = maxX)
@@ -540,36 +540,36 @@ namespace FicctModulo236.Architecture
                 new Vector3(maxX, fy + clearH * 0.5f, (zStart + zEnd) * 0.5f),
                 new Vector3(BuildingSpec.WallThickness, clearH, zEnd - zStart), _mats.WarmWall);
 
-            // Glass partition wall with aluminum mullions facing the rear mini-hallway (photo 69)
+            // Glass partition wall with aluminum mullions facing the rear mini-hallway behind it (Z = 45.4, photo 69)
             float glassW = (maxX - minX) - 1.3f;
             float glassCenterX = minX + glassW * 0.5f;
             MeshHelper.CreateBox("CentroGlassWall", ci.transform,
-                new Vector3(glassCenterX, fy + clearH * 0.5f, frontZ),
+                new Vector3(glassCenterX, fy + clearH * 0.5f, rearZ),
                 new Vector3(glassW, clearH, 0.06f), _mats.ClearGlass, false);
             MeshHelper.CreateBox("CentroMullion_1", ci.transform,
-                new Vector3(minX + glassW * 0.33f, fy + clearH * 0.5f, frontZ),
+                new Vector3(minX + glassW * 0.33f, fy + clearH * 0.5f, rearZ),
                 new Vector3(0.08f, clearH, 0.08f), _mats.AluminumMetal, false);
             MeshHelper.CreateBox("CentroMullion_2", ci.transform,
-                new Vector3(minX + glassW * 0.66f, fy + clearH * 0.5f, frontZ),
+                new Vector3(minX + glassW * 0.66f, fy + clearH * 0.5f, rearZ),
                 new Vector3(0.08f, clearH, 0.08f), _mats.AluminumMetal, false);
 
             // Glass door on right side of Centro Interno
-            GameObject ciDoor = MeshHelper.CreateGroup("CentroDoorPivot", ci.transform, new Vector3(maxX - 1.25f, fy, frontZ));
-            ciDoor.AddComponent<DoorHingeAnchor>().openAngle = -85f;
+            GameObject ciDoor = MeshHelper.CreateGroup("CentroDoorPivot", ci.transform, new Vector3(maxX - 1.25f, fy, rearZ));
+            ciDoor.AddComponent<DoorHingeAnchor>().openAngle = 85f;
             MeshHelper.CreateBox("CentroGlassDoor", ciDoor.transform,
                 new Vector3(0.55f, 1.12f, 0f), new Vector3(1.10f, 2.25f, 0.06f), _mats.ClearGlass);
 
-            // Wooden table & bench outside in the rear mini-hallway + metal locker cabinet opposite (photo 69)
+            // Wooden table & metal locker cabinet in the rear mini-hallway (Z = 45.4..49.0, photo 69)
             MeshHelper.CreateBox("MiniHallWoodTable", ci.transform,
-                new Vector3(minX + 2.0f, fy + 0.38f, frontZ - 0.9f), new Vector3(1.40f, 0.75f, 0.75f), _mats.WoodBrown, true);
+                new Vector3(minX + 2.0f, fy + 0.38f, rearZ + 0.9f), new Vector3(1.40f, 0.75f, 0.75f), _mats.WoodBrown, true);
             MeshHelper.CreateBox("MiniHallMetalLocker", ci.transform,
-                new Vector3(minX + 4.0f, fy + 0.95f, frontZ - 2.6f), new Vector3(0.95f, 1.90f, 0.65f), _mats.AluminumMetal, true);
+                new Vector3(minX + 4.0f, fy + 0.95f, rearZ + 2.6f), new Vector3(0.95f, 1.90f, 0.65f), _mats.AluminumMetal, true);
 
-            // Inside Centro Interno: meeting table, chairs, whiteboard & lights
+            // Inside Centro Interno: meeting table, whiteboard & lights
             MeshHelper.CreateBox("CentroTable", ci.transform,
                 new Vector3(midX, fy + 0.38f, (zStart + zEnd) * 0.5f), new Vector3(2.20f, 0.75f, 1.10f), _mats.WoodBrown, true);
             MeshHelper.CreateBox("CentroWhiteboard", ci.transform,
-                new Vector3(midX, fy + 1.65f, zEnd - 0.14f), new Vector3(2.4f, 1.10f, 0.04f), _mats.WhiteboardDrawn, false);
+                new Vector3(midX, fy + 1.65f, zStart + 0.14f), new Vector3(2.4f, 1.10f, 0.04f), _mats.WhiteboardDrawn, false);
             InteriorLightingHelper.AddCeilingLight(ci.transform, new Vector3(midX, fy + clearH - 0.03f, (zStart + zEnd) * 0.5f), _mats.FluorescentGlow, true);
         }
     }

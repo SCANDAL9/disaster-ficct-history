@@ -110,21 +110,20 @@ namespace FicctModulo236.Architecture
                 // - Right-side open colonnade gallery (X = 7.45..10.2, no right wall)
                 // - Atención al Estudiante transverse in front of Library (Z = 14.5..19.0, facing -Z toward lobby/elevators)
                 // - Wide Biblioteca spanning X = -7.45..7.45 (Z = 19.0..39.0), entrance on right gallery wall
-                // - Rear mini-hallway (Z = 39.0..42.2) + Centro Interno (left) + Tienda/Snack (right) at Z = 42.2..49.0
-                // - No central corridor, no server room, no water fountains on Planta Baja
+                // - Centro Interno (left) & Tienda/Snack (right) directly behind Library (Z = 39.0..45.4)
+                // - Rear mini-hallway behind Snack & Centro Interno (Z = 45.4..49.0) connecting right gallery to left Plaza
                 const float pbFrontServiceZ = 14.5f;
                 const float pbLibStartZ = 19.0f;
                 const float pbLibEndZ = 39.0f;
-                const float pbRearRoomStartZ = 42.2f;
-                const float pbRearRoomEndZ = 49.0f;
+                const float pbRearRoomEndZ = 45.4f;
 
                 BuildGroundRecessedExteriorWalls(floorRoot.transform, fy, wallLimitX, pbLibStartZ, pbRearRoomEndZ);
-                BuildGroundPartitionWalls(floorRoot.transform, fy, wallLimitX, pbFrontServiceZ, pbLibStartZ, pbLibEndZ, pbRearRoomStartZ, pbRearRoomEndZ);
+                BuildGroundPartitionWalls(floorRoot.transform, fy, wallLimitX, pbFrontServiceZ, pbLibStartZ, pbLibEndZ, pbRearRoomEndZ, BuildingSpec.BuildingLength);
 
                 _facilities.BuildStudentServiceCounter(floorRoot.transform, fy, -wallLimitX, wallLimitX, pbFrontServiceZ, pbLibStartZ);
                 _rooms.BuildLibrary(floorRoot.transform, fy, -wallLimitX, wallLimitX, pbLibStartZ, pbLibEndZ);
-                _rooms.BuildCentroInternoPB(floorRoot.transform, fy, -wallLimitX, -1.80f, pbRearRoomStartZ, pbRearRoomEndZ);
-                _facilities.BuildSnackKiosk(floorRoot.transform, fy, 1.80f, wallLimitX, pbRearRoomStartZ, pbRearRoomEndZ);
+                _rooms.BuildCentroInternoPB(floorRoot.transform, fy, -wallLimitX, -1.80f, pbLibEndZ, pbRearRoomEndZ);
+                _facilities.BuildSnackKiosk(floorRoot.transform, fy, 1.80f, wallLimitX, pbLibEndZ, pbRearRoomEndZ);
             }
             else
             {
@@ -173,18 +172,9 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("Part_LibFront", parts.transform,
                 new Vector3(0f, fy + _clearHeight * 0.5f, zLibStart), new Vector3(fullW, _clearHeight, thick), _mats.WarmWall);
 
-            // Back of Biblioteca / Front of Rear Mini-Hallway (Z = 39.0m)
+            // Back of Biblioteca / Front of Centro Interno & Snack (Z = 39.0m)
             MeshHelper.CreateBox("Part_LibRear", parts.transform,
                 new Vector3(0f, fy + _clearHeight * 0.5f, zLibEnd), new Vector3(fullW, _clearHeight, thick), _mats.WarmWall);
-
-            // Rear outer walls for Centro Interno (left) and Tienda/Snack (right) at Z = 49.0m
-            float wingW = wallLimitX - 1.80f;
-            float leftMidX = (-wallLimitX - 1.80f) * 0.5f;
-            float rightMidX = (1.80f + wallLimitX) * 0.5f;
-            MeshHelper.CreateBox("Part_RearExt_L", parts.transform,
-                new Vector3(leftMidX, fy + _clearHeight * 0.5f, zRearEnd), new Vector3(wingW, _clearHeight, thick), _mats.WarmWall);
-            MeshHelper.CreateBox("Part_RearExt_R", parts.transform,
-                new Vector3(rightMidX, fy + _clearHeight * 0.5f, zRearEnd), new Vector3(wingW, _clearHeight, thick), _mats.WarmWall);
         }
 
         private void BuildLobbyAndFrontBoundary(Transform parent, int floor, float fy)
@@ -215,11 +205,9 @@ namespace FicctModulo236.Architecture
             }
             else if (floor == 0)
             {
-                // Planta Baja (PB): Open front entrance + waiting benches in front of the elevator & lobby
+                // Planta Baja (PB): Open front entrance + waiting benches ONLY in front of the module / elevators
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(4.2f, fy, 2.3f), 0f);
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(6.2f, fy, 2.3f), 0f);
-                _facilities.BuildStudentBench(lobby.transform, new Vector3(-3.8f, fy, 12.4f), 0f);
-                _facilities.BuildStudentBench(lobby.transform, new Vector3(0.0f, fy, 12.4f), 0f);
 
                 // PB Atrium Lobby square columns with commemorative bronze plaques (photos 32, 35)
                 Vector3[] colPositions = {
@@ -281,9 +269,9 @@ namespace FicctModulo236.Architecture
                         new Vector3(8.6f, fy + _clearHeight - 0.03f, z), _mats.FluorescentGlow, Mathf.Approximately(z, 19.6f));
                 }
                 InteriorLightingHelper.AddCeilingLight(corr.transform,
-                    new Vector3(-2.5f, fy + _clearHeight - 0.03f, 40.6f), _mats.FluorescentGlow, true);
+                    new Vector3(-2.5f, fy + _clearHeight - 0.03f, 47.2f), _mats.FluorescentGlow, true);
                 InteriorLightingHelper.AddCeilingLight(corr.transform,
-                    new Vector3(3.5f, fy + _clearHeight - 0.03f, 40.6f), _mats.FluorescentGlow, false);
+                    new Vector3(3.5f, fy + _clearHeight - 0.03f, 47.2f), _mats.FluorescentGlow, false);
 
                 // Trash bins along right-side gallery wall (photo 56)
                 MeshHelper.CreateBox("TrashBin_Yellow", corr.transform,

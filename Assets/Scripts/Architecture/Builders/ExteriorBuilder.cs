@@ -125,10 +125,13 @@ namespace FicctModulo236.Architecture
             // 2. Front ground entrance steps, wheelchair ramp, handrails, and hedges
             BuildFrontEntranceApproach(front.transform);
 
-            // 3. Left outer ground-floor pier with blue/gold campus mural (photos 0, 7, 10)
+            // 3. Left outer ground-floor pier with architectural FICCT signage (photos 0, 7, 10)
             MeshHelper.CreateBox("MuralPier_Back", front.transform,
                 new Vector3(-8.35f, 1.85f, 0.65f),
                 new Vector3(1.85f, 3.70f, 0.56f), _mats.MuralFront);
+            MeshHelper.CreateTextSign("FicctMuralSign", front.transform,
+                new Vector3(-8.35f, 2.35f, 0.36f), Vector3.zero,
+                "FICCT - UAGRM", _mats, new Color(0.06f, 0.12f, 0.28f), new Color(0.95f, 0.78f, 0.28f), 1.55f, 0.42f);
 
             // 4. Floor 1 open balcony railing spanning across all 3 front bays with closed corners (no gaps)
             float balcY = BuildingSpec.FloorY(1);

@@ -20,57 +20,26 @@ namespace FicctModulo236.Architecture
             const string key = "Tex_MuralFront";
             if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
 
-            const int w = 256;
-            const int h = 512;
+            const int w = 128;
+            const int h = 256;
             var tex = ProceduralCanvas2D.NewTex(key, w, h);
 
-            Color deepNavy = new Color(0.05f, 0.11f, 0.28f);
-            Color royalBlue = new Color(0.10f, 0.28f, 0.65f);
-            Color skyGlow = new Color(0.24f, 0.56f, 0.92f);
-            Color goldCore = new Color(0.95f, 0.72f, 0.22f);
-            Color amberRim = new Color(0.82f, 0.45f, 0.12f);
-
-            // Center of the golden emblem crest (lower-middle of the vertical pillar; Cube front face has y=0 at top)
-            float cx = w * 0.50f;
-            float cy = h * 0.62f;
+            Color deepNavy = new Color(0.06f, 0.12f, 0.28f);
+            Color midSlate = new Color(0.10f, 0.22f, 0.46f);
+            Color goldAccent = new Color(0.86f, 0.68f, 0.24f);
 
             for (int y = 0; y < h; y++)
             {
                 float tY = y / (float)(h - 1);
-                Color baseBg = Color.Lerp(deepNavy, royalBlue, Mathf.Sin(tY * Mathf.PI) * 0.65f);
-
+                Color rowColor = Color.Lerp(deepNavy, midSlate, tY * 0.6f);
                 for (int x = 0; x < w; x++)
                 {
-                    float dx = (x - cx) / (w * 0.5f);
-                    float dy = (y - cy) / (w * 0.5f);
-                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                    float angle = Mathf.Atan2(dy, dx);
-
-                    Color c = baseBg;
-
-                    // Subtle diagonal & radial light rays
-                    float ray = 0.5f + 0.5f * Mathf.Sin(angle * 12f + dist * 2.5f);
-                    if (dist < 1.8f)
-                        c = Color.Lerp(c, skyGlow, Mathf.Clamp01((1.6f - dist) * 0.22f * ray));
-
-                    // Outer golden aura ring
-                    float ringDist = Mathf.Abs(dist - 0.62f);
-                    if (ringDist < 0.08f)
-                        c = Color.Lerp(c, amberRim, 1f - ringDist / 0.08f);
-
-                    // Inner golden emblem disc & concentric crest rings
-                    if (dist < 0.48f)
-                    {
-                        float innerGlow = 1f - dist / 0.48f;
-                        c = Color.Lerp(royalBlue, goldCore, Mathf.Pow(innerGlow, 0.75f) * 0.90f);
-                        if (Mathf.Abs(dist - 0.34f) < 0.025f || Mathf.Abs(dist - 0.18f) < 0.02f)
-                            c = goldCore;
-                    }
-
-                    // Clean architectural border
-                    if (x < 6 || x >= w - 6 || y < 6 || y >= h - 6)
-                        c = Color.Lerp(c, deepNavy, 0.6f);
-
+                    Color c = rowColor;
+                    // Subtle architectural vertical trim lines near edges
+                    if (x == 8 || x == w - 9)
+                        c = goldAccent;
+                    else if (x < 6 || x >= w - 6)
+                        c = deepNavy;
                     tex.SetPixel(x, y, c);
                 }
             }

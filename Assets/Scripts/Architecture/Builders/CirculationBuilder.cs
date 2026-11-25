@@ -189,25 +189,26 @@ namespace FicctModulo236.Architecture
             float topY = baseY + BuildingSpec.FloorHeight;
             float widthX = maxX - minX;
             float lengthZ = maxZ - minZ;
-            float flightW = widthX * 0.5f;
+            float laneW = lengthZ * 0.5f;
             float landingDepth = 1.45f;
-            float runLength = lengthZ - landingDepth;
-            float midX = (minX + maxX) * 0.5f;
+            float runLength = widthX - landingDepth;
+            float midZ = (minZ + maxZ) * 0.5f;
+            float runMidX = (minX + landingDepth + maxX) * 0.5f;
 
-            // Clean rear landing wall with notice board (open architectural stairwell on front & corridor sides)
-            MeshHelper.CreateBox("StairRearWall", group.transform,
-                new Vector3(midX, baseY + BuildingSpec.FloorHeight * 0.5f, maxZ),
-                new Vector3(widthX, BuildingSpec.FloorHeight, BuildingSpec.WallThickness), _mats.WarmWall);
+            // Outer left landing wall with notice board (photos 14, 19, 29, 31)
+            MeshHelper.CreateBox("StairOuterWall", group.transform,
+                new Vector3(minX, baseY + BuildingSpec.FloorHeight * 0.5f, midZ),
+                new Vector3(BuildingSpec.WallThickness, BuildingSpec.FloorHeight, lengthZ), _mats.WarmWall);
 
-            // Intermediate mid-flight resting landing with polished speckled granite (photos 14, 19)
+            // Intermediate mid-flight resting landing on the left side (X = minX..minX+landingDepth)
             MeshHelper.CreateBox("MidLanding", group.transform,
-                new Vector3(midX, midY - 0.10f, maxZ - landingDepth * 0.5f),
-                new Vector3(widthX, 0.20f, landingDepth), _mats.GraniteSpeckled);
+                new Vector3(minX + landingDepth * 0.5f, midY - 0.10f, midZ),
+                new Vector3(landingDepth, 0.20f, lengthZ), _mats.GraniteSpeckled);
 
-            // Notice board on landing wall (photo 19, 31)
+            // Notice board on outer landing wall facing +X toward the corridor
             MeshHelper.CreateBox("LandingNoticeBoard", group.transform,
-                new Vector3(midX, midY + 1.25f, maxZ - 0.11f),
-                new Vector3(1.80f, 1.10f, 0.04f), _mats.CorkBoard, false);
+                new Vector3(minX + 0.11f, midY + 1.25f, midZ),
+                new Vector3(0.04f, 1.10f, 1.80f), _mats.CorkBoard, false);
 
             int stepsPerFlight = 10;
             float stepRise = (BuildingSpec.FloorHeight * 0.5f) / stepsPerFlight;
@@ -216,91 +217,88 @@ namespace FicctModulo236.Architecture
             float flightAngle = Mathf.Atan2(BuildingSpec.FloorHeight * 0.5f, runLength) * Mathf.Rad2Deg;
             float flightHyp = Mathf.Sqrt(Mathf.Pow(BuildingSpec.FloorHeight * 0.5f, 2) + runLength * runLength);
 
-            // Flight 1: Upward flight from minZ to maxZ (-flightAngle tilts +Z upward in Unity left-handed coords)
-            float lane1X = minX + flightW * 0.5f;
+            // Flight 1: Upward flight from corridor (maxX) toward left landing (minX + landingDepth) on front lane
+            float lane1Z = minZ + laneW * 0.5f;
             GameObject rampUp = MeshHelper.CreateSlopedPanel("SmoothRampUp", group.transform,
-                new Vector3(lane1X, baseY + BuildingSpec.FloorHeight * 0.25f, minZ + runLength * 0.5f),
-                new Vector3(flightW - 0.05f, 0.08f, flightHyp),
-                new Vector3(-flightAngle, 0f, 0f), _mats.GraniteSpeckled);
+                new Vector3(runMidX, baseY + BuildingSpec.FloorHeight * 0.25f, lane1Z),
+                new Vector3(laneW - 0.05f, 0.08f, flightHyp),
+                new Vector3(-flightAngle, -90f, 0f), _mats.GraniteSpeckled);
             var rendUp = rampUp.GetComponent<MeshRenderer>();
-            if (rendUp != null) rendUp.enabled = false; // Invisible smooth slope collider (no Z-fighting)
+            if (rendUp != null) rendUp.enabled = false;
 
-            // Solid sloped concrete structural soffit under Flight 1 (eliminates floating step gaps)
             MeshHelper.CreateSlopedPanel("Flight1Soffit", group.transform,
-                new Vector3(lane1X, baseY + BuildingSpec.FloorHeight * 0.25f - 0.14f, minZ + runLength * 0.5f),
-                new Vector3(flightW - 0.06f, 0.22f, flightHyp),
-                new Vector3(-flightAngle, 0f, 0f), _mats.WhiteConcrete);
+                new Vector3(runMidX, baseY + BuildingSpec.FloorHeight * 0.25f - 0.14f, lane1Z),
+                new Vector3(laneW - 0.06f, 0.22f, flightHyp),
+                new Vector3(-flightAngle, -90f, 0f), _mats.WhiteConcrete);
 
             for (int s = 0; s < stepsPerFlight; s++)
             {
                 float sy = baseY + (s + 0.5f) * stepRise;
-                float sz = minZ + (s + 0.5f) * stepRun;
+                float sx = maxX - (s + 0.5f) * stepRun;
                 MeshHelper.CreateBox($"StepUp_{s}", group.transform,
-                    new Vector3(lane1X, sy, sz), new Vector3(flightW - 0.04f, stepRise, stepRun + 0.04f), _mats.GraniteSpeckled, false);
+                    new Vector3(sx, sy, lane1Z), new Vector3(stepRun + 0.04f, stepRise, laneW - 0.04f), _mats.GraniteSpeckled, false);
             }
 
-            // Flight 2: Return flight from maxZ to minZ (+flightAngle tilts -Z upward)
-            float lane2X = maxX - flightW * 0.5f;
+            // Flight 2: Return flight from left landing (minX + landingDepth) back toward corridor/elevators (maxX)
+            float lane2Z = maxZ - laneW * 0.5f;
             GameObject rampRet = MeshHelper.CreateSlopedPanel("SmoothRampReturn", group.transform,
-                new Vector3(lane2X, midY + BuildingSpec.FloorHeight * 0.25f, (maxZ - landingDepth) - runLength * 0.5f),
-                new Vector3(flightW - 0.05f, 0.08f, flightHyp),
-                new Vector3(flightAngle, 0f, 0f), _mats.GraniteSpeckled);
+                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f, lane2Z),
+                new Vector3(laneW - 0.05f, 0.08f, flightHyp),
+                new Vector3(flightAngle, -90f, 0f), _mats.GraniteSpeckled);
             var rendRet = rampRet.GetComponent<MeshRenderer>();
-            if (rendRet != null) rendRet.enabled = false; // Invisible smooth slope collider (no Z-fighting)
+            if (rendRet != null) rendRet.enabled = false;
 
-            // Solid sloped concrete structural soffit under Flight 2
             MeshHelper.CreateSlopedPanel("Flight2Soffit", group.transform,
-                new Vector3(lane2X, midY + BuildingSpec.FloorHeight * 0.25f - 0.14f, (maxZ - landingDepth) - runLength * 0.5f),
-                new Vector3(flightW - 0.06f, 0.22f, flightHyp),
-                new Vector3(flightAngle, 0f, 0f), _mats.WhiteConcrete);
+                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f - 0.14f, lane2Z),
+                new Vector3(laneW - 0.06f, 0.22f, flightHyp),
+                new Vector3(flightAngle, -90f, 0f), _mats.WhiteConcrete);
 
             for (int s = 0; s < stepsPerFlight; s++)
             {
                 float sy = midY + (s + 0.5f) * stepRise;
-                float sz = (maxZ - landingDepth) - (s + 0.5f) * stepRun;
+                float sx = (minX + landingDepth) + (s + 0.5f) * stepRun;
                 MeshHelper.CreateBox($"StepReturn_{s}", group.transform,
-                    new Vector3(lane2X, sy, sz), new Vector3(flightW - 0.04f, stepRise, stepRun + 0.04f), _mats.GraniteSpeckled, false);
+                    new Vector3(sx, sy, lane2Z), new Vector3(stepRun + 0.04f, stepRise, laneW - 0.04f), _mats.GraniteSpeckled, false);
             }
 
-            // Sloped handrails with varnished wood caps & aluminum balusters along Flight 1 & Flight 2
-            BuildSlopedHandrail(group.transform, "CenterRail_F1", midX, baseY + BuildingSpec.FloorHeight * 0.25f + 0.92f, minZ + runLength * 0.5f, flightHyp, -flightAngle);
-            BuildSlopedHandrail(group.transform, "CenterRail_F2", midX, midY + BuildingSpec.FloorHeight * 0.25f + 0.92f, minZ + runLength * 0.5f, flightHyp, flightAngle);
-            BuildSlopedHandrail(group.transform, "OuterRail_F1", minX + 0.06f, baseY + BuildingSpec.FloorHeight * 0.25f + 0.92f, minZ + runLength * 0.5f, flightHyp, -flightAngle);
-            BuildSlopedHandrail(group.transform, "CorrRail_F2", maxX - 0.06f, midY + BuildingSpec.FloorHeight * 0.25f + 0.92f, minZ + runLength * 0.5f, flightHyp, flightAngle);
+            // Sloped handrails with varnished wood caps & aluminum balusters along X flights
+            BuildSlopedHandrailX(group.transform, "CenterRail_F1", runMidX, baseY + BuildingSpec.FloorHeight * 0.25f + 0.92f, midZ, flightHyp, -flightAngle);
+            BuildSlopedHandrailX(group.transform, "CenterRail_F2", runMidX, midY + BuildingSpec.FloorHeight * 0.25f + 0.92f, midZ, flightHyp, flightAngle);
+            BuildSlopedHandrailX(group.transform, "FrontRail_F1", runMidX, baseY + BuildingSpec.FloorHeight * 0.25f + 0.92f, minZ + 0.06f, flightHyp, -flightAngle);
+            BuildSlopedHandrailX(group.transform, "RearRail_F2", runMidX, midY + BuildingSpec.FloorHeight * 0.25f + 0.92f, maxZ - 0.06f, flightHyp, flightAngle);
 
-            // Baluster posts along the sloped center & side rails
             for (int p = 0; p <= 3; p++)
             {
                 float t = p / 3f;
-                float pz = minZ + t * runLength;
+                float px = Mathf.Lerp(maxX, minX + landingDepth, t);
                 float py1 = Mathf.Lerp(baseY, midY, t) + 0.48f;
                 float py2 = Mathf.Lerp(topY, midY, t) + 0.48f;
-                MeshHelper.CreateBox($"PostC1_{p}", group.transform, new Vector3(midX, py1, pz), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
-                MeshHelper.CreateBox($"PostC2_{p}", group.transform, new Vector3(midX, py2, pz), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
-                MeshHelper.CreateBox($"PostO1_{p}", group.transform, new Vector3(minX + 0.06f, py1, pz), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
-                MeshHelper.CreateBox($"PostR2_{p}", group.transform, new Vector3(maxX - 0.06f, py2, pz), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
+                MeshHelper.CreateBox($"PostC1_{p}", group.transform, new Vector3(px, py1, midZ), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
+                MeshHelper.CreateBox($"PostC2_{p}", group.transform, new Vector3(px, py2, midZ), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
+                MeshHelper.CreateBox($"PostF1_{p}", group.transform, new Vector3(px, py1, minZ + 0.06f), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
+                MeshHelper.CreateBox($"PostR2_{p}", group.transform, new Vector3(px, py2, maxZ - 0.06f), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
             }
 
-            // Solid safety guardrail at topY guarding the Flight 1 opening ONLY (X = minX to midX)
-            // Leaves Flight 2 (X = midX to maxX) 100% open so students can walk smoothly off the stairs!
+            // Safety guardrail at topY along maxX guarding ONLY the Flight 1 opening (Z = minZ to midZ)
+            // Leaves Flight 2 (Z = midZ to maxZ) 100% open toward the corridor/elevators!
             MeshHelper.CreateBox("UpperFlight1GuardRail", group.transform,
-                new Vector3((minX + midX) * 0.5f, topY + 0.52f, minZ),
-                new Vector3(flightW, 1.05f, 0.08f), _mats.AluminumMetal, true);
+                new Vector3(maxX, topY + 0.52f, (minZ + midZ) * 0.5f),
+                new Vector3(0.08f, 1.05f, laneW), _mats.AluminumMetal, true);
             MeshHelper.CreateBox("UpperFlight1WoodCap", group.transform,
-                new Vector3((minX + midX) * 0.5f, topY + 1.06f, minZ),
-                new Vector3(flightW, 0.06f, 0.12f), _mats.WoodBrown, false);
+                new Vector3(maxX, topY + 1.06f, (minZ + midZ) * 0.5f),
+                new Vector3(0.12f, 0.06f, laneW), _mats.WoodBrown, false);
         }
 
-        private void BuildSlopedHandrail(Transform parent, string name, float x, float midY, float midZ, float length, float pitchDeg)
+        private void BuildSlopedHandrailX(Transform parent, string name, float midX, float midY, float z, float length, float pitchDeg)
         {
             MeshHelper.CreateSlopedPanel($"{name}_Bar", parent,
-                new Vector3(x, midY - 0.10f, midZ),
+                new Vector3(midX, midY - 0.10f, z),
                 new Vector3(0.05f, 0.05f, length),
-                new Vector3(pitchDeg, 0f, 0f), _mats.AluminumMetal);
+                new Vector3(pitchDeg, -90f, 0f), _mats.AluminumMetal);
             MeshHelper.CreateSlopedPanel($"{name}_Cap", parent,
-                new Vector3(x, midY + 0.02f, midZ),
+                new Vector3(midX, midY + 0.02f, z),
                 new Vector3(0.09f, 0.05f, length),
-                new Vector3(pitchDeg, 0f, 0f), _mats.WoodBrown);
+                new Vector3(pitchDeg, -90f, 0f), _mats.WoodBrown);
         }
     }
 }

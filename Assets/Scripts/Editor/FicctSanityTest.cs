@@ -98,15 +98,14 @@ namespace FicctModulo236.Editor
             if (invisibleRamps < 8)
                 throw new Exception($"[TEST FAIL] Expected at least 8 smooth ramp colliders across 4 floors, found {invisibleRamps}");
 
-            // Verify flight 2 top exit at minZ is not blocked by a solid wall or guardrail
-            float midX = (BuildingSpec.MainStairMinX + BuildingSpec.MainStairMaxX) * 0.5f;
-            float lane2X = BuildingSpec.MainStairMaxX - (BuildingSpec.MainStairMaxX - BuildingSpec.MainStairMinX) * 0.25f;
+            // Verify flight 2 top exit at maxX is not blocked by a solid wall or guardrail
+            float lane2Z = BuildingSpec.MainStairMaxZ - (BuildingSpec.MainStairMaxZ - BuildingSpec.MainStairMinZ) * 0.25f;
 
             for (int f = 0; f < BuildingSpec.FloorCount - 1; f++)
             {
                 float topY = BuildingSpec.FloorY(f + 1);
-                // Check in front of lane 2 at minZ: must NOT have a guardrail blocking passage
-                Collider[] hits = Physics.OverlapSphere(new Vector3(lane2X, topY + 0.5f, BuildingSpec.MainStairMinZ), 0.20f);
+                // Check in front of lane 2 at maxX: must NOT have a guardrail blocking passage
+                Collider[] hits = Physics.OverlapSphere(new Vector3(BuildingSpec.MainStairMaxX, topY + 0.5f, lane2Z), 0.20f);
                 foreach (var h in hits)
                 {
                     if (h.name.Contains("GuardRail") || h.name.Contains("FrontWall"))

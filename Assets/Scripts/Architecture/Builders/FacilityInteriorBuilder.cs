@@ -169,6 +169,11 @@ namespace FicctModulo236.Architecture
                 new Vector3(winMidX, fy + 1.15f, frontZ),
                 new Vector3(0.65f, 0.14f, 0.08f), _mats.AluminumMetal, false);
 
+            // Right side wall separating Atención al Estudiante from right colonnade gallery
+            MeshHelper.CreateBox("SrvRightWall", srv.transform,
+                new Vector3(maxX, fy + clearH * 0.5f, (zStart + zEnd) * 0.5f),
+                new Vector3(BuildingSpec.WallThickness, clearH, zEnd - zStart), _mats.WarmWall);
+
             // Corkboard & wooden door to the right of the window (exact match to photo 37)
             MeshHelper.CreateBox("SrvCorkBoard", srv.transform,
                 new Vector3(4.25f, fy + 1.55f, frontZ - 0.11f),
@@ -204,33 +209,39 @@ namespace FicctModulo236.Architecture
 
         public void BuildSnackKiosk(Transform parent, float fy, float minX, float maxX, float zStart, float zEnd)
         {
-            // Rear Tienda / Snack FICCT (Z = 42.2..49.0, X = 1.80..7.45) facing -Z into rear mini-hallway (photo 63)
+            // Tienda / Snack FICCT behind Library (Z = 39.0..45.4, X = 1.80..7.45), enclosed on all sides with storefront facing +Z into rear mini-hallway (photo 63)
             GameObject kiosk = MeshHelper.CreateGroup("SnackKioskPB", parent);
-            float frontZ = zStart;
+            float rearZ = zEnd;
             float clearH = _clearHeight;
             float midX = (minX + maxX) * 0.5f;
 
-            // Side wall separating from rear stairs (X = minX)
+            // Left wall separating from rear stairs (X = minX) & right wall along colonnade gallery (X = maxX)
             MeshHelper.CreateBox("KioskSideWall_L", kiosk.transform,
                 new Vector3(minX, fy + clearH * 0.5f, (zStart + zEnd) * 0.5f),
                 new Vector3(BuildingSpec.WallThickness, clearH, zEnd - zStart), _mats.WarmWall);
+            MeshHelper.CreateBox("KioskSideWall_R", kiosk.transform,
+                new Vector3(maxX, fy + clearH * 0.5f, (zStart + zEnd) * 0.5f),
+                new Vector3(BuildingSpec.WallThickness, clearH, zEnd - zStart), _mats.WarmWall);
 
-            // Glass storefront along rear mini-hallway (photo 63)
+            // Glass storefront along rear mini-hallway (Z = 45.4, facing +Z, photo 63)
             float glassW = (maxX - minX) - 1.4f;
             float glassCenterX = minX + glassW * 0.5f;
             MeshHelper.CreateBox("KioskFrontLow", kiosk.transform,
-                new Vector3(glassCenterX, fy + 0.50f, frontZ),
-                new Vector3(glassW, 1.0f, 0.08f), _mats.ClearGlass);
+                new Vector3(glassCenterX, fy + 0.50f, rearZ),
+                new Vector3(glassW, 1.0f, 0.08f), _mats.Whiteboard);
             MeshHelper.CreateBox("KioskFrontWindow", kiosk.transform,
-                new Vector3(glassCenterX, fy + 1.65f, frontZ),
+                new Vector3(glassCenterX, fy + 1.65f, rearZ),
                 new Vector3(glassW, 1.30f, 0.06f), _mats.ClearGlass, false);
+            MeshHelper.CreateBox("KioskFrontMullion", kiosk.transform,
+                new Vector3(glassCenterX, fy + 1.02f, rearZ),
+                new Vector3(glassW, 0.06f, 0.10f), _mats.AluminumMetal, false);
             MeshHelper.CreateBox("KioskFrontTop", kiosk.transform,
-                new Vector3(midX, fy + 2.85f, frontZ),
+                new Vector3(midX, fy + 2.85f, rearZ),
                 new Vector3(maxX - minX, clearH - 2.30f, 0.12f), _mats.WarmWall);
 
             // Glass entrance door on the right side of storefront
-            GameObject kioskDoor = MeshHelper.CreateGroup("KioskDoorPivot", kiosk.transform, new Vector3(maxX - 1.3f, fy, frontZ));
-            kioskDoor.AddComponent<DoorHingeAnchor>().openAngle = -85f;
+            GameObject kioskDoor = MeshHelper.CreateGroup("KioskDoorPivot", kiosk.transform, new Vector3(maxX - 1.3f, fy, rearZ));
+            kioskDoor.AddComponent<DoorHingeAnchor>().openAngle = 85f;
             MeshHelper.CreateBox("KioskGlassDoor", kioskDoor.transform,
                 new Vector3(0.60f, 1.15f, 0f), new Vector3(1.20f, 2.30f, 0.06f), _mats.ClearGlass);
 
@@ -250,7 +261,7 @@ namespace FicctModulo236.Architecture
             }
 
             MeshHelper.CreateTextSign("KioskSign", kiosk.transform,
-                new Vector3(midX, fy + 2.85f, frontZ - 0.08f), new Vector3(0f, 0f, 0f),
+                new Vector3(midX, fy + 2.85f, rearZ + 0.08f), new Vector3(0f, 180f, 0f),
                 "SNACK FICCT", _mats, new Color(0.85f, 0.15f, 0.15f), Color.white, 2.4f, 0.35f);
 
             InteriorLightingHelper.AddCeilingLight(kiosk.transform, new Vector3(midX, fy + clearH - 0.03f, (zStart + zEnd) * 0.5f), _mats.FluorescentGlow, true);
