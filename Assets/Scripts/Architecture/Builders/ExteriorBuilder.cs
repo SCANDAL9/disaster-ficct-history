@@ -481,13 +481,8 @@ namespace FicctModulo236.Architecture
 
         private void BuildFlag(Transform parent, Vector3 basePos)
         {
-            GameObject flag = MeshHelper.CreateGroup("BolivianFlag", parent, basePos);
-            MeshHelper.CreateCylinder("Pole", flag.transform, new Vector3(0f, 0.85f, -0.25f),
-                new Vector3(0.04f, 1.0f, 0.04f), _mats.AluminumMetal, false).transform.localEulerAngles = new Vector3(-28f, 0f, 0f);
-
-            MeshHelper.CreateBox("Red", flag.transform, new Vector3(0f, 1.55f, -0.58f), new Vector3(0.02f, 0.16f, 0.65f), _mats.BolivianRed, false);
-            MeshHelper.CreateBox("Yellow", flag.transform, new Vector3(0f, 1.39f, -0.58f), new Vector3(0.02f, 0.16f, 0.65f), _mats.BolivianYellow, false);
-            MeshHelper.CreateBox("Green", flag.transform, new Vector3(0f, 1.23f, -0.58f), new Vector3(0.02f, 0.16f, 0.65f), _mats.BolivianGreen, false);
+            MeshHelper.CreateTriBandFlag("BolivianFlag", parent, basePos,
+                _mats.AluminumMetal, _mats.BolivianRed, _mats.BolivianYellow, _mats.BolivianGreen, ceremonialStand: false);
         }
     }
 }

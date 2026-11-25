@@ -229,26 +229,15 @@ namespace FicctModulo236.Architecture
 
         public void BuildCeremonialFlag(Transform parent, Vector3 basePos, bool isBolivia)
         {
-            GameObject flag = MeshHelper.CreateGroup(isBolivia ? "Flag_Bolivia" : "Flag_SantaCruz", parent, basePos);
-
-            MeshHelper.CreateCylinder("BasePedestal", flag.transform,
-                new Vector3(0f, 0.08f, 0f), new Vector3(0.35f, 0.08f, 0.35f), _mats.BronzePlaque, false);
-            MeshHelper.CreateCylinder("Staff", flag.transform,
-                new Vector3(0f, 1.25f, 0f), new Vector3(0.04f, 1.25f, 0.04f), _mats.BronzePlaque, false);
-            MeshHelper.CreateCylinder("Finial", flag.transform,
-                new Vector3(0f, 2.52f, 0f), new Vector3(0.06f, 0.06f, 0.06f), _mats.BronzePlaque, false);
-
             if (isBolivia)
             {
-                MeshHelper.CreateBox("StripeRed", flag.transform, new Vector3(0.32f, 2.15f, 0f), new Vector3(0.60f, 0.25f, 0.02f), _mats.BolivianRed, false);
-                MeshHelper.CreateBox("StripeYellow", flag.transform, new Vector3(0.32f, 1.90f, 0f), new Vector3(0.60f, 0.25f, 0.02f), _mats.BolivianYellow, false);
-                MeshHelper.CreateBox("StripeGreen", flag.transform, new Vector3(0.32f, 1.65f, 0f), new Vector3(0.60f, 0.25f, 0.02f), _mats.BolivianGreen, false);
+                MeshHelper.CreateTriBandFlag("Flag_Bolivia", parent, basePos,
+                    _mats.BronzePlaque, _mats.BolivianRed, _mats.BolivianYellow, _mats.BolivianGreen, ceremonialStand: true);
             }
             else
             {
-                MeshHelper.CreateBox("StripeGreen1", flag.transform, new Vector3(0.32f, 2.15f, 0f), new Vector3(0.60f, 0.25f, 0.02f), _mats.SantaCruzGreen, false);
-                MeshHelper.CreateBox("StripeWhite", flag.transform, new Vector3(0.32f, 1.90f, 0f), new Vector3(0.60f, 0.25f, 0.02f), _mats.DeskWhite, false);
-                MeshHelper.CreateBox("StripeGreen2", flag.transform, new Vector3(0.32f, 1.65f, 0f), new Vector3(0.60f, 0.25f, 0.02f), _mats.SantaCruzGreen, false);
+                MeshHelper.CreateTriBandFlag("Flag_SantaCruz", parent, basePos,
+                    _mats.BronzePlaque, _mats.SantaCruzGreen, _mats.DeskWhite, _mats.SantaCruzGreen, ceremonialStand: true);
             }
         }
 

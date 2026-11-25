@@ -264,5 +264,47 @@ namespace FicctModulo236.Architecture
 
             return go;
         }
+
+        /// <summary>
+        /// Builds a reusable three-band flag (angled facade banner or standing ceremonial staff).
+        /// </summary>
+        public static GameObject CreateTriBandFlag(
+            string name,
+            Transform parent,
+            Vector3 basePos,
+            Material poleMat,
+            Material topBand,
+            Material midBand,
+            Material botBand,
+            bool ceremonialStand)
+        {
+            GameObject flag = CreateGroup(name, parent, basePos);
+
+            if (ceremonialStand)
+            {
+                CreateCylinder("BasePedestal", flag.transform, new Vector3(0f, 0.08f, 0f), new Vector3(0.35f, 0.08f, 0.35f), poleMat, false);
+                CreateCylinder("Staff", flag.transform, new Vector3(0f, 1.25f, 0f), new Vector3(0.04f, 1.25f, 0.04f), poleMat, false);
+                CreateCylinder("Finial", flag.transform, new Vector3(0f, 2.52f, 0f), new Vector3(0.06f, 0.06f, 0.06f), poleMat, false);
+
+                Material[] bands = { topBand, midBand, botBand };
+                for (int i = 0; i < bands.Length; i++)
+                {
+                    CreateBox($"Stripe_{i}", flag.transform, new Vector3(0.32f, 2.15f - i * 0.25f, 0f), new Vector3(0.60f, 0.25f, 0.02f), bands[i], false);
+                }
+            }
+            else
+            {
+                CreateCylinder("Pole", flag.transform, new Vector3(0f, 0.85f, -0.25f),
+                    new Vector3(0.04f, 1.0f, 0.04f), poleMat, false).transform.localEulerAngles = new Vector3(-28f, 0f, 0f);
+
+                Material[] bands = { topBand, midBand, botBand };
+                for (int i = 0; i < bands.Length; i++)
+                {
+                    CreateBox($"Band_{i}", flag.transform, new Vector3(0f, 1.55f - i * 0.16f, -0.58f), new Vector3(0.02f, 0.16f, 0.65f), bands[i], false);
+                }
+            }
+
+            return flag;
+        }
     }
 }
