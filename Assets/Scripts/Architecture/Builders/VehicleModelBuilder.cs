@@ -32,8 +32,8 @@ namespace FicctModulo236.Architecture
             Rigidbody rb = root.AddComponent<Rigidbody>();
             rb.mass = isSuv ? 1650f : 1350f;
             rb.centerOfMass = new Vector3(0f, -0.15f, 0f);
-            rb.drag = 0.25f;
-            rb.angularDrag = 3.0f;
+            rb.linearDamping = 0.25f;
+            rb.angularDamping = 3.0f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
 
@@ -333,8 +333,8 @@ namespace FicctModulo236.Architecture
             Rigidbody rb = root.AddComponent<Rigidbody>();
             rb.mass = 260f;
             rb.centerOfMass = new Vector3(0f, -0.22f, 0f);
-            rb.drag = 0.20f;
-            rb.angularDrag = 3.5f;
+            rb.linearDamping = 0.20f;
+            rb.angularDamping = 3.5f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
 

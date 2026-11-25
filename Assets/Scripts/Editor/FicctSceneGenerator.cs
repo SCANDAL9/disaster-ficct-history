@@ -55,6 +55,7 @@ namespace FicctModulo236.Editor
             SceneGameplayBinder.BindAll(root);
 
             CreatePlayer(root.transform, mats);
+            CreateTopDown2DCamera(root.transform);
             VerifyStructuralCounts(root.transform);
             PersistGeneratedAssets(mats, root.transform);
 
@@ -199,6 +200,17 @@ namespace FicctModulo236.Editor
             Debug.Log($"[FICCT] Verified: {elevators} elevators, {classroomsF1To3} classrooms (F1-F3), {labsF4} computer labs (F4 x 40 PCs), {bathroomsF1To3} bathrooms (F1-F3), {bathroomsF4} bathroom (F4), {doors} interactive doors.");
         }
 
+        private static string SanitizeFilename(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "Unnamed";
+            string safe = name.Replace('/', '_').Replace('\\', '_').Replace('\n', '_').Replace('\r', '_').Replace(':', '_');
+            foreach (char c in System.IO.Path.GetInvalidFileNameChars())
+            {
+                safe = safe.Replace(c, '_');
+            }
+            return safe;
+        }
+
         private static void PersistGeneratedAssets(MaterialLibrary mats, Transform root)
         {
             EnsureDirectory("Assets/Generated/Textures");
@@ -208,7 +220,8 @@ namespace FicctModulo236.Editor
             var texMap = new System.Collections.Generic.Dictionary<Texture2D, Texture2D>();
             foreach (var kvp in mats.Textures.CachedTextures)
             {
-                string texPath = $"Assets/Generated/Textures/{kvp.Key}.asset";
+                string safeKey = SanitizeFilename(kvp.Key);
+                string texPath = $"Assets/Generated/Textures/{safeKey}.asset";
                 Texture2D existingTex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
                 if (existingTex == null)
                 {
@@ -231,7 +244,8 @@ namespace FicctModulo236.Editor
                         kvp.Value.SetTexture("_BaseMap", savedTex);
                 }
 
-                string matPath = $"Assets/Generated/Materials/{kvp.Key}.mat";
+                string safeKey = SanitizeFilename(kvp.Key);
+                string matPath = $"Assets/Generated/Materials/{safeKey}.mat";
                 if (AssetDatabase.LoadAssetAtPath<Material>(matPath) == null)
                     AssetDatabase.CreateAsset(kvp.Value, matPath);
                 else
@@ -255,6 +269,63 @@ namespace FicctModulo236.Editor
                 string meshPath = $"Assets/Generated/Meshes/{safeName}_{meshIdx++}.asset";
                 AssetDatabase.CreateAsset(mesh, meshPath);
             }
+        }
+
+        private static void CreateTopDown2DCamera(Transform parent)
+        {
+            var camObj = new GameObject("Camara_TopDown_2D_PB");
+            camObj.transform.SetParent(parent, false);
+            camObj.transform.position = new Vector3(0f, 25f, 24.5f);
+            camObj.transform.eulerAngles = new Vector3(90f, 0f, 0f);
+
+            var cam = camObj.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 27f;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 100f;
+            cam.depth = -2;
+            cam.clearFlags = CameraClearFlags.Skybox;
+        }
+
+        [MenuItem("FICCT/Planta Baja/Aislar Vista 2D PB")]
+        public static void IsolatePlantaBaja2D()
+        {
+            var upperFloors = GameObject.Find("UpperFloors");
+            if (upperFloors != null) upperFloors.SetActive(false);
+            var upperSlabs = GameObject.Find("UpperFloorSlabs");
+            if (upperSlabs != null) upperSlabs.SetActive(false);
+            var exterior = GameObject.Find("ExteriorShell");
+            if (exterior != null) exterior.SetActive(false);
+
+            var sceneView = SceneView.lastActiveSceneView ?? EditorWindow.GetWindow<SceneView>();
+            if (sceneView != null)
+            {
+                sceneView.orthographic = true;
+                sceneView.in2DMode = false;
+                sceneView.LookAt(new Vector3(0f, 0f, 24.5f), Quaternion.Euler(90f, 0f, 0f), 32f);
+                sceneView.Repaint();
+                sceneView.Focus();
+            }
+            Debug.Log("[FICCT] Planta Baja aislada en vista 2D superior para edición.");
+        }
+
+        [MenuItem("FICCT/Planta Baja/Restaurar Vista 3D Completa")]
+        public static void RestoreFullBuilding3D()
+        {
+            var upperFloors = GameObject.Find("UpperFloors");
+            if (upperFloors != null) upperFloors.SetActive(true);
+            var upperSlabs = GameObject.Find("UpperFloorSlabs");
+            if (upperSlabs != null) upperSlabs.SetActive(true);
+            var exterior = GameObject.Find("ExteriorShell");
+            if (exterior != null) exterior.SetActive(true);
+
+            if (SceneView.lastActiveSceneView != null)
+            {
+                SceneView.lastActiveSceneView.orthographic = false;
+                SceneView.lastActiveSceneView.LookAt(new Vector3(0f, 10f, 0f), Quaternion.Euler(25f, -35f, 0f), 45f);
+                SceneView.lastActiveSceneView.Repaint();
+            }
+            Debug.Log("[FICCT] Edificio completo restaurado.");
         }
 
         private static void EnsureDirectory(string assetFolder)

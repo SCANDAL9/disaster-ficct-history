@@ -13,6 +13,7 @@ namespace FicctModulo236.Architecture
         public const float FloorHeight = 3.7f;
         public const float SlabThickness = 0.24f;
         public const float WallThickness = 0.18f;
+        public const float ColumnWidth = 0.40f;
 
         // X-axis (width, front short facade)
         public const float BuildingWidth = 20.4f;
@@ -45,18 +46,18 @@ namespace FicctModulo236.Architecture
         public const float DoorHeight = 2.25f;
         public const float AlcoveDepth = 0.55f;
 
-        // Elevator core (right side of circulation core, recessed to X = 3.45m, Z = 6.80..12.30m leaving ~2.2m to Atención al Estudiante)
+        // Elevator core (right side of circulation core, recessed to X = 3.45m, Z = 5.80..11.30m, clear of ClassZoneStartZ = 11.4m)
         public const float ElevatorWallX = 3.45f;
         public const float ElevatorShaftDepth = 2.15f;
         public const float ElevatorDoorWidth = 1.10f;
         public const float ElevatorDoorHeight = 2.20f;
-        public static readonly float[] ElevatorCentersZ = { 8.25f, 10.85f };
+        public static readonly float[] ElevatorCentersZ = { 7.25f, 9.85f };
 
-        // Main & rear stairwells (main stairs on left side aligned with trimmed elevator block Z = 6.80..12.30m)
+        // Main & rear stairwells (main stairs on left side aligned with trimmed elevator block Z = 5.80..11.30m)
         public const float MainStairMinX = -7.45f;
         public const float MainStairMaxX = -2.65f;
-        public const float MainStairMinZ = 6.80f;
-        public const float MainStairMaxZ = 12.30f;
+        public const float MainStairMinZ = 5.80f;
+        public const float MainStairMaxZ = 11.30f;
 
         public const float RearStairMinX = -1.55f;
         public const float RearStairMaxX = 1.55f;

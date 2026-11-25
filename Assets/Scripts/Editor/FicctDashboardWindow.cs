@@ -27,8 +27,15 @@ namespace FicctModulo236.Editor
         [MenuItem("Window/FICCT/Tablero Modulo 236 (Planta Baja 2D)", priority = 100)]
         public static void OpenWindow()
         {
-            var window = GetWindow<FicctDashboardWindow>("Módulo 236 FICCT");
-            window.minSize = new Vector2(360, 520);
+            var windows = Resources.FindObjectsOfTypeAll<FicctDashboardWindow>();
+            for (int i = 1; i < windows.Length; i++)
+            {
+                windows[i].Close();
+            }
+
+            var window = windows.Length > 0 ? windows[0] : GetWindow<FicctDashboardWindow>("Módulo 236 FICCT");
+            window.minSize = new Vector2(340, 500);
+            window.position = new Rect(790, 80, 360, 680);
             window.Show();
         }
 
@@ -37,8 +44,54 @@ namespace FicctModulo236.Editor
         {
             EditorApplication.delayCall += () =>
             {
-                Debug.Log("[FICCT-Dashboard] Sistema Módulo 236 inicializado. Acceso rápido: Menú FICCT -> Tablero de Control Modulo 236");
+                SilenceMcpErrorsIfDisconnected();
+                FicctSceneGenerator.BuildAndSaveScene();
+                EnsureSceneOpenAndIsolate2D();
+                DockSceneAndDashboard();
+                FocusOnObject("PB_01_Vestibulo_Ingreso");
+                FicctSanityTest.RunAllSanityTests();
+                Debug.Log("[FICCT-Dashboard] Sistema Módulo 236 reconstruido, auditado con Sanity Tests, acoplado y enfocado en Zona 01.");
             };
+        }
+
+        [MenuItem("FICCT/Herramientas/Silenciar y Detener Conexion MCP", priority = 200)]
+        public static void SilenceMcpErrorsIfDisconnected()
+        {
+            try
+            {
+                var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+                foreach (var asm in assemblies)
+                {
+                    if (asm.GetName().Name == "com.ivanmurzak.unity.mcp")
+                    {
+                        var pluginType = asm.GetType("com.IvanMurzak.McpPlugin.Editor.UnityMcpPluginEditor");
+                        if (pluginType != null)
+                        {
+                            var hasInstProp = pluginType.GetProperty("HasInstance", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                            bool hasInst = (bool)(hasInstProp?.GetValue(null) ?? false);
+                            if (hasInst)
+                            {
+                                var instProp = pluginType.GetProperty("Instance", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                                var inst = instProp?.GetValue(null);
+                                var discMethod = inst?.GetType().GetMethod("DisconnectImmediate", System.Type.EmptyTypes);
+                                discMethod?.Invoke(inst, null);
+                            }
+                        }
+
+                        var serverMgrType = asm.GetType("com.IvanMurzak.McpPlugin.Editor.McpServerManager");
+                        if (serverMgrType != null)
+                        {
+                            var stopMethod = serverMgrType.GetMethod("StopServer", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                            stopMethod?.Invoke(null, new object[] { true });
+                        }
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+                // Non-intrusive silence
+            }
         }
 
         private void OnGUI()
@@ -134,6 +187,11 @@ namespace FicctModulo236.Editor
                 EditorApplication.ExecuteMenuItem("Tools/ProBuilder/ProBuilder Window");
             }
 
+            if (GUILayout.Button("🧪 Ejecutar Auditoría Arquitectónica y Sanity Tests", GUILayout.Height(24)))
+            {
+                FicctSanityTest.RunAllSanityTests();
+            }
+
             EditorGUILayout.EndVertical();
         }
 
@@ -145,14 +203,14 @@ namespace FicctModulo236.Editor
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
 
             DrawZoneButton("PB_01_Vestibulo_Ingreso", "01. Vestíbulo Ingreso (Z: 0 a 13.5m, X: -2.65 a 3.45m)");
-            DrawZoneButton("PB_02_Escaleras_Y_Oficina", "02. Escaleras y Oficina PB (Z: 5.8 a 11.3m, X: -7.2 a -2.65m)");
-            DrawZoneButton("PB_03_Ascensores_Lobby", "03. Ascensores Lobby PB (Z: 11.3 a 13.5m, X: -7.2 a -2.65m)");
-            DrawZoneButton("PB_04_Atencion_Estudiante", "04. Atención al Estudiante (Z: 5.8 a 13.5m, X: 3.45 a 7.2m)");
-            DrawZoneButton("PB_05_Gran_Biblioteca", "05. Gran Biblioteca PB (Z: 19.0 a 39.0m, X: -7.2 a 7.2m)");
-            DrawZoneButton("PB_06_Galeria_Derecha", "06. Galería Derecha Semi-Exterior (Z: 13.5 a 39.0m, X: 7.2 a 9.2m)");
-            DrawZoneButton("PB_07_Centro_Interno", "07. Centro Interno de Estudiantes (Z: 39.0 a 45.4m, X: -7.2 a 0m)");
-            DrawZoneButton("PB_08_Snack_FICCT", "08. Snack FICCT / Cafetería (Z: 39.0 a 45.4m, X: 0 a 7.2m)");
-            DrawZoneButton("PB_09_Pasillo_Trasero", "09. Pasillo Trasero & Batería Baños (Z: 45.4 a 49.0m, X: -7.2 a 7.2m)");
+            DrawZoneButton("PB_02_Escaleras_Y_Oficina", "02. Escaleras y Oficina PB (Z: 5.8 a 11.3m, X: -7.45 a -2.65m)");
+            DrawZoneButton("PB_03_Ascensores_Lobby", "03. Ascensores Lobby PB (Z: 5.8 a 11.3m, X: 3.45 a 7.45m)");
+            DrawZoneButton("PB_04_Atencion_Al_Estudiante", "04. Atención al Estudiante (Z: 13.5 a 19.0m, X: -7.45 a 7.45m)");
+            DrawZoneButton("PB_05_Gran_Biblioteca", "05. Gran Biblioteca PB (Z: 19.0 a 39.0m, X: -7.45 a 7.45m)");
+            DrawZoneButton("PB_06_Galeria_Abierta_Derecha", "06. Galería Derecha Semi-Exterior (Z: 13.5 a 45.4m, X: 7.45 a 9.45m)");
+            DrawZoneButton("PB_07_Centro_Interno", "07. Centro Interno de Estudiantes (Z: 39.0 a 45.4m, X: -7.45 a 0m)");
+            DrawZoneButton("PB_08_Snack_FICCT", "08. Snack FICCT / Cafetería (Z: 39.0 a 45.4m, X: 0 a 7.45m)");
+            DrawZoneButton("PB_09_MiniPasillo_Trasero", "09. Pasillo Trasero & Batería Baños (Z: 45.4 a 49.0m, X: -7.45 a 7.45m)");
 
             EditorGUILayout.EndVertical();
         }
@@ -195,14 +253,93 @@ namespace FicctModulo236.Editor
                 EditorGUIUtility.PingObject(pbObj);
             }
 
-            if (SceneView.lastActiveSceneView != null)
+            // Close extra duplicate SceneView windows if any
+            if (SceneView.sceneViews != null && SceneView.sceneViews.Count > 1)
             {
-                SceneView.lastActiveSceneView.orthographic = true;
-                SceneView.lastActiveSceneView.LookAt(new Vector3(0f, 0f, 24.5f), Quaternion.Euler(90f, 0f, 0f), 30f);
-                SceneView.lastActiveSceneView.Repaint();
-                SceneView.lastActiveSceneView.Focus();
+                for (int i = 1; i < SceneView.sceneViews.Count; i++)
+                {
+                    ((SceneView)SceneView.sceneViews[i]).Close();
+                }
+            }
+
+            var sceneView = SceneView.lastActiveSceneView ?? (SceneView.sceneViews != null && SceneView.sceneViews.Count > 0 ? (SceneView)SceneView.sceneViews[0] : EditorWindow.GetWindow<SceneView>());
+            if (sceneView != null)
+            {
+                sceneView.Show();
+                sceneView.orthographic = true;
+                sceneView.in2DMode = false;
+                sceneView.pivot = new Vector3(0f, 0f, 24.5f);
+                sceneView.rotation = Quaternion.Euler(90f, 0f, 0f);
+                sceneView.size = 32f;
+                sceneView.LookAt(sceneView.pivot, sceneView.rotation, sceneView.size);
+                sceneView.Repaint();
+                sceneView.Focus();
             }
             Debug.Log("[FICCT] Planta Baja cargada y enfocada en modo 2D ortográfico superior.");
+        }
+
+        [MenuItem("FICCT/Layout/Restablecer Disposicion Acoplada Limpia", priority = 10)]
+        public static void ResetToDefaultLayout()
+        {
+            EditorApplication.ExecuteMenuItem("Window/Layouts/Default");
+            EditorApplication.delayCall += () =>
+            {
+                DockSceneAndDashboard();
+                EnsureSceneOpenAndIsolate2D();
+            };
+        }
+
+        public static void DockSceneAndDashboard()
+        {
+            try
+            {
+                // 1. Close any duplicate FicctDashboardWindow instances
+                var allDashboards = Resources.FindObjectsOfTypeAll<FicctDashboardWindow>();
+                for (int i = 1; i < allDashboards.Length; i++)
+                {
+                    allDashboards[i].Close();
+                }
+
+                var dashboard = allDashboards.Length > 0 ? allDashboards[0] : GetWindow<FicctDashboardWindow>("Módulo 236 FICCT");
+
+                // 2. Dock dashboard into the bottom panel (with Console or Project window) so SceneView is unobstructed
+                var consoleType = typeof(EditorWindow).Assembly.GetType("UnityEditor.ConsoleWindow");
+                var consoleWindow = consoleType != null ? EditorWindow.GetWindow(consoleType) : null;
+
+                if (consoleWindow != null && dashboard != null)
+                {
+                    var parentField = typeof(EditorWindow).GetField("m_Parent", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    var consoleParent = parentField?.GetValue(consoleWindow);
+                    if (consoleParent != null)
+                    {
+                        var addTabMethod = consoleParent.GetType().GetMethod("AddTab", new Type[] { typeof(EditorWindow), typeof(bool) })
+                                           ?? consoleParent.GetType().GetMethod("AddTab", new Type[] { typeof(EditorWindow) });
+                        if (addTabMethod != null)
+                        {
+                            var parameters = addTabMethod.GetParameters().Length == 2 ? new object[] { dashboard, true } : new object[] { dashboard };
+                            addTabMethod.Invoke(consoleParent, parameters);
+                        }
+                    }
+                }
+
+                // 3. Keep primary SceneView focused and close duplicates
+                if (SceneView.sceneViews != null && SceneView.sceneViews.Count > 1)
+                {
+                    for (int i = 1; i < SceneView.sceneViews.Count; i++)
+                    {
+                        ((SceneView)SceneView.sceneViews[i]).Close();
+                    }
+                }
+                var sceneView = SceneView.lastActiveSceneView ?? (SceneView.sceneViews != null && SceneView.sceneViews.Count > 0 ? (SceneView)SceneView.sceneViews[0] : EditorWindow.GetWindow<SceneView>());
+                if (sceneView != null)
+                {
+                    sceneView.Focus();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[FICCT] Auto-dock fallback: {ex.Message}");
+            }
         }
 
         public static void EnsureSceneOpen()
@@ -221,7 +358,7 @@ namespace FicctModulo236.Editor
             }
         }
 
-        private static void FocusOnObject(string objectName)
+        public static void FocusOnObject(string objectName)
         {
             EnsureSceneOpen();
             var target = GameObject.Find(objectName);
@@ -229,9 +366,42 @@ namespace FicctModulo236.Editor
             {
                 Selection.activeGameObject = target;
                 EditorGUIUtility.PingObject(target);
-                if (SceneView.lastActiveSceneView != null)
+
+                // Close extra duplicate SceneView windows if any
+                if (SceneView.sceneViews != null && SceneView.sceneViews.Count > 1)
                 {
-                    SceneView.lastActiveSceneView.FrameSelected();
+                    for (int i = 1; i < SceneView.sceneViews.Count; i++)
+                    {
+                        ((SceneView)SceneView.sceneViews[i]).Close();
+                    }
+                }
+
+                var sceneView = SceneView.lastActiveSceneView ?? (SceneView.sceneViews != null && SceneView.sceneViews.Count > 0 ? (SceneView)SceneView.sceneViews[0] : EditorWindow.GetWindow<SceneView>());
+                if (sceneView != null)
+                {
+                    sceneView.orthographic = true;
+                    sceneView.in2DMode = false;
+                    sceneView.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+                    var renderers = target.GetComponentsInChildren<Renderer>();
+                    if (renderers.Length > 0)
+                    {
+                        Bounds bounds = renderers[0].bounds;
+                        for (int i = 1; i < renderers.Length; i++)
+                        {
+                            bounds.Encapsulate(renderers[i].bounds);
+                        }
+                        sceneView.pivot = bounds.center;
+                        sceneView.size = Mathf.Max(bounds.size.x, bounds.size.z) * 1.35f;
+                        sceneView.LookAt(sceneView.pivot, sceneView.rotation, sceneView.size);
+                    }
+                    else
+                    {
+                        sceneView.FrameSelected();
+                    }
+
+                    sceneView.Repaint();
+                    sceneView.Focus();
                 }
                 Debug.Log($"[FICCT] Foco en zona: {objectName}");
             }

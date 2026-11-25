@@ -167,7 +167,13 @@ namespace FicctModulo236.Architecture
 
         public Material GetSignMaterial(string text, Color bg, Color fg)
         {
-            string safe = text.Replace(" ", "_").Replace("-", "_");
+            string safe = text.Replace(" ", "_")
+                              .Replace("-", "_")
+                              .Replace("\n", "_")
+                              .Replace("\r", "")
+                              .Replace("/", "_")
+                              .Replace(":", "_")
+                              .Replace(".", "_");
             string matKey = $"Sign_{safe}_{bg.r:0.0}_{fg.r:0.0}";
             if (_cache.TryGetValue(matKey, out Material existing)) return existing;
 

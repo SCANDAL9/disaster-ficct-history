@@ -23,6 +23,13 @@ namespace FicctModulo236.Interaction
 
         public bool HeadlightsOn => _headlightsOn;
 
+        public Transform[] GetWheelAnchors()
+        {
+            return vehicleType == VehicleType.Motorcycle
+                ? new[] { wheelFL, wheelRL }
+                : new[] { wheelFL, wheelFR, wheelRL, wheelRR };
+        }
+
         public void Initialize(
             VehicleType vType,
             Transform wFL, Transform wFR, Transform wRL, Transform wRR,

@@ -142,10 +142,6 @@ namespace FicctModulo236.Architecture
             BuildBalconyRailing(front.transform, new Vector3(-9.35f, balcY, 0.42f), new Vector3(-9.85f, balcY, 0.90f), 1.05f);
             BuildBalconyRailing(front.transform, new Vector3(9.35f, balcY, 0.42f), new Vector3(9.85f, balcY, 0.90f), 1.05f);
 
-            // Under-balcony AC condenser units on white ground wall (photos 1 & 3)
-            BuildAcUnit(front.transform, new Vector3(-6.2f, 2.55f, 3.62f), 0f);
-            BuildAcUnit(front.transform, new Vector3(-4.4f, 2.55f, 3.62f), 0f);
-
             // 5. Floors 2, 3, 4 front facade bays
             float frontWallZ = 0.65f;
             float outerBayStart = 2.55f;

@@ -633,11 +633,16 @@ namespace FicctModulo236.Editor
                 !tonemapping.mode.overrideState || tonemapping.mode.value != TonemappingMode.ACES)
                 throw new Exception("[SEAM FAIL] Global Volume profile must persist an active ACES Tonemapping override.");
 
-            if (!profile.TryGet(out Bloom bloom) || !bloom.active ||
-                !bloom.threshold.overrideState || Mathf.Abs(bloom.threshold.value - 0.95f) > 0.001f ||
-                !bloom.intensity.overrideState || Mathf.Abs(bloom.intensity.value - 0.45f) > 0.001f ||
-                !bloom.scatter.overrideState || Mathf.Abs(bloom.scatter.value - 0.65f) > 0.001f)
-                throw new Exception("[SEAM FAIL] Global Volume profile must persist the configured Bloom overrides.");
+            if (!profile.TryGet(out Bloom bloom))
+                throw new Exception("[SEAM FAIL] Global Volume profile Bloom component missing.");
+            if (!bloom.active)
+                throw new Exception("[SEAM FAIL] Bloom not active.");
+            if (!bloom.threshold.overrideState || Mathf.Abs(bloom.threshold.value - 0.95f) > 0.001f)
+                throw new Exception($"[SEAM FAIL] Bloom threshold mismatch: override={bloom.threshold.overrideState}, val={bloom.threshold.value}");
+            if (!bloom.intensity.overrideState || Mathf.Abs(bloom.intensity.value - 0.45f) > 0.001f)
+                throw new Exception($"[SEAM FAIL] Bloom intensity mismatch: override={bloom.intensity.overrideState}, val={bloom.intensity.value}");
+            if (!bloom.scatter.overrideState || Mathf.Abs(bloom.scatter.value - 0.65f) > 0.001f)
+                throw new Exception($"[SEAM FAIL] Bloom scatter mismatch: override={bloom.scatter.overrideState}, val={bloom.scatter.value}");
 
             if (!profile.TryGet(out Vignette vignette) || !vignette.active ||
                 !vignette.intensity.overrideState || Mathf.Abs(vignette.intensity.value - 0.22f) > 0.001f ||

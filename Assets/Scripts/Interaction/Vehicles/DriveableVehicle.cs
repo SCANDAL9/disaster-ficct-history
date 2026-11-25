@@ -28,9 +28,9 @@ namespace FicctModulo236.Interaction
         [SerializeField] private float yawTurnRate = 78f;
 
         [Header("Suspension & Stability")]
-        [SerializeField] private float suspensionRestLength = 0.55f;
-        [SerializeField] private float springStrength = 42000f;
-        [SerializeField] private float springDamping = 3800f;
+        [SerializeField] private float suspensionRestLength = 0.22f;
+        [SerializeField] private float springStrength = 15000f;
+        [SerializeField] private float springDamping = 4000f;
         [SerializeField] private float tireGrip = 9.5f;
 
         [Header("Driver Seat & Exit")]
@@ -45,6 +45,9 @@ namespace FicctModulo236.Interaction
         private Camera _driverCamera;
         private IVehicleInputProvider _inputProvider;
         private VehicleInputState _currentInput;
+        private Transform[] _suspensionWheels = new Transform[0];
+        private readonly RaycastHit[] _suspensionHits = new RaycastHit[16];
+        private int _groundedWheelCount;
 
         private float _currentSteerAngle;
         private float _engineRpm = 900f;
@@ -54,7 +57,8 @@ namespace FicctModulo236.Interaction
 
         public bool IsBeingDriven => _isBeingDriven;
         public string VehicleName => vehicleName;
-        public float CurrentSpeedKmh => _rb != null ? Mathf.Abs(Vector3.Dot(_rb.velocity, transform.forward) * 3.6f) : 0f;
+        public float CurrentSpeedKmh => _rb != null ? Mathf.Abs(Vector3.Dot(_rb.linearVelocity, transform.forward) * 3.6f) : 0f;
+        public int GroundedWheelCount => _groundedWheelCount;
         public float EngineRpm => _engineRpm;
         public bool HeadlightsOn => _visuals != null && _visuals.HeadlightsOn;
         public string CurrentGear
@@ -62,7 +66,7 @@ namespace FicctModulo236.Interaction
             get
             {
                 if (!_isBeingDriven || _currentInput.Handbrake) return "P";
-                if (_rb != null && Vector3.Dot(_rb.velocity, transform.forward) < -0.4f) return "R";
+                if (_rb != null && Vector3.Dot(_rb.linearVelocity, transform.forward) < -0.4f) return "R";
                 return "D";
             }
         }
@@ -93,6 +97,10 @@ namespace FicctModulo236.Interaction
             exitOffsetLocal = exitPos;
 
             _visuals.Initialize(vType, wFL, wFR, wRL, wRR, steerMech, lights, tails);
+            _suspensionWheels = vType == VehicleType.Motorcycle
+                ? new[] { wFL, wRL }
+                : new[] { wFL, wFR, wRL, wRR };
+            ConfigureSuspension();
 
             if (vehicleType == VehicleType.Motorcycle)
             {
@@ -132,6 +140,9 @@ namespace FicctModulo236.Interaction
         private void Awake()
         {
             EnsureComponents();
+            if (_suspensionWheels.Length == 0 && _visuals != null)
+                _suspensionWheels = _visuals.GetWheelAnchors();
+            ConfigureSuspension();
         }
 
         private void EnsureComponents()
@@ -156,7 +167,7 @@ namespace FicctModulo236.Interaction
                 _currentInput = default;
             }
 
-            float forwardSpeed = _rb != null ? Vector3.Dot(_rb.velocity, transform.forward) : 0f;
+            float forwardSpeed = _rb != null ? Vector3.Dot(_rb.linearVelocity, transform.forward) : 0f;
             bool brakingOrReversing = _currentInput.Handbrake || _currentInput.BrakeReverse > 0.05f;
             _visuals.UpdateVisuals(forwardSpeed, _currentSteerAngle, brakingOrReversing, Time.deltaTime);
         }
@@ -239,7 +250,7 @@ namespace FicctModulo236.Interaction
             // Apply handbrake to leave vehicle stationary
             if (_rb != null)
             {
-                _rb.velocity = Vector3.zero;
+                _rb.linearVelocity = Vector3.zero;
                 _rb.angularVelocity = Vector3.zero;
             }
         }
@@ -272,7 +283,7 @@ namespace FicctModulo236.Interaction
             }
 
             // Smoothly auto-center camera behind vehicle if moving
-            float forwardSpeed = Vector3.Dot(_rb.velocity, transform.forward);
+            float forwardSpeed = Vector3.Dot(_rb.linearVelocity, transform.forward);
             if (Mathf.Abs(forwardSpeed) > 1.5f)
             {
                 float targetYaw = transform.eulerAngles.y;
@@ -290,7 +301,7 @@ namespace FicctModulo236.Interaction
             Vector3 right = transform.right;
             Vector3 up = transform.up;
 
-            float forwardSpeed = Vector3.Dot(_rb.velocity, fwd);
+            float forwardSpeed = Vector3.Dot(_rb.linearVelocity, fwd);
             float forwardSpeedKmh = forwardSpeed * 3.6f;
 
             // Speed-sensitive steering angle
@@ -298,20 +309,8 @@ namespace FicctModulo236.Interaction
             float targetSteer = steerInput * maxSteerAngle * speedFactor;
             _currentSteerAngle = Mathf.Lerp(_currentSteerAngle, targetSteer, Time.fixedDeltaTime * steerSensitivity * 3f);
 
-            // 1. Suspension & Ground Contact
-            bool isGrounded = false;
-            float rayDist = suspensionRestLength + 0.25f;
-
-            // Quick Raycast check at vehicle center/sides for ground contact
-            if (Physics.Raycast(transform.position + up * 0.5f, -up, out RaycastHit centerHit, rayDist + 0.5f))
-            {
-                isGrounded = true;
-                float compression = (rayDist + 0.5f) - centerHit.distance;
-                float springForce = compression * springStrength;
-                float damperForce = Vector3.Dot(_rb.velocity, centerHit.normal) * springDamping;
-                float totalSuspension = Mathf.Max(0f, springForce - damperForce);
-                _rb.AddForce(centerHit.normal * totalSuspension, ForceMode.Force);
-            }
+            // 1. Suspension & Ground Contact: each wheel supports the chassis independently.
+            bool isGrounded = ApplyWheelSuspension();
 
             // 2. Drive & Acceleration
             if (isGrounded)
@@ -319,7 +318,7 @@ namespace FicctModulo236.Interaction
                 if (handbrake)
                 {
                     // Strong braking
-                    Vector3 brake = -_rb.velocity * brakeForce * 0.6f;
+                    Vector3 brake = -_rb.linearVelocity * brakeForce * 0.6f;
                     _rb.AddForce(brake, ForceMode.Acceleration);
                 }
                 else if (accelInput > 0.05f)
@@ -352,7 +351,7 @@ namespace FicctModulo236.Interaction
                 }
 
                 // 3. Lateral Friction (eliminates excessive sliding while allowing controlled drift)
-                Vector3 lateralVel = Vector3.Dot(_rb.velocity, right) * right;
+                Vector3 lateralVel = Vector3.Dot(_rb.linearVelocity, right) * right;
                 float grip = handbrake ? tireGrip * 0.22f : tireGrip;
                 _rb.AddForce(-lateralVel * grip, ForceMode.Acceleration);
 
@@ -390,6 +389,72 @@ namespace FicctModulo236.Interaction
             // Update Engine RPM for synthesized sound
             float targetRpm = 850f + (Mathf.Abs(forwardSpeedKmh) / maxSpeedKmh) * 3600f + (Mathf.Abs(accelInput) * 800f);
             _engineRpm = Mathf.Lerp(_engineRpm, targetRpm, Time.fixedDeltaTime * 7f);
+        }
+
+        private void ConfigureSuspension()
+        {
+            if (_rb == null || _suspensionWheels == null) return;
+
+            int wheelCount = 0;
+            foreach (Transform wheel in _suspensionWheels)
+            {
+                if (wheel != null) wheelCount++;
+            }
+
+            if (wheelCount == 0) return;
+
+            float travel = Mathf.Max(0.05f, suspensionRestLength);
+            float sprungMass = Mathf.Max(0.01f, _rb.mass) / wheelCount;
+            springStrength = Mathf.Max(0.01f, _rb.mass) * Physics.gravity.magnitude / (wheelCount * travel);
+            springDamping = 2f * Mathf.Sqrt(springStrength * sprungMass) * 0.8f;
+        }
+
+        private bool ApplyWheelSuspension()
+        {
+            _groundedWheelCount = 0;
+            if (_suspensionWheels == null || _suspensionWheels.Length == 0) return false;
+
+            float wheelRadius = vehicleType == VehicleType.Motorcycle ? 0.30f : 0.29f;
+            float travel = Mathf.Max(0.05f, suspensionRestLength);
+            float rayDistance = wheelRadius + travel;
+
+            foreach (Transform wheel in _suspensionWheels)
+            {
+                if (wheel == null) continue;
+
+                int hitCount = Physics.RaycastNonAlloc(
+                    wheel.position,
+                    Vector3.down,
+                    _suspensionHits,
+                    rayDistance,
+                    Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore);
+
+                bool foundGround = false;
+                RaycastHit groundHit = default;
+                for (int i = 0; i < hitCount; i++)
+                {
+                    Collider hitCollider = _suspensionHits[i].collider;
+                    if (hitCollider == null || hitCollider.attachedRigidbody == _rb) continue;
+                    if (!foundGround || _suspensionHits[i].distance < groundHit.distance)
+                    {
+                        groundHit = _suspensionHits[i];
+                        foundGround = true;
+                    }
+                }
+
+                if (!foundGround) continue;
+
+                float compression = travel + wheelRadius - groundHit.distance;
+                if (compression <= 0f) continue;
+
+                _groundedWheelCount++;
+                float dampingForce = Vector3.Dot(_rb.GetPointVelocity(wheel.position), groundHit.normal) * springDamping;
+                float springForce = Mathf.Max(0f, compression * springStrength - dampingForce);
+                _rb.AddForceAtPosition(groundHit.normal * springForce, wheel.position, ForceMode.Force);
+            }
+
+            return _groundedWheelCount > 0;
         }
     }
 }

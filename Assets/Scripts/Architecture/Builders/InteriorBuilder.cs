@@ -17,6 +17,8 @@ namespace FicctModulo236.Architecture
         private readonly CirculationBuilder _circulation;
         private readonly RoomInteriorBuilder _rooms;
         private readonly FacilityInteriorBuilder _facilities;
+        private readonly GroundFloorPlanner _groundPlanner;
+        private readonly GroundFloorConstructor _groundConstructor;
 
         public InteriorBuilder(MaterialLibrary mats)
         {
@@ -24,6 +26,8 @@ namespace FicctModulo236.Architecture
             _circulation = new CirculationBuilder(mats);
             _rooms = new RoomInteriorBuilder(mats);
             _facilities = new FacilityInteriorBuilder(mats);
+            _groundPlanner = new GroundFloorPlanner();
+            _groundConstructor = new GroundFloorConstructor(_facilities, _rooms);
         }
 
         public GameObject Build(Transform parent)
@@ -34,8 +38,13 @@ namespace FicctModulo236.Architecture
             _circulation.BuildElevators(root.transform);
             _circulation.BuildStaircases(root.transform);
 
-            for (int f = 0; f < BuildingSpec.FloorCount; f++)
-                BuildFloor(root.transform, f);
+            // Floor 0 (Planta Baja 2D Architectural Layout)
+            BuildFloor(root.transform, 0);
+
+            // Upper floors 1 to 4 grouped so they can be easily hidden/isolated for 2D PB editing
+            GameObject upperFloors = MeshHelper.CreateGroup("UpperFloors", root.transform);
+            for (int f = 1; f < BuildingSpec.FloorCount; f++)
+                BuildFloor(upperFloors.transform, f);
 
             return root;
         }
@@ -51,35 +60,39 @@ namespace FicctModulo236.Architecture
                     BuildingSpec.MainStairMaxZ - BuildingSpec.MainStairMinZ)
             };
 
+            // Slab_F0 is the ground base floor plate
             MeshHelper.CreateBox("Slab_F0", slabs.transform,
                 new Vector3(0f, -BuildingSpec.SlabThickness * 0.5f, BuildingSpec.BuildingLength * 0.5f),
                 new Vector3(BuildingSpec.BuildingWidth, BuildingSpec.SlabThickness, BuildingSpec.BuildingLength),
                 _mats.TileFloor);
 
+            // Upper floor slabs and ceilings grouped so they can be isolated with 1 click
+            GameObject upperSlabs = MeshHelper.CreateGroup("UpperFloorSlabs", slabs.transform);
+
             for (int f = 1; f < BuildingSpec.FloorCount; f++)
             {
                 float fy = BuildingSpec.FloorY(f);
-                MeshHelper.CreateSlabWithOpenings($"Slab_F{f}", slabs.transform,
+                MeshHelper.CreateSlabWithOpenings($"Slab_F{f}", upperSlabs.transform,
                     -BuildingSpec.OuterWindowPlaneX, BuildingSpec.OuterWindowPlaneX,
                     BuildingSpec.CoreStartZ, BuildingSpec.BuildingLength,
                     fy, BuildingSpec.SlabThickness, _mats.TileFloor, openings);
 
                 // Bright white ceiling lining on underside of slab for floor f-1
-                MeshHelper.CreateSlabWithOpenings($"Ceiling_F{f - 1}", slabs.transform,
+                MeshHelper.CreateSlabWithOpenings($"Ceiling_F{f - 1}", upperSlabs.transform,
                     -BuildingSpec.OuterWindowPlaneX, BuildingSpec.OuterWindowPlaneX,
                     BuildingSpec.CoreStartZ, BuildingSpec.BuildingLength,
                     fy - BuildingSpec.SlabThickness + 0.02f, 0.03f, _mats.CeilingWhite, openings);
 
                 if (f == 1)
                 {
-                    MeshHelper.CreateBox("Slab_F1_Balcony", slabs.transform,
+                    MeshHelper.CreateBox("Slab_F1_Balcony", upperSlabs.transform,
                         new Vector3(0f, fy - BuildingSpec.SlabThickness * 0.5f, 2.18f),
                         new Vector3(BuildingSpec.BuildingWidth - 0.2f, BuildingSpec.SlabThickness, 3.45f),
                         _mats.TileFloor);
                 }
                 else
                 {
-                    MeshHelper.CreateBox($"Slab_F{f}_FrontBay", slabs.transform,
+                    MeshHelper.CreateBox($"Slab_F{f}_FrontBay", upperSlabs.transform,
                         new Vector3(0f, fy - BuildingSpec.SlabThickness * 0.5f, 2.18f),
                         new Vector3(BuildingSpec.BuildingWidth - 1.4f, BuildingSpec.SlabThickness, 3.45f),
                         _mats.TileFloor);
@@ -88,7 +101,7 @@ namespace FicctModulo236.Architecture
 
             // Top ceiling slab (Floor 4 ceiling)
             float topCeilY = BuildingSpec.FloorY(BuildingSpec.FloorCount);
-            MeshHelper.CreateSlabWithOpenings("Slab_Ceiling_F4", slabs.transform,
+            MeshHelper.CreateSlabWithOpenings("Slab_Ceiling_F4", upperSlabs.transform,
                 -BuildingSpec.OuterWindowPlaneX, BuildingSpec.OuterWindowPlaneX,
                 0.70f, BuildingSpec.BuildingLength,
                 topCeilY, BuildingSpec.SlabThickness, _mats.CeilingWhite, openings[0]);
@@ -106,24 +119,10 @@ namespace FicctModulo236.Architecture
 
             if (floor == 0)
             {
-                // Planta Baja (PB):
-                // - Right-side open colonnade gallery (X = 7.45..10.2, no right wall)
-                // - Atención al Estudiante transverse in front of Library (Z = 14.5..19.0, facing -Z toward lobby/elevators)
-                // - Wide Biblioteca spanning X = -7.45..7.45 (Z = 19.0..39.0), entrance on right gallery wall
-                // - Centro Interno (left) & Tienda/Snack (right) directly behind Library (Z = 39.0..45.4)
-                // - Rear mini-hallway behind Snack & Centro Interno (Z = 45.4..49.0) connecting right gallery to left Plaza
-                const float pbFrontServiceZ = 14.5f;
-                const float pbLibStartZ = 19.0f;
-                const float pbLibEndZ = 39.0f;
-                const float pbRearRoomEndZ = 45.4f;
-
-                BuildGroundRecessedExteriorWalls(floorRoot.transform, fy, wallLimitX, pbLibStartZ, pbRearRoomEndZ);
-                BuildGroundPartitionWalls(floorRoot.transform, fy, wallLimitX, pbFrontServiceZ, pbLibStartZ, pbLibEndZ, pbRearRoomEndZ, BuildingSpec.BuildingLength);
-
-                _facilities.BuildStudentServiceCounter(floorRoot.transform, fy, -wallLimitX, wallLimitX, pbFrontServiceZ, pbLibStartZ);
-                _rooms.BuildLibrary(floorRoot.transform, fy, -wallLimitX, wallLimitX, pbLibStartZ, pbLibEndZ);
-                _rooms.BuildCentroInternoPB(floorRoot.transform, fy, -wallLimitX, -1.80f, pbLibEndZ, pbRearRoomEndZ);
-                _facilities.BuildSnackKiosk(floorRoot.transform, fy, 1.80f, wallLimitX, pbLibEndZ, pbRearRoomEndZ);
+                // Decoupled Procedural Architecture: FloorPlanData planned by GroundFloorPlanner,
+                // constructed by GroundFloorConstructor.
+                FloorPlanData plan = _groundPlanner.Plan();
+                _groundConstructor.Construct(floorRoot.transform, plan, _mats);
             }
             else
             {
@@ -138,43 +137,6 @@ namespace FicctModulo236.Architecture
 
                 _facilities.BuildRearBathrooms(floorRoot.transform, floor, fy, wallLimitX, _rooms);
             }
-        }
-
-        private void BuildGroundRecessedExteriorWalls(Transform parent, float fy, float wallLimitX, float zStart, float zEnd)
-        {
-            GameObject extWalls = MeshHelper.CreateGroup("GroundRecessedExtWalls", parent);
-            float fullStart = 14.5f;
-            float len = zEnd - fullStart;
-            float midZ = (fullStart + zEnd) * 0.5f;
-
-            // Left side exterior wall along plaza colonnade (Atención + Biblioteca + Centro Interno)
-            MeshHelper.CreateBox("GroundExtWall_L_Low", extWalls.transform,
-                new Vector3(-wallLimitX, fy + 0.55f, midZ), new Vector3(0.20f, 1.10f, len), _mats.WarmWall);
-            MeshHelper.CreateBox("GroundExtWall_L_Top", extWalls.transform,
-                new Vector3(-wallLimitX, fy + _clearHeight - 0.28f, midZ), new Vector3(0.20f, 0.56f, len), _mats.WarmWall);
-
-            for (float z = fullStart + 2.4f; z <= zEnd - 2.4f; z += 3.8f)
-            {
-                MeshHelper.CreateBox($"GroundWin_L_{z:0}", extWalls.transform,
-                    new Vector3(-wallLimitX, fy + 1.95f, z), new Vector3(0.06f, 1.70f, 3.20f), _mats.ClearGlass, false);
-                MeshHelper.CreateBox($"GroundMullion_L_{z:0}", extWalls.transform,
-                    new Vector3(-wallLimitX, fy + 1.95f, z), new Vector3(0.08f, 1.70f, 0.08f), _mats.AluminumMetal, false);
-            }
-        }
-
-        private void BuildGroundPartitionWalls(Transform parent, float fy, float wallLimitX, float zServiceFront, float zLibStart, float zLibEnd, float zRearStart, float zRearEnd)
-        {
-            GameObject parts = MeshHelper.CreateGroup("GroundPartitions", parent);
-            float thick = BuildingSpec.WallThickness;
-            float fullW = wallLimitX * 2f;
-
-            // Back of Atención al Estudiante / Front of Biblioteca (Z = 19.0m)
-            MeshHelper.CreateBox("Part_LibFront", parts.transform,
-                new Vector3(0f, fy + _clearHeight * 0.5f, zLibStart), new Vector3(fullW, _clearHeight, thick), _mats.WarmWall);
-
-            // Back of Biblioteca / Front of Centro Interno & Snack (Z = 39.0m)
-            MeshHelper.CreateBox("Part_LibRear", parts.transform,
-                new Vector3(0f, fy + _clearHeight * 0.5f, zLibEnd), new Vector3(fullW, _clearHeight, thick), _mats.WarmWall);
         }
 
         private void BuildLobbyAndFrontBoundary(Transform parent, int floor, float fy)
@@ -263,15 +225,26 @@ namespace FicctModulo236.Architecture
                 InteriorLightingHelper.AddCeilingLight(corr.transform, new Vector3(0f, fy + _clearHeight - 0.03f, z), _mats.FluorescentGlow, withPointLight);
             }
 
-            // Floor 4 Entrance portal with double glass doors & sign (photo 49)
+            // Floor 4 Entrance portal with hinged double glass doors & sign (photo 49)
             if (floor == 4)
             {
                 MeshHelper.CreateBox("Floor4PortalHeader", corr.transform,
                     new Vector3(0f, fy + 2.95f, 11.4f), new Vector3(BuildingSpec.CorridorHalfWidth * 2f, 0.95f, 0.16f), _mats.WarmWall);
-                MeshHelper.CreateBox("Floor4GlassDoor_L", corr.transform,
-                    new Vector3(-0.70f, fy + 1.15f, 11.4f), new Vector3(1.20f, 2.30f, 0.06f), _mats.ClearGlass);
-                MeshHelper.CreateBox("Floor4GlassDoor_R", corr.transform,
-                    new Vector3(0.70f, fy + 1.15f, 11.4f), new Vector3(1.20f, 2.30f, 0.06f), _mats.ClearGlass);
+                MeshHelper.CreateBox("Floor4PortalFrame_L", corr.transform,
+                    new Vector3(-1.475f, fy + 1.2375f, 11.4f), new Vector3(0.35f, 2.475f, 0.16f), _mats.WarmWall);
+                MeshHelper.CreateBox("Floor4PortalFrame_R", corr.transform,
+                    new Vector3(1.475f, fy + 1.2375f, 11.4f), new Vector3(0.35f, 2.475f, 0.16f), _mats.WarmWall);
+
+                GameObject doorPivotL = MeshHelper.CreateGroup("Floor4DoorPivot_L", corr.transform, new Vector3(-1.30f, fy, 11.4f));
+                doorPivotL.AddComponent<DoorHingeAnchor>().openAngle = 88f;
+                MeshHelper.CreateBox("Floor4GlassDoor_L", doorPivotL.transform,
+                    new Vector3(0.65f, 1.15f, 0f), new Vector3(1.28f, 2.30f, 0.06f), _mats.ClearGlass);
+
+                GameObject doorPivotR = MeshHelper.CreateGroup("Floor4DoorPivot_R", corr.transform, new Vector3(1.30f, fy, 11.4f));
+                doorPivotR.AddComponent<DoorHingeAnchor>().openAngle = -88f;
+                MeshHelper.CreateBox("Floor4GlassDoor_R", doorPivotR.transform,
+                    new Vector3(-0.65f, 1.15f, 0f), new Vector3(1.28f, 2.30f, 0.06f), _mats.ClearGlass);
+
                 MeshHelper.CreateTextSign("Floor4Sign", corr.transform,
                     new Vector3(0f, fy + 2.65f, 11.32f), new Vector3(0f, 0f, 0f),
                     "PISO #4 - LABS", _mats, new Color(0.10f, 0.28f, 0.66f), Color.white, 2.2f, 0.42f);

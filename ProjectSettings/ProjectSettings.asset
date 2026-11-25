@@ -163,14 +163,18 @@ PlayerSettings:
   useHDRDisplay: 0
   hdrBitDepth: 0
   m_ColorGamuts: 00000000i
-  targetPixelDensity: 0
+  targetPixelDensity: 30
   resolutionScalingMode: 0
   resetResolutionOnWindowResize: 0
   androidSupportedAspectRatio: 1
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier: {}
-  buildNumber: {}
+  buildNumber:
+    Standalone: 0
+    VisionOS: 0
+    iPhone: 0
+    tvOS: 0
   overrideDefaultApplicationIdentifier: 0
   AndroidBundleVersionCode: 1
   AndroidMinSdkVersion: 26
@@ -191,13 +195,13 @@ PlayerSettings:
   VertexChannelCompressionMask: 4054
   iPhoneSdkVersion: 988
   iOSSimulatorArchitecture: 0
-  iOSTargetOSVersionString: 
+  iOSTargetOSVersionString: 15.0
   tvOSSdkVersion: 0
   tvOSSimulatorArchitecture: 0
   tvOSRequireExtendedGameController: 0
-  tvOSTargetOSVersionString: 
+  tvOSTargetOSVersionString: 15.0
   VisionOSSdkVersion: 0
-  VisionOSTargetOSVersionString: 
+  VisionOSTargetOSVersionString: 1.0
   xcodeProjectType: 0
   uIPrerenderedIcon: 0
   uIRequiresPersistentWiFi: 0
@@ -328,7 +332,7 @@ PlayerSettings:
   locationUsageDescription: 
   microphoneUsageDescription: 
   bluetoothUsageDescription: 
-  macOSTargetOSVersion: 
+  macOSTargetOSVersion: 12.0
   switchNMETAOverride: 
   switchNetLibKey: 
   switchSocketMemoryPoolSize: 6144
@@ -585,7 +589,26 @@ PlayerSettings:
   webWasm2023: 1
   webEnableSubmoduleStrippingCompatibility: 0
   webProgressiveAssetLoading: 0
-  scriptingDefineSymbols: {}
+  scriptingDefineSymbols:
+    Android: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    EmbeddedLinux: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    GameCoreScarlett: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    GameCoreXboxOne: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    Kepler: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    LinuxHeadlessSimulation: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    Nintendo Switch: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    Nintendo Switch 2: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    PS4: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    PS5: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    QNX: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    Server: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    Standalone: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    VisionOS: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    WebGL: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    Windows Store Apps: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    XboxOne: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    iPhone: UNITY_MCP_READY;UNITY_MCP_DEPS_52
+    tvOS: UNITY_MCP_READY;UNITY_MCP_DEPS_52
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend: {}
