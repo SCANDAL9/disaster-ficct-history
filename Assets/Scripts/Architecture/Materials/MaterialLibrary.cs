@@ -279,6 +279,12 @@ namespace FicctModulo236.Architecture
             {
                 mat.SetFloat("_Surface", 1f);
                 mat.SetFloat("_Blend", 0f);
+                mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                mat.SetInt("_ZWrite", 0);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+                mat.DisableKeyword("_ALPHATEST_ON");
             }
             if (mat.HasProperty("_Mode"))
             {

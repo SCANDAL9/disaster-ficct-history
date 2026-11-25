@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using FicctModulo236.Architecture;
 using FicctModulo236.Interaction;
 
@@ -35,6 +37,7 @@ namespace FicctModulo236.Editor
             TestVehicleArcadePhysicsSeam();
             TestCanvasHudMigrationSeam();
             TestFirstPersonControllerInputBoundarySeam();
+            TestUrpPipelineAndMaterialsSeam();
 
             Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
         }
@@ -460,6 +463,39 @@ namespace FicctModulo236.Editor
             {
                 UnityEngine.Object.DestroyImmediate(playerObj);
             }
+        }
+
+        public static void TestUrpPipelineAndMaterialsSeam()
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urpAsset))
+                throw new Exception("[SEAM FAIL] Active render pipeline is not UniversalRenderPipelineAsset.");
+
+            if (!urpAsset.supportsHDR)
+                throw new Exception("[SEAM FAIL] URP asset should have HDR enabled for ACES/Bloom.");
+
+            // Verify MaterialLibrary produces URP/Lit materials (opaque, transparent, emissive, textured)
+            var mats = new MaterialLibrary();
+            Material[] samples = { mats.WhiteConcrete, mats.ClearGlass, mats.FluorescentGlow, mats.RedBrickPlaza, mats.AccordionGrille };
+            foreach (var mat in samples)
+            {
+                if (mat == null || mat.shader == null || mat.shader.name != "Universal Render Pipeline/Lit")
+                    throw new Exception($"[SEAM FAIL] Material {mat?.name} is not using Universal Render Pipeline/Lit (found {mat?.shader?.name}).");
+            }
+
+            if (!mats.ClearGlass.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT"))
+                throw new Exception("[SEAM FAIL] ClearGlass does not have _SURFACE_TYPE_TRANSPARENT enabled for URP.");
+
+            // Verify all generated .mat assets in Assets/Generated/Materials use URP/Lit
+            string[] matGuids = AssetDatabase.FindAssets("t:Material", new[] { "Assets/Generated/Materials" });
+            foreach (string guid in matGuids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m != null && m.shader != null && m.shader.name != "Universal Render Pipeline/Lit")
+                    throw new Exception($"[SEAM FAIL] Persisted material {path} still uses shader '{m.shader.name}' instead of URP/Lit.");
+            }
+
+            Debug.Log($"[SEAM-TEST] PASSED: URP pipeline and {matGuids.Length} persisted materials verified on Universal Render Pipeline/Lit.");
         }
 
         #endregion

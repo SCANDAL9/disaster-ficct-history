@@ -38,12 +38,15 @@ namespace FicctModulo236.Editor
         [MenuItem("FICCT/Generate Modulo 236 Scene")]
         public static void BuildAndSaveScene()
         {
+            FicctUrpPipelineSetup.EnsureUrpPipelineConfigured();
+
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             SetupLighting();
 
             var mats = new MaterialLibrary();
             var root = new GameObject("Modulo236_FICCT_World");
+            FicctUrpPipelineSetup.EnsureGlobalPostProcessVolume(root.transform);
 
             new ExteriorBuilder(mats).Build(root.transform);
             new InteriorBuilder(mats).Build(root.transform);
@@ -137,6 +140,7 @@ namespace FicctModulo236.Editor
             cam.farClipPlane = 250f;
             cam.fieldOfView = 65f;
             camObj.AddComponent<AudioListener>();
+            FicctUrpPipelineSetup.ConfigureCameraForUrp(cam);
 
             var flashObj = new GameObject("Flashlight");
             flashObj.transform.SetParent(camObj.transform, false);
@@ -207,8 +211,12 @@ namespace FicctModulo236.Editor
 
             foreach (var kvp in mats.CachedMaterials)
             {
-                if (kvp.Value.HasProperty("_MainTex") && kvp.Value.mainTexture is Texture2D t && texMap.TryGetValue(t, out Texture2D savedTex))
+                if (kvp.Value.mainTexture is Texture2D t && texMap.TryGetValue(t, out Texture2D savedTex))
+                {
                     kvp.Value.mainTexture = savedTex;
+                    if (kvp.Value.HasProperty("_BaseMap"))
+                        kvp.Value.SetTexture("_BaseMap", savedTex);
+                }
 
                 string matPath = $"Assets/Generated/Materials/{kvp.Key}.mat";
                 if (AssetDatabase.LoadAssetAtPath<Material>(matPath) == null)
