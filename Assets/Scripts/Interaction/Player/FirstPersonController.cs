@@ -39,22 +39,44 @@ namespace FicctModulo236.Interaction
 
         public void SetInputProvider(IPlayerInputProvider provider) => _inputProvider = provider;
 
-        public void SetInVehicle(bool inVehicle, Transform vehicleRoot)
+        public void SetInVehicle(bool inVehicle, Transform vehicleRoot, Vector3 seatLocalPos = default)
         {
             if (_controller != null) _controller.enabled = !inVehicle;
             if (_locomotion != null) _locomotion.enabled = !inVehicle;
             if (_view != null) _view.enabled = !inVehicle;
-            if (characterBody != null) characterBody.SetActive(!inVehicle);
 
             if (inVehicle && vehicleRoot != null)
             {
                 transform.SetParent(vehicleRoot, true);
+                transform.position = vehicleRoot.TransformPoint(seatLocalPos);
+                transform.rotation = vehicleRoot.rotation;
+                ApplySeatedPose(true);
             }
             else
             {
+                ApplySeatedPose(false);
                 transform.SetParent(null, true);
+                if (characterBody != null)
+                    characterBody.SetActive(IsThirdPerson);
             }
             this.enabled = !inVehicle;
+        }
+
+        private void ApplySeatedPose(bool seated)
+        {
+            if (characterBody != null)
+            {
+                characterBody.SetActive(seated || IsThirdPerson);
+                characterBody.transform.localPosition = seated ? new Vector3(0f, -0.45f, 0f) : Vector3.zero;
+                characterBody.transform.localRotation = Quaternion.identity;
+            }
+
+            Quaternion legRot = seated ? Quaternion.Euler(-75f, 0f, 0f) : Quaternion.identity;
+            Quaternion armRot = seated ? Quaternion.Euler(-55f, 0f, 0f) : Quaternion.identity;
+            if (leftLeg != null) leftLeg.localRotation = legRot;
+            if (rightLeg != null) rightLeg.localRotation = legRot;
+            if (leftArm != null) leftArm.localRotation = armRot;
+            if (rightArm != null) rightArm.localRotation = armRot;
         }
 
         public void BindCharacterRig(GameObject body, Transform lArm, Transform rArm, Transform lLeg, Transform rLeg)

@@ -20,45 +20,60 @@ namespace FicctModulo236.Architecture
             const string key = "Tex_MuralFront";
             if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
 
-            const int w = 128;
-            const int h = 256;
+            const int w = 256;
+            const int h = 512;
             var tex = ProceduralCanvas2D.NewTex(key, w, h);
 
-            Color darkBg = new Color(0.11f, 0.12f, 0.15f);
-            Color circuitBlue = new Color(0.28f, 0.58f, 0.88f);
-            Color techCyan = new Color(0.58f, 0.82f, 0.96f);
-            Color whiteBase = new Color(0.90f, 0.91f, 0.93f);
+            Color deepNavy = new Color(0.05f, 0.11f, 0.28f);
+            Color royalBlue = new Color(0.10f, 0.28f, 0.65f);
+            Color skyGlow = new Color(0.24f, 0.56f, 0.92f);
+            Color goldCore = new Color(0.95f, 0.72f, 0.22f);
+            Color amberRim = new Color(0.82f, 0.45f, 0.12f);
+
+            // Center of the golden emblem crest (lower-middle of the vertical pillar; Cube front face has y=0 at top)
+            float cx = w * 0.50f;
+            float cy = h * 0.62f;
 
             for (int y = 0; y < h; y++)
             {
+                float tY = y / (float)(h - 1);
+                Color baseBg = Color.Lerp(deepNavy, royalBlue, Mathf.Sin(tY * Mathf.PI) * 0.65f);
+
                 for (int x = 0; x < w; x++)
                 {
-                    if (y < 32)
+                    float dx = (x - cx) / (w * 0.5f);
+                    float dy = (y - cy) / (w * 0.5f);
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float angle = Mathf.Atan2(dy, dx);
+
+                    Color c = baseBg;
+
+                    // Subtle diagonal & radial light rays
+                    float ray = 0.5f + 0.5f * Mathf.Sin(angle * 12f + dist * 2.5f);
+                    if (dist < 1.8f)
+                        c = Color.Lerp(c, skyGlow, Mathf.Clamp01((1.6f - dist) * 0.22f * ray));
+
+                    // Outer golden aura ring
+                    float ringDist = Mathf.Abs(dist - 0.62f);
+                    if (ringDist < 0.08f)
+                        c = Color.Lerp(c, amberRim, 1f - ringDist / 0.08f);
+
+                    // Inner golden emblem disc & concentric crest rings
+                    if (dist < 0.48f)
                     {
-                        tex.SetPixel(x, y, whiteBase);
-                        continue;
+                        float innerGlow = 1f - dist / 0.48f;
+                        c = Color.Lerp(royalBlue, goldCore, Mathf.Pow(innerGlow, 0.75f) * 0.90f);
+                        if (Mathf.Abs(dist - 0.34f) < 0.025f || Mathf.Abs(dist - 0.18f) < 0.02f)
+                            c = goldCore;
                     }
 
-                    Color c = darkBg;
-                    // Diagonal & orthogonal PCB circuit traces matching photo 33
-                    bool traceV = (x == 16 || x == 26 || x == 102 || x == 112) && y > 38 && y < 220;
-                    bool traceDiagL = Mathf.Abs((x - 16) - (y - 70)) <= 1 && x >= 16 && x <= 44;
-                    bool traceDiagR = Mathf.Abs((112 - x) - (y - 90)) <= 1 && x >= 84 && x <= 112;
-                    bool topFrame = y >= 150 && y <= 230 && x >= 34 && x <= 94 &&
-                                    (x <= 36 || x >= 92 || y <= 152 || y >= 228 || Mathf.Abs(x - 64) <= 1);
+                    // Clean architectural border
+                    if (x < 6 || x >= w - 6 || y < 6 || y >= h - 6)
+                        c = Color.Lerp(c, deepNavy, 0.6f);
 
-                    if (traceV || traceDiagL || traceDiagR) c = circuitBlue;
-                    if (topFrame) c = techCyan;
                     tex.SetPixel(x, y, c);
                 }
             }
-
-            // Circuit nodes & wireframe emblem accents
-            ProceduralCanvas2D.DrawBlock(tex, 42, 94, 5, techCyan);
-            ProceduralCanvas2D.DrawBlock(tex, 82, 114, 5, techCyan);
-            ProceduralCanvas2D.DrawBlock(tex, 24, 150, 4, circuitBlue);
-            ProceduralCanvas2D.DrawBlock(tex, 100, 175, 4, circuitBlue);
-            ProceduralCanvas2D.DrawSimpleText(tex, 34, 10, "FICCT", darkBg, 2);
 
             tex.Apply();
             _textures[key] = tex;

@@ -11,7 +11,7 @@ namespace FicctModulo236.Interaction
     [RequireComponent(typeof(FirstPersonController))]
     public sealed class PlayerHUD : MonoBehaviour
     {
-        private const float InfoPanelWidth = 660f;
+        private const float InfoPanelWidth = 740f;
 
         private const string HelpControlsText =
             "<color=#93C5FD><b>Movimiento:</b></color> WASD / Stick Izq   ·   <color=#93C5FD><b>Correr:</b></color> Shift / L1   ·   <color=#93C5FD><b>Saltar:</b></color> Espacio / Cruz\n" +

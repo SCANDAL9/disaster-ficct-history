@@ -199,8 +199,8 @@ namespace FicctModulo236.Interaction
             _driverCamera = player.PlayerCamera;
             _isBeingDriven = true;
 
-            // Notify player controller
-            player.SetInVehicle(true, transform);
+            // Notify player controller and seat visible character at driverSeatLocalPos
+            player.SetInVehicle(true, transform, driverSeatLocalPos);
 
             // Initialize chase camera
             _chaseCam.ResetPosition(transform, _driverCamera);

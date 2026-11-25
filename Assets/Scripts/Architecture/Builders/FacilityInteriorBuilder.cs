@@ -82,7 +82,7 @@ namespace FicctModulo236.Architecture
             // Large continuous mirror (photo 22)
             MeshHelper.CreateBox("VanityMirror", bath.transform,
                 new Vector3(wallX + dir * 0.08f, fy + 1.55f, sinkZ),
-                new Vector3(0.04f, 0.95f, counterLen), _mats.ClearGlass, false);
+                new Vector3(0.04f, 0.95f, counterLen), _mats.Mirror, false);
             MeshHelper.CreateBox("MirrorFrame", bath.transform,
                 new Vector3(wallX + dir * 0.08f, fy + 1.55f, sinkZ),
                 new Vector3(0.06f, 1.02f, counterLen + 0.08f), _mats.AluminumMetal, false);
@@ -127,8 +127,8 @@ namespace FicctModulo236.Architecture
             float wallX = minX; // 1.70f (corridor wall)
             float clearH = _clearHeight;
 
-            float openZ0 = 14.0f;
-            float openZ1 = 18.0f;
+            float openZ0 = zStart + 2.6f;
+            float openZ1 = zStart + 6.6f;
             float openMidZ = (openZ0 + openZ1) * 0.5f;
 
             MeshHelper.CreateBox("SrvWallPre", srv.transform,
@@ -168,20 +168,20 @@ namespace FicctModulo236.Architecture
                 "ATENCION AL ESTUDIANTE", _mats, new Color(0.10f, 0.28f, 0.66f), Color.white, 2.4f, 0.35f);
 
             // Waiting benches for students
-            BuildStudentBench(srv.transform, new Vector3(0.75f, fy, 14.5f), 90f);
-            BuildStudentBench(srv.transform, new Vector3(0.75f, fy, 17.5f), 90f);
+            BuildStudentBench(srv.transform, new Vector3(0.75f, fy, zStart + 3.1f), 90f);
+            BuildStudentBench(srv.transform, new Vector3(0.75f, fy, zStart + 6.1f), 90f);
 
             // Inside office desk & PCs
             MeshHelper.CreateBox("InsideDesk1", srv.transform,
-                new Vector3(3.2f, fy + 0.38f, 15.0f), new Vector3(1.4f, 0.75f, 0.8f), _mats.DeskWhite);
+                new Vector3(3.2f, fy + 0.38f, zStart + 3.6f), new Vector3(1.4f, 0.75f, 0.8f), _mats.DeskWhite);
             MeshHelper.CreateBox("InsideDesk2", srv.transform,
-                new Vector3(3.2f, fy + 0.38f, 17.0f), new Vector3(1.4f, 0.75f, 0.8f), _mats.DeskWhite);
+                new Vector3(3.2f, fy + 0.38f, zStart + 5.6f), new Vector3(1.4f, 0.75f, 0.8f), _mats.DeskWhite);
             MeshHelper.CreateBox("InsideMon1", srv.transform,
-                new Vector3(2.8f, fy + 0.98f, 15.0f), new Vector3(0.48f, 0.30f, 0.04f), _mats.MonitorScreen, false);
+                new Vector3(2.8f, fy + 0.98f, zStart + 3.6f), new Vector3(0.48f, 0.30f, 0.04f), _mats.MonitorScreen, false);
             MeshHelper.CreateBox("InsideMon2", srv.transform,
-                new Vector3(2.8f, fy + 0.98f, 17.0f), new Vector3(0.48f, 0.30f, 0.04f), _mats.MonitorScreen, false);
+                new Vector3(2.8f, fy + 0.98f, zStart + 5.6f), new Vector3(0.48f, 0.30f, 0.04f), _mats.MonitorScreen, false);
 
-            InteriorLightingHelper.AddCeilingLight(srv.transform, new Vector3(3.2f, fy + clearH - 0.03f, 16.0f), _mats.FluorescentGlow, true);
+            InteriorLightingHelper.AddCeilingLight(srv.transform, new Vector3(3.2f, fy + clearH - 0.03f, zStart + 4.6f), _mats.FluorescentGlow, true);
         }
 
         public void BuildSnackKiosk(Transform parent, float fy, float minX, float maxX, float zStart, float zEnd)
@@ -190,8 +190,8 @@ namespace FicctModulo236.Architecture
             float wallX = minX; // 1.70f (corridor wall)
             float clearH = _clearHeight;
 
-            float openZ0 = 23.5f;
-            float openZ1 = 28.5f;
+            float openZ0 = zStart + 1.9f;
+            float openZ1 = zStart + 6.9f;
             float openMidZ = (openZ0 + openZ1) * 0.5f;
 
             MeshHelper.CreateBox("KioskWallPre", kiosk.transform,
@@ -213,17 +213,17 @@ namespace FicctModulo236.Architecture
 
             // Glass refrigerated drink cooler (photo 63)
             MeshHelper.CreateBox("DrinkCooler", kiosk.transform,
-                new Vector3(3.4f, fy + 1.05f, 24.5f),
+                new Vector3(3.4f, fy + 1.05f, zStart + 2.9f),
                 new Vector3(0.70f, 2.10f, 0.90f), _mats.DrinkCooler, false);
 
             // Multi-tiered snack display shelves (photo 63)
             MeshHelper.CreateBox("SnackShelfRack", kiosk.transform,
-                new Vector3(3.4f, fy + 0.90f, 27.0f),
+                new Vector3(3.4f, fy + 0.90f, zStart + 5.4f),
                 new Vector3(0.50f, 1.80f, 1.40f), _mats.DarkMetal, false);
             for (int s = 0; s < 4; s++)
             {
                 MeshHelper.CreateBox($"SnackTier_{s}", kiosk.transform,
-                    new Vector3(3.2f, fy + 0.40f + s * 0.38f, 27.0f),
+                    new Vector3(3.2f, fy + 0.40f + s * 0.38f, zStart + 5.4f),
                     new Vector3(0.40f, 0.18f, 1.30f), _mats.GetSignMaterial($"SNACK_{s}", Color.yellow, Color.red), false);
             }
 
@@ -231,7 +231,7 @@ namespace FicctModulo236.Architecture
                 new Vector3(wallX - 0.11f, fy + 2.85f, openMidZ), new Vector3(0f, 90f, 0f),
                 "SNACK FICCT", _mats, new Color(0.85f, 0.15f, 0.15f), Color.white, 2.4f, 0.35f);
 
-            InteriorLightingHelper.AddCeilingLight(kiosk.transform, new Vector3(3.2f, fy + clearH - 0.03f, 26.0f), _mats.FluorescentGlow, true);
+            InteriorLightingHelper.AddCeilingLight(kiosk.transform, new Vector3(3.2f, fy + clearH - 0.03f, zStart + 4.4f), _mats.FluorescentGlow, true);
         }
 
         public void BuildStudentBench(Transform parent, Vector3 pos, float rotY)

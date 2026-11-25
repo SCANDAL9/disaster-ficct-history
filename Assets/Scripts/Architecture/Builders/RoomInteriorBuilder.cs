@@ -31,16 +31,16 @@ namespace FicctModulo236.Architecture
 
             // 3D Silver lettering sign above library entrance (photo 61)
             MeshHelper.CreateBox("LibrarySignBoard", lib.transform,
-                new Vector3(wallX + 0.11f, fy + 2.75f, 16.5f),
+                new Vector3(wallX + 0.11f, fy + 2.75f, zStart + 5.1f),
                 new Vector3(0.04f, 0.65f, 4.2f), _mats.LibrarySign, false);
 
             // Folding accordion steel security grille (photo 62)
             MeshHelper.CreateBox("AccordionGrille", lib.transform,
-                new Vector3(wallX + 0.10f, fy + 1.20f, 14.2f),
+                new Vector3(wallX + 0.10f, fy + 1.20f, zStart + 2.8f),
                 new Vector3(0.05f, 2.30f, 1.60f), _mats.AccordionGrille, false);
 
             // Double glass entrance door with blue frame (photos 56, 57, 60)
-            GameObject pivot = MeshHelper.CreateGroup("LibDoorPivot", lib.transform, new Vector3(wallX, fy, 16.0f));
+            GameObject pivot = MeshHelper.CreateGroup("LibDoorPivot", lib.transform, new Vector3(wallX, fy, zStart + 4.6f));
             pivot.AddComponent<DoorHingeAnchor>().openAngle = -85f;
             MeshHelper.CreateBox("LibDoorLeaf", pivot.transform,
                 new Vector3(0f, 1.12f, 0.85f), new Vector3(0.06f, 2.25f, 1.70f), _mats.ClearGlass);
@@ -49,20 +49,20 @@ namespace FicctModulo236.Architecture
 
             // Electronic anti-theft security sensor gates (photo 57)
             MeshHelper.CreateBox("SecurityGate1", lib.transform,
-                new Vector3(wallX - 0.70f, fy + 0.75f, 15.4f), new Vector3(0.08f, 1.50f, 0.38f), _mats.AluminumMetal, false);
+                new Vector3(wallX - 0.70f, fy + 0.75f, zStart + 4.0f), new Vector3(0.08f, 1.50f, 0.38f), _mats.AluminumMetal, false);
             MeshHelper.CreateBox("SecurityGate2", lib.transform,
-                new Vector3(wallX - 0.70f, fy + 0.75f, 16.6f), new Vector3(0.08f, 1.50f, 0.38f), _mats.AluminumMetal, false);
+                new Vector3(wallX - 0.70f, fy + 0.75f, zStart + 5.2f), new Vector3(0.08f, 1.50f, 0.38f), _mats.AluminumMetal, false);
 
             // Librarian circulation counter & PC
             MeshHelper.CreateBox("LibrarianCounter", lib.transform,
-                new Vector3(wallX - 1.8f, fy + 0.55f, 14.5f), new Vector3(1.6f, 1.05f, 0.75f), _mats.WoodBrown, true);
+                new Vector3(wallX - 1.8f, fy + 0.55f, zStart + 3.1f), new Vector3(1.6f, 1.05f, 0.75f), _mats.WoodBrown, true);
             MeshHelper.CreateBox("LibMonitor", lib.transform,
-                new Vector3(wallX - 1.8f, fy + 1.25f, 14.5f), new Vector3(0.48f, 0.30f, 0.04f), _mats.MonitorScreen, false);
+                new Vector3(wallX - 1.8f, fy + 1.25f, zStart + 3.1f), new Vector3(0.48f, 0.30f, 0.04f), _mats.MonitorScreen, false);
 
             // Reading & study tables (photo 60)
             for (int t = 0; t < 3; t++)
             {
-                float tz = 19.5f + t * 3.4f;
+                float tz = zStart + 8.1f + t * 3.4f;
                 MeshHelper.CreateBox($"StudyTable_{t}", lib.transform,
                     new Vector3(-4.6f, fy + 0.38f, tz), new Vector3(2.40f, 0.75f, 1.20f), _mats.WoodBrown, true);
 
@@ -75,7 +75,7 @@ namespace FicctModulo236.Architecture
             // Metal book stack shelving filled with books (photo 60)
             for (int s = 0; s < 4; s++)
             {
-                float sz = 19.0f + s * 3.2f;
+                float sz = zStart + 7.6f + s * 3.2f;
                 float sx = -6.4f;
                 MeshHelper.CreateBox($"BookStack_{s}", lib.transform,
                     new Vector3(sx, fy + 1.15f, sz), new Vector3(0.65f, 2.25f, 2.60f), _mats.DarkMetal, true);
@@ -89,8 +89,8 @@ namespace FicctModulo236.Architecture
                 }
             }
 
-            InteriorLightingHelper.AddCeilingLight(lib.transform, new Vector3(-4.5f, fy + clearH - 0.03f, 16.0f), _mats.FluorescentGlow, true);
-            InteriorLightingHelper.AddCeilingLight(lib.transform, new Vector3(-4.5f, fy + clearH - 0.03f, 24.0f), _mats.FluorescentGlow, false);
+            InteriorLightingHelper.AddCeilingLight(lib.transform, new Vector3(-4.5f, fy + clearH - 0.03f, zStart + 4.6f), _mats.FluorescentGlow, true);
+            InteriorLightingHelper.AddCeilingLight(lib.transform, new Vector3(-4.5f, fy + clearH - 0.03f, zStart + 12.6f), _mats.FluorescentGlow, false);
         }
 
         public void BuildStandardClassroomInterior(
