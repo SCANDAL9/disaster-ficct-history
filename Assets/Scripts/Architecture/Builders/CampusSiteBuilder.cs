@@ -45,9 +45,9 @@ namespace FicctModulo236.Architecture
             GameObject ground = MeshHelper.CreateGroup("GroundPlanes", parent);
 
             MeshHelper.CreateBox("CampusBaseGround", ground.transform,
-                new Vector3(0f, -0.48f, 20f), new Vector3(120f, 0.20f, 110f), _mats.GrassGreen);
+                new Vector3(0f, -0.50f, 20f), new Vector3(120f, 0.20f, 110f), _mats.GrassGreen);
             MeshHelper.CreateBox("MainBrickPlaza", ground.transform,
-                new Vector3(-20.0f, -0.34f, 25.0f), new Vector3(22.0f, 0.14f, 68.0f), _mats.RedBrickPlaza);
+                new Vector3(-20.0f, -0.34f, 28.0f), new Vector3(22.0f, 0.14f, 62.0f), _mats.RedBrickPlaza);
             MeshHelper.CreateBox("FrontCheckeredApron", ground.transform,
                 new Vector3(0f, -0.34f, -7.5f), new Vector3(48.0f, 0.14f, 9.0f), _mats.TileFloor);
 

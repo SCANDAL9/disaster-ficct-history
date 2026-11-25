@@ -23,25 +23,42 @@ namespace FicctModulo236.Architecture
             const int w = 128;
             const int h = 256;
             var tex = ProceduralCanvas2D.NewTex(key, w, h);
-            Vector2 center = new Vector2(0.5f, 0.42f);
+
+            Color darkBg = new Color(0.11f, 0.12f, 0.15f);
+            Color circuitBlue = new Color(0.28f, 0.58f, 0.88f);
+            Color techCyan = new Color(0.58f, 0.82f, 0.96f);
+            Color whiteBase = new Color(0.90f, 0.91f, 0.93f);
 
             for (int y = 0; y < h; y++)
             {
-                float ny = y / (float)h;
                 for (int x = 0; x < w; x++)
                 {
-                    float nx = x / (float)w;
-                    float dist = Vector2.Distance(new Vector2(nx, ny), center);
-                    Color deepBlue = new Color(0.07f, 0.16f, 0.42f);
-                    Color skyBlue = new Color(0.16f, 0.38f, 0.72f);
-                    Color gold = new Color(0.86f, 0.68f, 0.20f);
+                    if (y < 32)
+                    {
+                        tex.SetPixel(x, y, whiteBase);
+                        continue;
+                    }
 
-                    Color c = Color.Lerp(skyBlue, deepBlue, Mathf.Clamp01(dist * 1.9f));
-                    if (dist < 0.22f && dist > 0.14f) c = Color.Lerp(c, gold, 0.85f);
-                    if (dist < 0.09f) c = Color.Lerp(c, gold, 0.65f);
+                    Color c = darkBg;
+                    // Diagonal & orthogonal PCB circuit traces matching photo 33
+                    bool traceV = (x == 16 || x == 26 || x == 102 || x == 112) && y > 38 && y < 220;
+                    bool traceDiagL = Mathf.Abs((x - 16) - (y - 70)) <= 1 && x >= 16 && x <= 44;
+                    bool traceDiagR = Mathf.Abs((112 - x) - (y - 90)) <= 1 && x >= 84 && x <= 112;
+                    bool topFrame = y >= 150 && y <= 230 && x >= 34 && x <= 94 &&
+                                    (x <= 36 || x >= 92 || y <= 152 || y >= 228 || Mathf.Abs(x - 64) <= 1);
+
+                    if (traceV || traceDiagL || traceDiagR) c = circuitBlue;
+                    if (topFrame) c = techCyan;
                     tex.SetPixel(x, y, c);
                 }
             }
+
+            // Circuit nodes & wireframe emblem accents
+            ProceduralCanvas2D.DrawBlock(tex, 42, 94, 5, techCyan);
+            ProceduralCanvas2D.DrawBlock(tex, 82, 114, 5, techCyan);
+            ProceduralCanvas2D.DrawBlock(tex, 24, 150, 4, circuitBlue);
+            ProceduralCanvas2D.DrawBlock(tex, 100, 175, 4, circuitBlue);
+            ProceduralCanvas2D.DrawSimpleText(tex, 34, 10, "FICCT", darkBg, 2);
 
             tex.Apply();
             _textures[key] = tex;

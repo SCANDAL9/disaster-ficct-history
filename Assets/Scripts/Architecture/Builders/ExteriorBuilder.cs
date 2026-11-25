@@ -221,13 +221,38 @@ namespace FicctModulo236.Architecture
                 new Vector3(-1.1f, -0.14f, -0.8f), new Vector3(2.0f, 0.12f, 2.15f),
                 new Vector3(-7.6f, 0f, 0f), _mats.TileFloor);
 
-            BuildBalconyRailing(approach.transform, new Vector3(-2.35f, 0f, -5.5f), new Vector3(-2.35f, 0f, 0.2f), 0.90f);
-            BuildBalconyRailing(approach.transform, new Vector3(2.35f, 0f, -5.5f), new Vector3(2.35f, 0f, 0.2f), 0.90f);
+            // Anchor entrance railings down to ground pavement (-0.27f) with concrete curbs
+            MeshHelper.CreateBox("ApproachCurb_L", approach.transform,
+                new Vector3(-2.35f, -0.14f, -2.65f), new Vector3(0.18f, 0.28f, 5.7f), _mats.LightGreyConcrete);
+            MeshHelper.CreateBox("ApproachCurb_R", approach.transform,
+                new Vector3(2.35f, -0.14f, -2.65f), new Vector3(0.18f, 0.28f, 5.7f), _mats.LightGreyConcrete);
 
-            MeshHelper.CreateBox("Hedge_Left", approach.transform,
-                new Vector3(-3.3f, 0.45f, -2.1f), new Vector3(1.15f, 0.95f, 4.4f), _mats.FoliageDark);
-            MeshHelper.CreateBox("Hedge_Right", approach.transform,
-                new Vector3(3.3f, 0.45f, -2.1f), new Vector3(1.15f, 0.95f, 4.4f), _mats.FoliageDark);
+            BuildBalconyRailing(approach.transform, new Vector3(-2.35f, -0.27f, -5.5f), new Vector3(-2.35f, -0.27f, 0.2f), 1.17f);
+            BuildBalconyRailing(approach.transform, new Vector3(2.35f, -0.27f, -5.5f), new Vector3(2.35f, -0.27f, 0.2f), 1.17f);
+
+            BuildOrganicHedgeRow(approach.transform, "Hedge_Left", -3.3f, -2.1f);
+            BuildOrganicHedgeRow(approach.transform, "Hedge_Right", 3.3f, -2.1f);
+        }
+
+        private void BuildOrganicHedgeRow(Transform parent, string name, float x, float centerZ)
+        {
+            GameObject hedge = MeshHelper.CreateGroup(name, parent, new Vector3(x, -0.27f, centerZ));
+            MeshHelper.CreateBox("PlanterBorder", hedge.transform,
+                new Vector3(0f, 0.12f, 0f), new Vector3(1.20f, 0.24f, 4.45f), _mats.LightGreyConcrete);
+
+            for (int i = 0; i < 7; i++)
+            {
+                float z = -1.75f + i * 0.58f;
+                float xOff = ((i % 2 == 0) ? 0.08f : -0.08f);
+                float r = 0.46f + (i % 3) * 0.06f;
+
+                var puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                puff.name = $"Shrub_{i}";
+                puff.transform.SetParent(hedge.transform, false);
+                puff.transform.localPosition = new Vector3(xOff, 0.48f + (i % 2) * 0.06f, z);
+                puff.transform.localScale = new Vector3(r * 2.1f, r * 1.65f, r * 2.1f);
+                puff.GetComponent<MeshRenderer>().sharedMaterial = i % 2 == 0 ? _mats.FoliageDark : _mats.FoliageGreen;
+            }
         }
 
         private void BuildFrontLouverPanel(Transform parent, float floorY, float z, float width, float height)

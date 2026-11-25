@@ -23,8 +23,9 @@ namespace FicctModulo236.Interaction
         [SerializeField] private float acceleration = 18f;
         [SerializeField] private float reverseSpeedKmh = 24f;
         [SerializeField] private float brakeForce = 28f;
-        [SerializeField] private float maxSteerAngle = 32f;
-        [SerializeField] private float steerSensitivity = 3.2f;
+        [SerializeField] private float maxSteerAngle = 34f;
+        [SerializeField] private float steerSensitivity = 4.0f;
+        [SerializeField] private float yawTurnRate = 78f;
 
         [Header("Suspension & Stability")]
         [SerializeField] private float suspensionRestLength = 0.55f;
@@ -95,21 +96,35 @@ namespace FicctModulo236.Interaction
 
             if (vehicleType == VehicleType.Motorcycle)
             {
-                maxSpeedKmh = 85f;
-                acceleration = 24f;
-                maxSteerAngle = 28f;
+                maxSpeedKmh = 92f;
+                acceleration = 28f;
+                reverseSpeedKmh = 12f;
+                maxSteerAngle = 36f;
+                steerSensitivity = 5.5f;
+                yawTurnRate = 118f;
+                tireGrip = 13.5f;
                 _chaseCam.Configure(4.2f, 1.75f);
             }
             else if (vehicleType == VehicleType.SUV)
             {
                 maxSpeedKmh = 68f;
-                acceleration = 16f;
+                acceleration = 16.5f;
+                reverseSpeedKmh = 22f;
+                maxSteerAngle = 30f;
+                steerSensitivity = 3.0f;
+                yawTurnRate = 62f;
+                tireGrip = 9.0f;
                 _chaseCam.Configure(5.8f, 2.3f);
             }
             else
             {
-                maxSpeedKmh = 75f;
-                acceleration = 19f;
+                maxSpeedKmh = 78f;
+                acceleration = 20f;
+                reverseSpeedKmh = 26f;
+                maxSteerAngle = 34f;
+                steerSensitivity = 4.0f;
+                yawTurnRate = 78f;
+                tireGrip = 11.5f;
                 _chaseCam.Configure(5.4f, 2.0f);
             }
         }
@@ -341,33 +356,35 @@ namespace FicctModulo236.Interaction
                 float grip = handbrake ? tireGrip * 0.22f : tireGrip;
                 _rb.AddForce(-lateralVel * grip, ForceMode.Acceleration);
 
-                // 4. Steering Yaw Torque
-                if (Mathf.Abs(_currentSteerAngle) > 0.1f)
+                // 4. Realistic bicycle/Ackermann steering yaw & motorcycle banking
+                float absSpeed = Mathf.Abs(forwardSpeed);
+                float deltaYaw = 0f;
+                if (absSpeed > 0.25f && Mathf.Abs(_currentSteerAngle) > 0.1f)
                 {
-                    float turnDir = Mathf.Sign(forwardSpeed >= -0.2f ? 1f : -1f);
-                    float turnFactor = Mathf.Clamp(Mathf.Abs(forwardSpeed) * 0.35f, 0.25f, 1.35f);
-                    float turnTorque = (_currentSteerAngle / maxSteerAngle) * 3.4f * turnDir * turnFactor;
-                    _rb.AddTorque(up * turnTorque, ForceMode.Acceleration);
+                    float turnDir = forwardSpeed >= 0f ? 1f : -1f;
+                    float lowSpeedRamp = Mathf.Clamp01(absSpeed / 3.5f);
+                    float highSpeedDamp = Mathf.Lerp(1.0f, 0.58f, Mathf.Clamp01(Mathf.Abs(forwardSpeedKmh) / maxSpeedKmh));
+                    float steerNorm = _currentSteerAngle / maxSteerAngle;
+                    deltaYaw = steerNorm * yawTurnRate * lowSpeedRamp * highSpeedDamp * turnDir * Time.fixedDeltaTime;
                 }
+
+                Vector3 euler = transform.rotation.eulerAngles;
+                float newYaw = euler.y + deltaYaw;
+                float targetRoll = 0f;
+                if (vehicleType == VehicleType.Motorcycle)
+                {
+                    targetRoll = -(_currentSteerAngle / maxSteerAngle) * Mathf.Clamp01(Mathf.Abs(forwardSpeedKmh) / 18f) * 26f;
+                }
+                float newRoll = Mathf.LerpAngle(euler.z, targetRoll, Time.fixedDeltaTime * 7f);
+                float newPitch = Mathf.LerpAngle(euler.x, 0f, Time.fixedDeltaTime * 8f);
+                _rb.angularVelocity = Vector3.zero;
+                _rb.MoveRotation(Quaternion.Euler(newPitch, newYaw, newRoll));
             }
-
-            // 5. Upright Self-Righting Stabilization (prevents glitchy rollovers)
-            Vector3 predictedUp = Quaternion.AngleAxis(
-                _rb.angularVelocity.magnitude * Mathf.Rad2Deg * 0.1f / 10f,
-                _rb.angularVelocity
-            ) * transform.up;
-
-            Vector3 torqueVector = Vector3.Cross(predictedUp, Vector3.up);
-            _rb.AddTorque(torqueVector * 45f, ForceMode.Acceleration);
-
-            // 6. Motorcycle Banking / Lean into turns
-            if (vehicleType == VehicleType.Motorcycle)
+            else
             {
-                float targetRoll = -(_currentSteerAngle / maxSteerAngle) * Mathf.Clamp01(Mathf.Abs(forwardSpeedKmh) / 20f) * 22f;
-                Quaternion currentRot = transform.rotation;
-                Vector3 euler = currentRot.eulerAngles;
-                euler.z = Mathf.LerpAngle(euler.z, targetRoll, Time.fixedDeltaTime * 6f);
-                _rb.MoveRotation(Quaternion.Euler(euler.x, euler.y, euler.z));
+                // Airborne stabilization
+                Vector3 euler = transform.rotation.eulerAngles;
+                _rb.MoveRotation(Quaternion.Euler(Mathf.LerpAngle(euler.x, 0f, Time.fixedDeltaTime * 4f), euler.y, Mathf.LerpAngle(euler.z, 0f, Time.fixedDeltaTime * 4f)));
             }
 
             // Update Engine RPM for synthesized sound
