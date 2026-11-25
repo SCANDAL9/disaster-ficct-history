@@ -45,18 +45,18 @@ namespace FicctModulo236.Architecture
         public const float DoorHeight = 2.25f;
         public const float AlcoveDepth = 0.55f;
 
-        // Elevator core (right side of circulation core, recessed to X = 3.45m, facing -X into lobby)
+        // Elevator core (right side of circulation core, recessed to X = 3.45m, Z = 6.80..12.30m leaving ~2.2m to Atención al Estudiante)
         public const float ElevatorWallX = 3.45f;
         public const float ElevatorShaftDepth = 2.15f;
         public const float ElevatorDoorWidth = 1.10f;
         public const float ElevatorDoorHeight = 2.20f;
-        public static readonly float[] ElevatorCentersZ = { 6.10f, 8.70f };
+        public static readonly float[] ElevatorCentersZ = { 8.25f, 10.85f };
 
-        // Main & rear stairwells (main stairs on left side aligned with trimmed elevator block)
+        // Main & rear stairwells (main stairs on left side aligned with trimmed elevator block Z = 6.80..12.30m)
         public const float MainStairMinX = -7.45f;
         public const float MainStairMaxX = -2.65f;
-        public const float MainStairMinZ = 4.65f;
-        public const float MainStairMaxZ = 10.15f;
+        public const float MainStairMinZ = 6.80f;
+        public const float MainStairMaxZ = 12.30f;
 
         public const float RearStairMinX = -1.55f;
         public const float RearStairMaxX = 1.55f;

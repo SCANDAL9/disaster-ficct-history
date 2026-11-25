@@ -174,6 +174,11 @@ namespace FicctModulo236.Architecture
                 new Vector3(maxX, fy + clearH * 0.5f, (zStart + zEnd) * 0.5f),
                 new Vector3(BuildingSpec.WallThickness, clearH, zEnd - zStart), _mats.WarmWall);
 
+            // Blue mailbox on white wall to the left of the service window (photo 41)
+            MeshHelper.CreateBox("SrvBlueMailbox", srv.transform,
+                new Vector3(winX0 - 0.85f, fy + 1.45f, frontZ - 0.11f),
+                new Vector3(0.42f, 0.48f, 0.08f), _mats.RoyalBlue, false);
+
             // Corkboard & wooden door to the right of the window (exact match to photo 37)
             MeshHelper.CreateBox("SrvCorkBoard", srv.transform,
                 new Vector3(4.25f, fy + 1.55f, frontZ - 0.11f),

@@ -45,7 +45,7 @@ namespace FicctModulo236.Architecture
             GameObject slabs = MeshHelper.CreateGroup("FloorSlabs", parent);
             Rect[] openings =
             {
-                new Rect(3.40f, 4.65f, 2.30f, 5.50f), // Trimmed 2-elevator shaft (right side)
+                new Rect(3.40f, 6.80f, 2.30f, 5.50f), // Trimmed 2-elevator shaft (right side, Z = 6.80..12.30)
                 new Rect(BuildingSpec.MainStairMinX, BuildingSpec.MainStairMinZ,
                     BuildingSpec.MainStairMaxX - BuildingSpec.MainStairMinX,
                     BuildingSpec.MainStairMaxZ - BuildingSpec.MainStairMinZ)
