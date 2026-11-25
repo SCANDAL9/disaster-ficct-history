@@ -290,34 +290,100 @@ namespace FicctModulo236.Editor
         [MenuItem("FICCT/Planta Baja/Aislar Vista 2D PB")]
         public static void IsolatePlantaBaja2D()
         {
-            var upperFloors = GameObject.Find("UpperFloors");
-            if (upperFloors != null) upperFloors.SetActive(false);
-            var upperSlabs = GameObject.Find("UpperFloorSlabs");
-            if (upperSlabs != null) upperSlabs.SetActive(false);
+            IsolateFloor2D(0);
+        }
+
+        [MenuItem("FICCT/Pisos Superiores/Aislar Piso 1 (2D)")]
+        public static void IsolatePiso1_2D() => IsolateFloor2D(1);
+
+        [MenuItem("FICCT/Pisos Superiores/Aislar Piso 2 (2D)")]
+        public static void IsolatePiso2_2D() => IsolateFloor2D(2);
+
+        [MenuItem("FICCT/Pisos Superiores/Aislar Piso 3 (2D)")]
+        public static void IsolatePiso3_2D() => IsolateFloor2D(3);
+
+        [MenuItem("FICCT/Pisos Superiores/Aislar Piso 4 (2D)")]
+        public static void IsolatePiso4_2D() => IsolateFloor2D(4);
+
+        public static void IsolateFloor2D(int floor)
+        {
             var exterior = GameObject.Find("ExteriorShell");
             if (exterior != null) exterior.SetActive(false);
 
+            var floor0 = GameObject.Find("Floor_0");
+            if (floor0 != null) floor0.SetActive(floor == 0);
+
+            var upperFloors = GameObject.Find("UpperFloors");
+            if (upperFloors != null)
+            {
+                upperFloors.SetActive(floor > 0);
+                for (int f = 1; f < BuildingSpec.FloorCount; f++)
+                {
+                    var flObj = upperFloors.transform.Find($"Floor_{f}");
+                    if (flObj != null) flObj.gameObject.SetActive(f == floor);
+                }
+            }
+
+            var upperSlabs = GameObject.Find("UpperFloorSlabs");
+            if (upperSlabs != null)
+            {
+                upperSlabs.SetActive(floor > 0);
+                for (int f = 1; f < BuildingSpec.FloorCount; f++)
+                {
+                    var slabAbove = upperSlabs.transform.Find($"Slab_F{f}");
+                    if (slabAbove != null) slabAbove.gameObject.SetActive(f < floor);
+
+                    var ceilAbove = upperSlabs.transform.Find($"Ceiling_F{f - 1}");
+                    if (ceilAbove != null) ceilAbove.gameObject.SetActive(f - 1 < floor);
+
+                    var balc = upperSlabs.transform.Find(f == 1 ? "Slab_F1_Balcony" : $"Slab_F{f}_FrontBay");
+                    if (balc != null) balc.gameObject.SetActive(f <= floor);
+                }
+
+                var topCeil = upperSlabs.transform.Find("Slab_Ceiling_F4");
+                if (topCeil != null) topCeil.gameObject.SetActive(false);
+            }
+
+            float targetY = BuildingSpec.FloorY(floor);
             var sceneView = SceneView.lastActiveSceneView ?? EditorWindow.GetWindow<SceneView>();
             if (sceneView != null)
             {
                 sceneView.orthographic = true;
                 sceneView.in2DMode = false;
-                sceneView.LookAt(new Vector3(0f, 0f, 24.5f), Quaternion.Euler(90f, 0f, 0f), 32f);
+                sceneView.LookAt(new Vector3(0f, targetY, 24.5f), Quaternion.Euler(90f, 0f, 0f), 32f);
                 sceneView.Repaint();
                 sceneView.Focus();
             }
-            Debug.Log("[FICCT] Planta Baja aislada en vista 2D superior para edición.");
+            Debug.Log($"[FICCT] Piso {floor} aislado en vista 2D superior para edición arquitectónica.");
         }
 
         [MenuItem("FICCT/Planta Baja/Restaurar Vista 3D Completa")]
         public static void RestoreFullBuilding3D()
         {
-            var upperFloors = GameObject.Find("UpperFloors");
-            if (upperFloors != null) upperFloors.SetActive(true);
-            var upperSlabs = GameObject.Find("UpperFloorSlabs");
-            if (upperSlabs != null) upperSlabs.SetActive(true);
             var exterior = GameObject.Find("ExteriorShell");
             if (exterior != null) exterior.SetActive(true);
+
+            var floor0 = GameObject.Find("Floor_0");
+            if (floor0 != null) floor0.SetActive(true);
+
+            var upperFloors = GameObject.Find("UpperFloors");
+            if (upperFloors != null)
+            {
+                upperFloors.SetActive(true);
+                for (int f = 1; f < BuildingSpec.FloorCount; f++)
+                {
+                    var flObj = upperFloors.transform.Find($"Floor_{f}");
+                    if (flObj != null) flObj.gameObject.SetActive(true);
+                }
+            }
+
+            var upperSlabs = GameObject.Find("UpperFloorSlabs");
+            if (upperSlabs != null)
+            {
+                upperSlabs.SetActive(true);
+                foreach (Transform child in upperSlabs.transform)
+                    child.gameObject.SetActive(true);
+            }
 
             if (SceneView.lastActiveSceneView != null)
             {

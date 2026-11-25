@@ -20,6 +20,8 @@ namespace FicctModulo236.Editor
     public sealed class FicctDashboardWindow : EditorWindow
     {
         private Vector2 _scrollPos;
+        private int _selectedFloorTab = 0;
+        private readonly string[] _floorTabNames = { "PB (P0)", "Piso 1", "Piso 2", "Piso 3", "Piso 4" };
         private bool _showZoneList = true;
         private bool _showToolStatus = true;
 
@@ -129,17 +131,26 @@ namespace FicctModulo236.Editor
 
         private void DrawSceneViewModes()
         {
-            EditorGUILayout.LabelField("VISTA DE ESCENA Y EDICIÓN", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("VISTA DE ESCENA Y EDICIÓN POR PISOS (2D / 3D)", EditorStyles.boldLabel);
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
 
+            EditorGUILayout.LabelField("Aislar Nivel en Modo Plano 2D (Ortográfico):", EditorStyles.miniLabel);
+            EditorGUILayout.BeginHorizontal();
             GUI.backgroundColor = new Color(0.2f, 0.7f, 0.3f);
-            if (GUILayout.Button("📐 Cargar & Aislar Planta Baja (Modo Edición 2D)", GUILayout.Height(34)))
+            for (int f = 0; f < BuildingSpec.FloorCount; f++)
             {
-                EnsureSceneOpenAndIsolate2D();
+                if (GUILayout.Button(f == 0 ? "PB" : $"P{f}", GUILayout.Height(30)))
+                {
+                    EnsureSceneOpen();
+                    _selectedFloorTab = f;
+                    FicctSceneGenerator.IsolateFloor2D(f);
+                    FocusOnObject(f == 0 ? "PB_01_Vestibulo_Ingreso" : $"F{f}_01_Mirador_Lounge");
+                }
             }
             GUI.backgroundColor = Color.white;
+            EditorGUILayout.EndHorizontal();
 
-            EditorGUILayout.Space(2);
+            EditorGUILayout.Space(4);
 
             if (GUILayout.Button("🏢 Restaurar Vista 3D Completa del Edificio", GUILayout.Height(26)))
             {
@@ -197,20 +208,82 @@ namespace FicctModulo236.Editor
 
         private void DrawZoneQuickSelector()
         {
-            _showZoneList = EditorGUILayout.Foldout(_showZoneList, "Zonas Arquitectónicas Planta Baja (9 Áreas)", true);
+            _showZoneList = EditorGUILayout.Foldout(_showZoneList, "Navegador de Zonas y Aulas por Nivel", true);
             if (!_showZoneList) return;
 
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
 
-            DrawZoneButton("PB_01_Vestibulo_Ingreso", "01. Vestíbulo Ingreso (Z: 0 a 13.5m, X: -2.65 a 3.45m)");
-            DrawZoneButton("PB_02_Escaleras_Y_Oficina", "02. Escaleras y Oficina PB (Z: 5.8 a 11.3m, X: -7.45 a -2.65m)");
-            DrawZoneButton("PB_03_Ascensores_Lobby", "03. Ascensores Lobby PB (Z: 5.8 a 11.3m, X: 3.45 a 7.45m)");
-            DrawZoneButton("PB_04_Atencion_Al_Estudiante", "04. Atención al Estudiante (Z: 13.5 a 19.0m, X: -7.45 a 7.45m)");
-            DrawZoneButton("PB_05_Gran_Biblioteca", "05. Gran Biblioteca PB (Z: 19.0 a 39.0m, X: -7.45 a 7.45m)");
-            DrawZoneButton("PB_06_Galeria_Abierta_Derecha", "06. Galería Derecha Semi-Exterior (Z: 13.5 a 45.4m, X: 7.45 a 9.45m)");
-            DrawZoneButton("PB_07_Centro_Interno", "07. Centro Interno de Estudiantes (Z: 39.0 a 45.4m, X: -7.45 a 0m)");
-            DrawZoneButton("PB_08_Snack_FICCT", "08. Snack FICCT / Cafetería (Z: 39.0 a 45.4m, X: 0 a 7.45m)");
-            DrawZoneButton("PB_09_MiniPasillo_Trasero", "09. Pasillo Trasero & Batería Baños (Z: 45.4 a 49.0m, X: -7.45 a 7.45m)");
+            _selectedFloorTab = GUILayout.Toolbar(_selectedFloorTab, _floorTabNames);
+            EditorGUILayout.Space(4);
+
+            switch (_selectedFloorTab)
+            {
+                case 0:
+                    DrawZoneButton("PB_01_Vestibulo_Ingreso", "01. Vestíbulo Ingreso (Z: 0 a 13.5m)");
+                    DrawZoneButton("PB_02_Escaleras_Y_Oficina", "02. Escaleras y Oficina PB");
+                    DrawZoneButton("PB_03_Ascensores_Lobby", "03. Ascensores Lobby PB");
+                    DrawZoneButton("PB_04_Atencion_Al_Estudiante", "04. Atención al Estudiante");
+                    DrawZoneButton("PB_05_Gran_Biblioteca", "05. Gran Biblioteca FICCT");
+                    DrawZoneButton("PB_06_Galeria_Abierta_Derecha", "06. Galería Derecha Semi-Exterior");
+                    DrawZoneButton("PB_07_Centro_Interno", "07. Centro Interno de Estudiantes");
+                    DrawZoneButton("PB_08_Snack_FICCT", "08. Snack FICCT / Cafetería");
+                    DrawZoneButton("PB_09_MiniPasillo_Trasero", "09. Pasillo Trasero & Batería Baños");
+                    break;
+
+                case 1:
+                    DrawZoneButton("F1_01_Balcon_Frontal", "01. Balcón Frontal Vidriado");
+                    DrawZoneButton("F1_02_Escaleras_Principal", "02. Escaleras Tramo 1-2");
+                    DrawZoneButton("F1_03_Ascensores_Lobby", "03. Ascensores Piso 1");
+                    DrawZoneButton("F1_05_Pasillo_Central", "05. Pasillo Central (Desk & Accent)");
+                    DrawZoneButton("Room_236-12", "Aula 236-12 (Izq Bay 0)");
+                    DrawZoneButton("Room_236-14", "Aula 236-14 (Izq Bay 1)");
+                    DrawZoneButton("Room_236-16", "Aula 236-16 (Izq Bay 2)");
+                    DrawZoneButton("Room_236-11", "Aula 236-11 (Der Bay 0)");
+                    DrawZoneButton("Room_236-13", "Auditorio FICCT (Aula 15)");
+                    DrawZoneButton("Room_236-15", "Aula 236-15 (Der Bay 2)");
+                    DrawZoneButton("Bathroom_Left_F1", "Batería Baños Varones P1");
+                    DrawZoneButton("Bathroom_Right_F1", "Batería Baños Damas P1");
+                    break;
+
+                case 2:
+                    DrawZoneButton("F2_01_Mirador_Lounge", "01. Mirador Lounge P2");
+                    DrawZoneButton("F2_05_Pasillo_Central", "05. Pasillo Central P2");
+                    DrawZoneButton("Room_236-22", "Aula 236-22 (Izq Bay 0)");
+                    DrawZoneButton("Room_236-24", "Aula 236-24 (Izq Bay 1)");
+                    DrawZoneButton("Room_236-26", "Aula 236-26 (Izq Bay 2)");
+                    DrawZoneButton("Room_236-21", "Aula 236-21 (Der Bay 0)");
+                    DrawZoneButton("Room_236-23", "Aula 236-23 (Der Bay 1)");
+                    DrawZoneButton("Room_236-25", "Aula 236-25 (Der Bay 2)");
+                    DrawZoneButton("Bathroom_Left_F2", "Batería Baños Varones P2");
+                    DrawZoneButton("Bathroom_Right_F2", "Batería Baños Damas P2");
+                    break;
+
+                case 3:
+                    DrawZoneButton("F3_01_Mirador_Lounge", "01. Mirador Lounge P3");
+                    DrawZoneButton("F3_05_Pasillo_Central", "05. Pasillo Central P3");
+                    DrawZoneButton("Room_236-32", "Aula 236-32 (Izq Bay 0)");
+                    DrawZoneButton("Room_236-34", "Aula 236-34 (Izq Bay 1)");
+                    DrawZoneButton("Room_236-36", "Aula 236-36 (Izq Bay 2)");
+                    DrawZoneButton("Room_236-31", "Aula 236-31 (Der Bay 0)");
+                    DrawZoneButton("Room_236-33", "Aula 236-33 (Der Bay 1)");
+                    DrawZoneButton("Room_236-35", "Aula 236-35 (Der Bay 2)");
+                    DrawZoneButton("Bathroom_Left_F3", "Batería Baños Varones P3");
+                    DrawZoneButton("Bathroom_Right_F3", "Batería Baños Damas P3");
+                    break;
+
+                case 4:
+                    DrawZoneButton("F4_01_Mirador_Lounge", "01. Mirador Lounge P4");
+                    DrawZoneButton("F4_05_Pasillo_Central", "05. Portal & Pasillo Labs");
+                    DrawZoneButton("Room_236-42", "Aula 236-42 (Mesas Madera)");
+                    DrawZoneButton("Room_LAB-44", "LAB-44 Redes & Seguridad");
+                    DrawZoneButton("Room_LAB-46", "LAB-46 Inteligencia Artificial");
+                    DrawZoneButton("Room_LAB-41", "LAB-41 Arquitectura Software");
+                    DrawZoneButton("Room_LAB-43", "LAB-43 Base de Datos");
+                    DrawZoneButton("Room_LAB-45", "LAB-45 Robótica & Hardware");
+                    DrawZoneButton("Bathroom_Left_F4", "Batería Baños Varones P4");
+                    DrawZoneButton("Room_Server_F4", "Data Center & Servidores FICCT");
+                    break;
+            }
 
             EditorGUILayout.EndVertical();
         }

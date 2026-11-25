@@ -20,6 +20,7 @@ namespace FicctModulo236.Editor
             TestPlantaBajaEnclosuresAndClutter();
             TestFurnitureColliders();
             TestFrontBoundaryOverlook();
+            TestUpperFloorsModularContracts();
             TestDriveableVehicles();
             TestVehicleDrivingSimulation();
             TestInputBoundaryAndMockProviders();
@@ -210,6 +211,84 @@ namespace FicctModulo236.Editor
                     throw new Exception($"[TEST FAIL] Floor {f} missing safety overlook railings!");
             }
             Debug.Log("[FICCT-TEST] PASSED: Floors 2..4 front overlook lounges verified. Zero fake doors or dark voids.");
+        }
+
+        private static void TestUpperFloorsModularContracts()
+        {
+            var upperFloors = GameObject.Find("UpperFloors");
+            if (upperFloors == null)
+                throw new Exception("[TEST FAIL] UpperFloors root object not found in scene!");
+
+            for (int f = 1; f < BuildingSpec.FloorCount; f++)
+            {
+                var floorObj = upperFloors.transform.Find($"Floor_{f}");
+                if (floorObj == null)
+                    throw new Exception($"[TEST FAIL] Missing Floor_{f} under UpperFloors!");
+
+                var layout = floorObj.Find($"UpperFloor_Layout_2D_F{f}");
+                if (layout == null)
+                    throw new Exception($"[TEST FAIL] Floor_{f} missing UpperFloor_Layout_2D_F{f}!");
+
+                var children = layout.GetComponentsInChildren<Transform>(true);
+                bool hasPlaca = false;
+                bool hasRotulo = false;
+                foreach (var t in children)
+                {
+                    if (t.name == "Placa_Piso_2D") hasPlaca = true;
+                    if (t.name == "Rotulo_Plano_2D") hasRotulo = true;
+                }
+                if (!hasPlaca)
+                    throw new Exception($"[TEST FAIL] Floor_{f} missing Placa_Piso_2D under 2D layout!");
+                if (!hasRotulo)
+                    throw new Exception($"[TEST FAIL] Floor_{f} missing Rotulo_Plano_2D under 2D layout!");
+
+                var lobby = floorObj.Find("FrontLobby");
+                if (lobby == null)
+                    throw new Exception($"[TEST FAIL] Floor_{f} missing FrontLobby!");
+
+                var corridor = floorObj.Find("Corridor");
+                if (corridor == null)
+                    throw new Exception($"[TEST FAIL] Floor_{f} missing Corridor!");
+
+                if (f <= 3)
+                {
+                    for (int r = 1; r <= 6; r++)
+                    {
+                        var room = floorObj.Find($"Room_236-{f}{r}");
+                        if (room == null)
+                            throw new Exception($"[TEST FAIL] Missing Room_236-{f}{r} on Floor {f}!");
+                    }
+
+                    var bathL = floorObj.Find($"Bathroom_Left_F{f}");
+                    var bathR = floorObj.Find($"Bathroom_Right_F{f}");
+                    if (bathL == null || bathR == null)
+                        throw new Exception($"[TEST FAIL] Floor {f} missing bathroom wings (Left/Right)!");
+                }
+                else // Floor 4
+                {
+                    var aula42 = floorObj.Find("Room_236-42");
+                    if (aula42 == null)
+                        throw new Exception("[TEST FAIL] Floor 4 missing Room_236-42 (Aula de Diseño)!");
+
+                    int[] labIndices = { 1, 3, 4, 5, 6 };
+                    foreach (int idx in labIndices)
+                    {
+                        var lab = floorObj.Find($"Room_LAB-4{idx}");
+                        if (lab == null)
+                            throw new Exception($"[TEST FAIL] Floor 4 missing Room_LAB-4{idx}!");
+                    }
+
+                    var bathL = floorObj.Find("Bathroom_Left_F4");
+                    if (bathL == null)
+                        throw new Exception("[TEST FAIL] Floor 4 missing Bathroom_Left_F4!");
+
+                    var server = floorObj.Find("ServerRoom_F4");
+                    if (server == null)
+                        throw new Exception("[TEST FAIL] Floor 4 missing ServerRoom_F4!");
+                }
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Upper floors modular architecture, 2D floor plates, signage, and room contracts verified (P1..P4).");
         }
 
         private static void TestDriveableVehicles()
