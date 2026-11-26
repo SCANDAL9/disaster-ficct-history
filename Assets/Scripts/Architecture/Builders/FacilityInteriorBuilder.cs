@@ -573,118 +573,206 @@ namespace FicctModulo236.Architecture
 
             float widthX = maxX - minX;
             float lengthZ = maxZ - minZ;
-            float laneW = lengthZ * 0.5f;
+            float midZ = (minZ + maxZ) * 0.5f;
             float landingDepth = 1.45f;
             float runLength = widthX - landingDepth;
-            float midZ = (minZ + maxZ) * 0.5f;
-            float runMidX = (minX + landingDepth + maxX) * 0.5f;
             float midY = fy + BuildingSpec.FloorHeight * 0.5f;
+            float officeH = _clearHeight; // 3.88m flush to Floor 1 slab/soffit
 
-            // 1. Concrete Staircase (Planta Baja -> Piso 1)
-            GameObject stairsGroup = MeshHelper.CreateGroup("Escalera_Principal_PB", group.transform);
+            // The structural monolithic staircase (concrete ramps, granite steps, columns, railings)
+            // is generated continuously for all floors by CirculationBuilder.BuildStaircases.
+            // This zone (PB_02_Escaleras_Y_Oficina) constructs the specialized Ground Floor
+            // Administrative Support Office hermetically enclosed underneath Flight 2 and MidLanding (Photo 41).
 
-            // Mid-flight landing (Granite speckled)
-            MeshHelper.CreateBox("Descanso_Intermedio", stairsGroup.transform,
-                new Vector3(minX + landingDepth * 0.5f, midY - 0.10f, midZ),
-                new Vector3(landingDepth, 0.20f, lengthZ), _mats.GraniteSpeckled);
+            float z0 = midZ + 0.04f;
+            float z1 = maxZ;
+            float officeLenZ = z1 - z0;
+            float officeMidZ = (z0 + z1) * 0.5f;
+            float landingClearH = midY - 0.14f; // 1.80m flush under MidLanding concrete soffit
 
-            // Outer landing wall with cork notice board
-            MeshHelper.CreateBox("Cartelera_Escalera", stairsGroup.transform,
-                new Vector3(minX + 0.11f, midY + 1.25f, midZ),
-                new Vector3(0.04f, 1.10f, 2.00f), _mats.CorkBoard, false);
-
-            int stepsPerFlight = 10;
-            float stepRise = (BuildingSpec.FloorHeight * 0.5f) / stepsPerFlight;
-            float stepRun = runLength / stepsPerFlight;
-            float flightAngle = Mathf.Atan2(BuildingSpec.FloorHeight * 0.5f, runLength) * Mathf.Rad2Deg;
-            float flightHyp = Mathf.Sqrt(Mathf.Pow(BuildingSpec.FloorHeight * 0.5f, 2) + runLength * runLength);
-
-            // Flight 1 (Ascending from corridor to mid landing on front lane)
-            float lane1Z = minZ + laneW * 0.5f;
-            MeshHelper.CreateSlopedPanel("Flight1Soffit", stairsGroup.transform,
-                new Vector3(runMidX, fy + BuildingSpec.FloorHeight * 0.25f - 0.14f, lane1Z),
-                new Vector3(laneW - 0.06f, 0.22f, flightHyp),
-                new Vector3(-flightAngle, -90f, 0f), _mats.WhiteConcrete);
-
-            for (int s = 0; s < stepsPerFlight; s++)
-            {
-                float sy = fy + (s + 0.5f) * stepRise;
-                float sx = maxX - (s + 0.5f) * stepRun;
-                MeshHelper.CreateBox($"StepUp_{s}", stairsGroup.transform,
-                    new Vector3(sx, sy, lane1Z),
-                    new Vector3(stepRun + 0.02f, stepRise, laneW - 0.04f), _mats.GraniteSpeckled);
-            }
-
-            // Handrail Flight 1 (inner side)
-            MeshHelper.CreateBox("Pasamanos_Flight1", stairsGroup.transform,
-                new Vector3(runMidX, fy + BuildingSpec.FloorHeight * 0.25f + 0.90f, minZ + laneW),
-                new Vector3(runLength, 0.06f, 0.06f), _mats.AluminumMetal, false);
-
-            // Flight 2 (Ascending from mid landing to Piso 1 slab on rear lane)
-            float lane2Z = minZ + laneW * 1.5f;
-            MeshHelper.CreateSlopedPanel("Flight2Soffit", stairsGroup.transform,
-                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f - 0.14f, lane2Z),
-                new Vector3(laneW - 0.06f, 0.22f, flightHyp),
-                new Vector3(flightAngle, -90f, 0f), _mats.WhiteConcrete);
-
-            for (int s = 0; s < stepsPerFlight; s++)
-            {
-                float sy = midY + (s + 0.5f) * stepRise;
-                float sx = minX + landingDepth + (s + 0.5f) * stepRun;
-                MeshHelper.CreateBox($"StepDown_{s}", stairsGroup.transform,
-                    new Vector3(sx, sy, lane2Z),
-                    new Vector3(stepRun + 0.02f, stepRise, laneW - 0.04f), _mats.GraniteSpeckled);
-            }
-
-            // Handrail Flight 2 (inner side)
-            MeshHelper.CreateBox("Pasamanos_Flight2", stairsGroup.transform,
-                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f + 0.90f, minZ + laneW),
-                new Vector3(runLength, 0.06f, 0.06f), _mats.AluminumMetal, false);
-
-            // 2. Ground Floor Administrative Support Office (Gabinete de Apoyo PB)
             GameObject office = MeshHelper.CreateGroup("Oficina_Apoyo_PB", group.transform);
 
-            // Desk with PC workstation
-            MeshHelper.CreateBox("Escritorio_Oficina", office.transform,
-                new Vector3(-4.50f, fy + 0.38f, 7.20f),
-                new Vector3(1.60f, 0.76f, 0.80f), _mats.DeskWhite);
-            MeshHelper.CreateBox("Monitor_PC", office.transform,
-                new Vector3(-4.50f, fy + 0.88f, 7.35f),
-                new Vector3(0.52f, 0.35f, 0.08f), _mats.MonitorScreen, false);
-            MeshHelper.CreateBox("Silla_Oficina", office.transform,
-                new Vector3(-4.50f, fy + 0.45f, 6.70f),
-                new Vector3(0.50f, 0.90f, 0.50f), _mats.DarkMetal, false);
+            // 1. FRONT WOODEN FACADE (X = maxX facing +X towards central hallway, Photo 41)
+            GameObject facade = MeshHelper.CreateGroup("Fachada_Madera_Oficina", office.transform);
+
+            float doorW1 = 0.85f;
+            float doorW2 = 0.80f;
+            float doorH = 2.15f;
+            float d1Z = z0 + 0.65f;
+            float d2Z = z1 - 0.60f;
+
+            // Continuous top wooden header spanning the full office facade up to Floor 1 soffit (3.88m)
+            MeshHelper.CreateBox("Cabecero_Madera_Superior", facade.transform,
+                new Vector3(maxX, doorH + (officeH - doorH) * 0.5f, officeMidZ),
+                new Vector3(0.12f, officeH - doorH, officeLenZ), _mats.DarkWoodDoor);
+
+            // Vertical wooden piers framing the openings
+            float p1Start = z0;
+            float p1End = d1Z - doorW1 * 0.5f;
+            if (p1End > p1Start + 0.02f)
+            {
+                MeshHelper.CreateBox("Pilar_Madera_Frontal", facade.transform,
+                    new Vector3(maxX, doorH * 0.5f, (p1Start + p1End) * 0.5f),
+                    new Vector3(0.12f, doorH, p1End - p1Start), _mats.DarkWoodDoor);
+            }
+
+            float p2Start = d1Z + doorW1 * 0.5f;
+            float p2End = d2Z - doorW2 * 0.5f;
+            if (p2End > p2Start + 0.02f)
+            {
+                MeshHelper.CreateBox("Pilar_Madera_Central", facade.transform,
+                    new Vector3(maxX, doorH * 0.5f, (p2Start + p2End) * 0.5f),
+                    new Vector3(0.12f, doorH, p2End - p2Start), _mats.DarkWoodDoor);
+            }
+
+            float p3Start = d2Z + doorW2 * 0.5f;
+            float p3End = z1;
+            if (p3End > p3Start + 0.02f)
+            {
+                MeshHelper.CreateBox("Pilar_Madera_Posterior", facade.transform,
+                    new Vector3(maxX, doorH * 0.5f, (p3Start + p3End) * 0.5f),
+                    new Vector3(0.12f, doorH, p3End - p3Start), _mats.DarkWoodDoor);
+            }
+
+            // Door Frame Reveals (Rebajes de marco de carpintería)
+            MeshHelper.CreateBox("Marco_D1_Dintel", facade.transform,
+                new Vector3(maxX + 0.02f, doorH - 0.03f, d1Z),
+                new Vector3(0.14f, 0.06f, doorW1 + 0.08f), _mats.WoodBrown);
+            MeshHelper.CreateBox("Marco_D2_Dintel", facade.transform,
+                new Vector3(maxX + 0.02f, doorH - 0.03f, d2Z),
+                new Vector3(0.14f, 0.06f, doorW2 + 0.08f), _mats.WoodBrown);
+
+            // Interactive Swinging Doors with Handles
+            GameObject d1Pivot = MeshHelper.CreateGroup("SideStairDoorPivot_1", facade.transform, new Vector3(maxX, 0f, d1Z - doorW1 * 0.5f));
+            d1Pivot.AddComponent<DoorHingeAnchor>().openAngle = 80f;
+            MeshHelper.CreateBox("SideStairDoor_1", d1Pivot.transform,
+                new Vector3(0f, doorH * 0.5f, doorW1 * 0.5f),
+                new Vector3(0.05f, doorH - 0.04f, doorW1 - 0.02f), _mats.WoodBrown);
+            MeshHelper.CreateBox("Picaporte_D1", d1Pivot.transform,
+                new Vector3(0.04f, 1.05f, doorW1 - 0.10f),
+                new Vector3(0.05f, 0.12f, 0.04f), _mats.AluminumMetal, false);
+
+            GameObject d2Pivot = MeshHelper.CreateGroup("SideStairDoorPivot_2", facade.transform, new Vector3(maxX, 0f, d2Z - doorW2 * 0.5f));
+            d2Pivot.AddComponent<DoorHingeAnchor>().openAngle = 80f;
+            MeshHelper.CreateBox("SideStairDoor_2", d2Pivot.transform,
+                new Vector3(0f, doorH * 0.5f, doorW2 * 0.5f),
+                new Vector3(0.05f, doorH - 0.04f, doorW2 - 0.02f), _mats.WoodBrown);
+            MeshHelper.CreateBox("Picaporte_D2", d2Pivot.transform,
+                new Vector3(0.04f, 1.05f, doorW2 - 0.10f),
+                new Vector3(0.05f, 0.12f, 0.04f), _mats.AluminumMetal, false);
+
+            // Institutional Door Signage
+            MeshHelper.CreateTextSign("Letrero_Gabinete_PB", facade.transform,
+                new Vector3(maxX + 0.07f, fy + 2.50f, d1Z),
+                new Vector3(0f, 90f, 0f),
+                "GABINETE DE APOYO PB\nATENCIÓN DOCENTE",
+                _mats, new Color(0.12f, 0.18f, 0.32f), Color.white, 1.25f, 0.45f);
+
+            // Blue Institutional Mailbox ("Buzón Azul") embutido en el marco (Photos 37 & 41)
+            float buzonZ = (p2Start + p2End) * 0.5f;
+            MeshHelper.CreateBox("Buzon_Azul_Institucional", facade.transform,
+                new Vector3(maxX + 0.08f, fy + 1.25f, buzonZ),
+                new Vector3(0.14f, 0.42f, 0.32f), _mats.RoyalBlue, false);
+            MeshHelper.CreateBox("Ranura_Buzon", facade.transform,
+                new Vector3(maxX + 0.155f, fy + 1.35f, buzonZ),
+                new Vector3(0.02f, 0.04f, 0.22f), _mats.DarkMetal, false);
+            MeshHelper.CreateBox("Rotulo_Buzon", facade.transform,
+                new Vector3(maxX + 0.155f, fy + 1.18f, buzonZ),
+                new Vector3(0.02f, 0.08f, 0.20f), _mats.CeramicWhite, false);
+
+            // 2. HERMETIC ENCLOSURE WALLS (Sealed tightly against stair soffit and landing underside)
+            GameObject walls = MeshHelper.CreateGroup("Cerramientos_Hermeticos", office.transform);
+
+            // Left wall under MidLanding
+            MeshHelper.CreateBox("UnderStairOffice_LeftWall", walls.transform,
+                new Vector3(minX, landingClearH * 0.5f, officeMidZ),
+                new Vector3(0.14f, landingClearH, officeLenZ), _mats.WarmWall);
+
+            // Divider wall under MidLanding resting slab
+            MeshHelper.CreateBox("UnderStairOffice_MidLandWall", walls.transform,
+                new Vector3(minX + landingDepth * 0.5f, landingClearH * 0.5f, midZ),
+                new Vector3(landingDepth, landingClearH, 0.12f), _mats.WarmWall);
+
+            // Rear wall under MidLanding resting slab
+            MeshHelper.CreateBox("UnderStairOffice_RearLandWall", walls.transform,
+                new Vector3(minX + landingDepth * 0.5f, landingClearH * 0.5f, maxZ),
+                new Vector3(landingDepth, landingClearH, 0.14f), _mats.WarmWall);
+
+            // Sloped walls matching Flight 2 soffit exactly (8 slices for airtight seal)
+            const int slopeSlices = 8;
+            float sliceW = runLength / slopeSlices;
+            for (int s = 0; s < slopeSlices; s++)
+            {
+                float t0 = (float)s / slopeSlices;
+                float sx = (minX + landingDepth) + (s + 0.5f) * sliceW;
+                float sh = Mathf.Lerp(landingClearH, officeH - 0.04f, t0);
+
+                MeshHelper.CreateBox($"UnderStairOffice_MidSlope_{s}", walls.transform,
+                    new Vector3(sx, sh * 0.5f, midZ),
+                    new Vector3(sliceW + 0.02f, sh, 0.12f), _mats.WarmWall);
+
+                MeshHelper.CreateBox($"UnderStairOffice_RearSlope_{s}", walls.transform,
+                    new Vector3(sx, sh * 0.5f, maxZ),
+                    new Vector3(sliceW + 0.02f, sh, 0.14f), _mats.WarmWall);
+            }
+
+            // 3. ADMINISTRATIVE WORKSTATION FURNISHINGS (Photos 41 & 47)
+            GameObject furniture = MeshHelper.CreateGroup("Mobiliario_Oficina", office.transform);
+
+            // Workstation desk with drawers
+            MeshHelper.CreateBox("Escritorio_Oficina", furniture.transform,
+                new Vector3(-4.40f, fy + 0.38f, officeMidZ),
+                new Vector3(1.60f, 0.76f, 0.85f), _mats.DeskWhite);
+
+            // PC Station (Monitor, Keyboard, CPU tower)
+            MeshHelper.CreateBox("Monitor_PC", furniture.transform,
+                new Vector3(-4.40f, fy + 0.88f, officeMidZ + 0.18f),
+                new Vector3(0.55f, 0.36f, 0.08f), _mats.MonitorScreen, false);
+            MeshHelper.CreateBox("Teclado_PC", furniture.transform,
+                new Vector3(-4.40f, fy + 0.78f, officeMidZ - 0.12f),
+                new Vector3(0.46f, 0.03f, 0.16f), _mats.DarkMetal, false);
+            MeshHelper.CreateBox("Torre_CPU", furniture.transform,
+                new Vector3(-3.80f, fy + 0.22f, officeMidZ),
+                new Vector3(0.20f, 0.44f, 0.45f), _mats.DarkMetal, false);
+
+            // Ergonomic office swivel chair
+            MeshHelper.CreateBox("Silla_Oficina", furniture.transform,
+                new Vector3(-4.40f, fy + 0.48f, officeMidZ - 0.55f),
+                new Vector3(0.52f, 0.95f, 0.52f), _mats.DarkMetal, false);
 
             // 4-drawer metal filing cabinet
-            MeshHelper.CreateBox("Archivador_Metalico", office.transform,
-                new Vector3(-3.10f, fy + 0.65f, 6.40f),
+            MeshHelper.CreateBox("Archivador_Metalico", furniture.transform,
+                new Vector3(-3.10f, fy + 0.65f, z0 + 0.50f),
                 new Vector3(0.50f, 1.30f, 0.60f), _mats.DarkMetal);
 
-            // Wall first-aid cabinet
-            MeshHelper.CreateBox("Botiquin_Emergencia", office.transform,
-                new Vector3(minX + 0.08f, fy + 1.50f, 6.40f),
-                new Vector3(0.12f, 0.50f, 0.40f), _mats.CeramicWhite, false);
+            // Metal bookshelf with binders for student records
+            MeshHelper.CreateBox("Estanteria_Archivos", furniture.transform,
+                new Vector3(-5.70f, fy + 0.85f, maxZ - 0.22f),
+                new Vector3(1.30f, 1.70f, 0.35f), _mats.DarkMetal);
+            MeshHelper.CreateBox("Biblioratos_Estanteria", furniture.transform,
+                new Vector3(-5.70f, fy + 1.15f, maxZ - 0.22f),
+                new Vector3(1.10f, 0.32f, 0.28f), _mats.RoyalBlue, false);
 
-            // 3. Fluorescent Lighting
-            GameObject lights = MeshHelper.CreateGroup("Luminarias_Zona02", group.transform);
-            float[] lightZs = { minZ + 1.5f, minZ + 4.0f };
-            for (int i = 0; i < lightZs.Length; i++)
-            {
-                float lz = lightZs[i];
-                MeshHelper.CreateBox($"Tubo_Fluorescente_{i}", lights.transform,
-                    new Vector3((minX + maxX) * 0.5f, fy + _clearHeight - 0.06f, lz),
-                    new Vector3(1.60f, 0.08f, 0.20f), _mats.FluorescentGlow);
+            // Wall first-aid emergency cabinet
+            MeshHelper.CreateBox("Botiquin_Emergencia", furniture.transform,
+                new Vector3(minX + 0.08f, fy + 1.45f, officeMidZ),
+                new Vector3(0.10f, 0.48f, 0.38f), _mats.CeramicWhite, false);
 
-                var lightObj = new GameObject($"Luz_Zona02_{i}");
-                lightObj.transform.SetParent(lights.transform);
-                lightObj.transform.position = new Vector3((minX + maxX) * 0.5f, fy + _clearHeight - 0.20f, lz);
-                var l = lightObj.AddComponent<Light>();
-                l.type = LightType.Point;
-                l.range = 6.0f;
-                l.intensity = 1.1f;
-                l.color = new Color(0.85f, 0.90f, 0.96f);
-                l.shadows = LightShadows.None;
-            }
+            // 4. FLUORESCENT LIGHTING
+            GameObject lights = MeshHelper.CreateGroup("Luminarias_Oficina_PB", office.transform);
+            MeshHelper.CreateBox("Tubo_Fluorescente_Oficina", lights.transform,
+                new Vector3(-4.40f, fy + 2.30f, officeMidZ),
+                new Vector3(1.40f, 0.08f, 0.20f), _mats.FluorescentGlow);
+
+            var lightObj = new GameObject("Luz_Oficina_PB");
+            lightObj.transform.SetParent(lights.transform);
+            lightObj.transform.position = new Vector3(-4.40f, fy + 2.15f, officeMidZ);
+            var l = lightObj.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.range = 5.5f;
+            l.intensity = 1.0f;
+            l.color = new Color(0.88f, 0.92f, 0.98f);
+            l.shadows = LightShadows.None;
         }
 
         public void BuildElevatorLobbyPB(Transform parent, float fy, float minX, float maxX, float minZ, float maxZ)

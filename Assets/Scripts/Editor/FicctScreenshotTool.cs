@@ -91,8 +91,11 @@ namespace FicctModulo236.Editor
             // 15. Corridor lime green study wall, tables, water fountain, fire cabinet (corresponds to real photos 20, 24, 27, 28)
             RenderShot(cam, "render_15_corridor_lime_green_study.png", new Vector3(0.0f, 7.4f + 1.6f, 22.0f), new Vector3(0.8f, 7.4f + 1.6f, 32.0f), 1280, 800);
 
-            // 16. Main staircase with polished granite steps and wooden handrails (corresponds to real photos 14, 29, 45)
-            RenderShot(cam, "render_16_main_staircase_granite.png", new Vector3(3.2f, 1.8f, 4.8f), new Vector3(3.5f, 2.8f, 9.5f), 1280, 800);
+            // 16. Main staircase and Ground Floor office under stair (corresponds to real photo 41)
+            RenderShot(cam, "render_16_main_staircase_granite.png", new Vector3(-0.90f, 1.65f, 6.20f), new Vector3(-4.80f, 1.85f, 9.00f), 1280, 800);
+
+            // 16b. Monolithic concrete stair structure, stringers and landing support columns (corresponds to real photo 47)
+            RenderShot(cam, "render_16b_stair_monolithic_structure.png", new Vector3(-2.80f, 0.90f, 11.0f), new Vector3(-5.60f, 2.30f, 8.50f), 1280, 800);
 
             // 17. Elevator lobby with dual doors, call panel, interior cab (corresponds to real photos 21, 30, 40, 43)
             RenderShot(cam, "render_17_elevator_lobby_and_cab.png", new Vector3(0.5f, 3.7f + 1.6f, 6.8f), new Vector3(-2.3f, 3.7f + 1.6f, 6.8f), 1280, 800);

@@ -203,9 +203,31 @@ namespace FicctModulo236.Architecture
                 new Vector3(BuildingSpec.WallThickness, BuildingSpec.FloorHeight, lengthZ), _mats.WarmWall);
 
             // Intermediate mid-flight resting landing on the left side (X = minX..minX+landingDepth)
+            // Monolithic reinforced concrete landing slab with polished granite finish
             MeshHelper.CreateBox("MidLanding", group.transform,
                 new Vector3(minX + landingDepth * 0.5f, midY - 0.10f, midZ),
                 new Vector3(landingDepth, 0.20f, lengthZ), _mats.GraniteSpeckled);
+
+            // Concrete underside soffit of intermediate landing
+            MeshHelper.CreateBox("MidLanding_Soffit", group.transform,
+                new Vector3(minX + landingDepth * 0.5f, midY - 0.22f, midZ),
+                new Vector3(landingDepth, 0.04f, lengthZ), _mats.WhiteConcrete);
+
+            // Structural concrete support columns under intermediate landing
+            float colH = (midY - 0.24f) - baseY;
+            float colCenterY = baseY + colH * 0.5f;
+            if (colH > 0.30f)
+            {
+                MeshHelper.CreateBox("LandingColumn_Front", group.transform,
+                    new Vector3(minX + 0.25f, colCenterY, minZ + 0.25f),
+                    new Vector3(0.35f, colH, 0.35f), _mats.WhiteConcrete);
+                MeshHelper.CreateBox("LandingColumn_Rear", group.transform,
+                    new Vector3(minX + 0.25f, colCenterY, maxZ - 0.25f),
+                    new Vector3(0.35f, colH, 0.35f), _mats.WhiteConcrete);
+                MeshHelper.CreateBox("LandingColumn_Center", group.transform,
+                    new Vector3(minX + landingDepth - 0.20f, colCenterY, midZ),
+                    new Vector3(0.35f, colH, 0.35f), _mats.WhiteConcrete);
+            }
 
             // Notice board on outer landing wall facing +X toward the corridor
             MeshHelper.CreateBox("LandingNoticeBoard", group.transform,
@@ -228,9 +250,20 @@ namespace FicctModulo236.Architecture
             var rendUp = rampUp.GetComponent<MeshRenderer>();
             if (rendUp != null) rendUp.enabled = false;
 
+            // Monolithic reinforced concrete waist slab (intradós continuo de hormigón)
             MeshHelper.CreateSlopedPanel("Flight1Soffit", group.transform,
-                new Vector3(runMidX, baseY + BuildingSpec.FloorHeight * 0.25f - 0.14f, lane1Z),
-                new Vector3(laneW - 0.06f, 0.22f, flightHyp),
+                new Vector3(runMidX, baseY + BuildingSpec.FloorHeight * 0.25f - 0.12f, lane1Z),
+                new Vector3(laneW - 0.06f, 0.24f, flightHyp),
+                new Vector3(-flightAngle, -90f, 0f), _mats.WhiteConcrete);
+
+            // Concrete stringer beams (zancas macizas de hormigón) along Flight 1 edges
+            MeshHelper.CreateSlopedPanel("Flight1_OuterStringer", group.transform,
+                new Vector3(runMidX, baseY + BuildingSpec.FloorHeight * 0.25f + 0.04f, minZ + 0.08f),
+                new Vector3(0.14f, 0.36f, flightHyp),
+                new Vector3(-flightAngle, -90f, 0f), _mats.WhiteConcrete);
+            MeshHelper.CreateSlopedPanel("Flight1_InnerStringer", group.transform,
+                new Vector3(runMidX, baseY + BuildingSpec.FloorHeight * 0.25f + 0.04f, midZ - 0.08f),
+                new Vector3(0.14f, 0.36f, flightHyp),
                 new Vector3(-flightAngle, -90f, 0f), _mats.WhiteConcrete);
 
             for (int s = 0; s < stepsPerFlight; s++)
@@ -250,9 +283,20 @@ namespace FicctModulo236.Architecture
             var rendRet = rampRet.GetComponent<MeshRenderer>();
             if (rendRet != null) rendRet.enabled = false;
 
+            // Monolithic reinforced concrete waist slab (intradós continuo de hormigón)
             MeshHelper.CreateSlopedPanel("Flight2Soffit", group.transform,
-                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f - 0.14f, lane2Z),
-                new Vector3(laneW - 0.06f, 0.22f, flightHyp),
+                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f - 0.12f, lane2Z),
+                new Vector3(laneW - 0.06f, 0.24f, flightHyp),
+                new Vector3(flightAngle, -90f, 0f), _mats.WhiteConcrete);
+
+            // Concrete stringer beams (zancas macizas de hormigón) along Flight 2 edges
+            MeshHelper.CreateSlopedPanel("Flight2_InnerStringer", group.transform,
+                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f + 0.04f, midZ + 0.08f),
+                new Vector3(0.14f, 0.36f, flightHyp),
+                new Vector3(flightAngle, -90f, 0f), _mats.WhiteConcrete);
+            MeshHelper.CreateSlopedPanel("Flight2_OuterStringer", group.transform,
+                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f + 0.04f, maxZ - 0.08f),
+                new Vector3(0.14f, 0.36f, flightHyp),
                 new Vector3(flightAngle, -90f, 0f), _mats.WhiteConcrete);
 
             for (int s = 0; s < stepsPerFlight; s++)
@@ -291,92 +335,6 @@ namespace FicctModulo236.Architecture
                 MeshHelper.CreateBox("UpperFlight1WoodCap", group.transform,
                     new Vector3(maxX, topY + 1.06f, (minZ + midZ) * 0.5f),
                     new Vector3(0.12f, 0.06f, laneW), _mats.WoodBrown, false);
-            }
-
-            // Planta Baja enclosed office under Flight 2:
-            // Wooden front facade along Z on X = maxX facing +X (same side as stair entrance, photo 41),
-            // reaching full clearHeight so there are zero gaps below the stair soffit, plus full side/rear enclosure.
-            if (Mathf.Approximately(baseY, 0f))
-            {
-                float z0 = midZ + 0.04f;
-                float z1 = maxZ;
-                float officeLenZ = z1 - z0;
-                float officeMidZ = (z0 + z1) * 0.5f;
-                float officeW = maxX - minX;
-                float officeMidX = (minX + maxX) * 0.5f;
-                float officeH = _clearHeight; // 3.88m flush to Floor 1 soffit/slab
-
-                // Wooden front wall at X = maxX with 2 framed openings + hinged doors
-                float doorW = 0.85f;
-                float doorH = 2.15f;
-                float d1Z = z0 + 0.62f;
-                float d2Z = z1 - 0.62f;
-
-                // Top wooden header spanning full length above both doors
-                MeshHelper.CreateBox("SideStairWoodHeader", group.transform,
-                    new Vector3(maxX, doorH + (officeH - doorH) * 0.5f, officeMidZ),
-                    new Vector3(0.10f, officeH - doorH, officeLenZ), _mats.DarkWoodDoor);
-                // Vertical wooden piers: front, middle, rear
-                float p1Len = (d1Z - doorW * 0.5f) - z0;
-                if (p1Len > 0.02f)
-                    MeshHelper.CreateBox("SideStairWoodWall_A", group.transform,
-                        new Vector3(maxX, doorH * 0.5f, z0 + p1Len * 0.5f),
-                        new Vector3(0.10f, doorH, p1Len), _mats.DarkWoodDoor);
-                float midPierStart = d1Z + doorW * 0.5f;
-                float midPierEnd = d2Z - doorW * 0.5f;
-                MeshHelper.CreateBox("SideStairWoodWall_Mid", group.transform,
-                    new Vector3(maxX, doorH * 0.5f, (midPierStart + midPierEnd) * 0.5f),
-                    new Vector3(0.10f, doorH, midPierEnd - midPierStart), _mats.DarkWoodDoor);
-                float p3Len = z1 - (d2Z + doorW * 0.5f);
-                if (p3Len > 0.02f)
-                    MeshHelper.CreateBox("SideStairWoodWall_B", group.transform,
-                        new Vector3(maxX, doorH * 0.5f, z1 - p3Len * 0.5f),
-                        new Vector3(0.10f, doorH, p3Len), _mats.DarkWoodDoor);
-
-                // Two interactive wooden doors
-                GameObject d1Pivot = MeshHelper.CreateGroup("SideStairDoorPivot_1", group.transform, new Vector3(maxX, 0f, d1Z - doorW * 0.5f));
-                d1Pivot.AddComponent<DoorHingeAnchor>().openAngle = 85f;
-                MeshHelper.CreateBox("SideStairDoor_1", d1Pivot.transform,
-                    new Vector3(0f, doorH * 0.5f, doorW * 0.5f), new Vector3(0.05f, doorH, doorW), _mats.WoodBrown);
-
-                GameObject d2Pivot = MeshHelper.CreateGroup("SideStairDoorPivot_2", group.transform, new Vector3(maxX, 0f, d2Z - doorW * 0.5f));
-                d2Pivot.AddComponent<DoorHingeAnchor>().openAngle = 85f;
-                MeshHelper.CreateBox("SideStairDoor_2", d2Pivot.transform,
-                    new Vector3(0f, doorH * 0.5f, doorW * 0.5f), new Vector3(0.05f, doorH, doorW), _mats.WoodBrown);
-
-                // Enclosure walls sealing the office under MidLanding & Flight 2 without poking above the stairs
-                float landingClearH = midY - 0.14f; // 1.86m, flush under MidLanding
-                MeshHelper.CreateBox("UnderStairOffice_LeftWall", group.transform,
-                    new Vector3(minX, landingClearH * 0.5f, officeMidZ),
-                    new Vector3(0.14f, landingClearH, officeLenZ), _mats.WarmWall);
-                MeshHelper.CreateBox("UnderStairOffice_MidLandWall", group.transform,
-                    new Vector3(minX + landingDepth * 0.5f, landingClearH * 0.5f, midZ),
-                    new Vector3(landingDepth, landingClearH, 0.12f), _mats.WarmWall);
-                MeshHelper.CreateBox("UnderStairOffice_RearLandWall", group.transform,
-                    new Vector3(minX + landingDepth * 0.5f, landingClearH * 0.5f, maxZ),
-                    new Vector3(landingDepth, landingClearH, 0.14f), _mats.WarmWall);
-
-                const int slopeSlices = 6;
-                float sliceW = runLength / slopeSlices;
-                for (int s = 0; s < slopeSlices; s++)
-                {
-                    float t0 = (float)s / slopeSlices;
-                    float sx = (minX + landingDepth) + (s + 0.5f) * sliceW;
-                    float sh = Mathf.Lerp(landingClearH, officeH - 0.06f, t0);
-                    MeshHelper.CreateBox($"UnderStairOffice_MidSlope_{s}", group.transform,
-                        new Vector3(sx, sh * 0.5f, midZ),
-                        new Vector3(sliceW + 0.02f, sh, 0.12f), _mats.WarmWall);
-                    MeshHelper.CreateBox($"UnderStairOffice_RearSlope_{s}", group.transform,
-                        new Vector3(sx, sh * 0.5f, maxZ),
-                        new Vector3(sliceW + 0.02f, sh, 0.14f), _mats.WarmWall);
-                }
-
-                // Interior desk & light inside the under-stair office
-                MeshHelper.CreateBox("UnderStairOffice_Desk", group.transform,
-                    new Vector3(maxX - 1.35f, 0.74f, officeMidZ),
-                    new Vector3(0.75f, 0.05f, 1.50f), _mats.DeskWhite);
-                InteriorLightingHelper.AddCeilingLight(group.transform,
-                    new Vector3(maxX - 1.15f, 2.35f, officeMidZ), _mats.FluorescentGlow, false);
             }
         }
 
