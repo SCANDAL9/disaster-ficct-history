@@ -43,6 +43,40 @@ namespace FicctModulo236.Architecture
             float wallX = leftSide ? -BuildingSpec.CorridorHalfWidth : BuildingSpec.CorridorHalfWidth;
             float doorZ = z0 + 1.25f;
             float doorHalfW = 0.55f;
+            float wingW = Mathf.Abs(maxX - minX);
+            float wingMidX = (minX + maxX) * 0.5f;
+
+            // 1. Full perimeter ceramic wall tiling (white square ceramic tile from floor to ceiling, photo 22)
+            // Front partition wall against adjacent classroom (Z = z0)
+            MeshHelper.CreateBox("BathFrontWall", bath.transform,
+                new Vector3(wingMidX, fy + _clearHeight * 0.5f, z0 + 0.02f),
+                new Vector3(wingW, _clearHeight, 0.04f), _mats.BathroomTile);
+
+            // Rear exterior wall lining (Z = z1) positioned inside exterior wall (photo 22)
+            MeshHelper.CreateBox("BathRearWall", bath.transform,
+                new Vector3(wingMidX, fy + _clearHeight * 0.5f, z1 - 0.10f),
+                new Vector3(wingW, _clearHeight, 0.04f), _mats.BathroomTile);
+
+            // Exterior jalousie window at rear wall letting daylight into restroom (photo 22)
+            float winCenterX = wingMidX;
+            MeshHelper.CreateBox("BathJalousieWindow", bath.transform,
+                new Vector3(winCenterX, fy + 2.05f, z1 - 0.125f),
+                new Vector3(1.60f, 1.40f, 0.03f), _mats.ClearGlass, false);
+            MeshHelper.CreateBox("BathJalousieFrame", bath.transform,
+                new Vector3(winCenterX, fy + 2.05f, z1 - 0.13f),
+                new Vector3(1.68f, 1.48f, 0.05f), _mats.AluminumMetal, false);
+            for (int l = 0; l < 4; l++)
+            {
+                MeshHelper.CreateBox($"BathJalousieLouver_{l}", bath.transform,
+                    new Vector3(winCenterX, fy + 1.50f + l * 0.35f, z1 - 0.135f),
+                    new Vector3(1.58f, 0.04f, 0.04f), _mats.AluminumMetal, false);
+            }
+
+            // Outer building side wall lining
+            float outerWallX = leftSide ? minX + 0.02f : maxX - 0.02f;
+            MeshHelper.CreateBox("BathOuterWall", bath.transform,
+                new Vector3(outerWallX, fy + _clearHeight * 0.5f, (z0 + z1) * 0.5f),
+                new Vector3(0.04f, _clearHeight, z1 - z0), _mats.BathroomTile);
 
             // Complete corridor-side tiled wall (pre-door, header, post-door) so door sits flush in frame
             MeshHelper.CreateBox("BathWallPre", bath.transform,
@@ -88,6 +122,11 @@ namespace FicctModulo236.Architecture
                     new Vector3(0.02f, 0.96f, 0.68f), _mats.AluminumMetal, false);
             }
 
+            // Floor drain strainer (photo 22)
+            MeshHelper.CreateBox("FloorDrain", bath.transform,
+                new Vector3(sinkX + dir * 0.80f, fy + 0.005f, sinkZ + 1.20f),
+                new Vector3(0.18f, 0.01f, 0.18f), _mats.DarkMetal, false);
+
             // Local reflection probe so vanity mirrors reflect the tiled bathroom interior
             GameObject probeGo = new GameObject("BathroomReflectionProbe");
             probeGo.transform.SetParent(bath.transform, false);
@@ -100,32 +139,54 @@ namespace FicctModulo236.Architecture
             probe.size = new Vector3(4.5f, 3.6f, 5.5f);
             probe.intensity = 1.0f;
 
-            // Wall-mounted ceramic urinals past the vanity along the same tiled wall (Men's left wing only, photo 22)
+            // Wall-mounted ceramic urinals past the vanity along the same tiled wall with ceramic privacy dividers (Men's left wing only, photo 22)
             if (isMens)
             {
                 float urinalX = wallX + dir * 0.28f;
                 for (int u = 0; u < 3; u++)
                 {
-                    float uz = sinkZ + counterLen * 0.5f + 0.48f + u * 0.68f;
+                    float uz = sinkZ + counterLen * 0.5f + 0.48f + u * 0.72f;
                     MeshHelper.CreateBox($"UrinalBody_{u}", bath.transform,
                         new Vector3(urinalX, fy + 0.72f, uz), new Vector3(0.32f, 0.58f, 0.34f), _mats.CeramicWhite, true);
                     MeshHelper.CreateCylinder($"UrinalPipe_{u}", bath.transform,
                         new Vector3(urinalX, fy + 1.12f, uz), new Vector3(0.025f, 0.18f, 0.025f), _mats.AluminumMetal, false);
+
+                    // Privacy dividers flanking urinals (photo 22)
+                    MeshHelper.CreateBox($"UrinalDiv_{u}", bath.transform,
+                        new Vector3(urinalX + dir * 0.08f, fy + 0.85f, uz + 0.36f),
+                        new Vector3(0.40f, 0.72f, 0.04f), _mats.CeramicWhite, true);
                 }
+                // Initial privacy divider before first urinal
+                MeshHelper.CreateBox("UrinalDiv_Front", bath.transform,
+                    new Vector3(urinalX + dir * 0.08f, fy + 0.85f, sinkZ + counterLen * 0.5f + 0.12f),
+                    new Vector3(0.40f, 0.72f, 0.04f), _mats.CeramicWhite, true);
             }
 
             // Raised white laminated toilet cubicles with aluminum frames along outer wall (photos 23, 26)
+            // Women's bathroom has more cubicles (5) due to no urinals; Men's has 3 cubicles + 3 urinals
+            int cubicleCount = isMens ? 3 : 5;
+            float cubicleSpacing = isMens ? 1.45f : 0.95f;
+            float cubicleDepth = isMens ? 1.50f : 1.35f;
             float outerX = leftSide ? minX + 0.85f : maxX - 0.85f;
             float doorX = outerX - dir * 0.75f;
-            for (int c = 0; c < 3; c++)
+
+            for (int c = 0; c < cubicleCount; c++)
             {
-                float cz = z0 + 2.25f + c * 1.45f;
+                float cz = z0 + 1.80f + c * cubicleSpacing;
                 MeshHelper.CreateBox($"CubicleDiv_{c}", bath.transform,
-                    new Vector3(outerX, fy + 1.12f, cz + 0.72f), new Vector3(1.50f, 1.90f, 0.04f), _mats.Whiteboard, true);
+                    new Vector3(outerX, fy + 1.12f, cz + cubicleSpacing * 0.5f),
+                    new Vector3(cubicleDepth, 1.90f, 0.04f), _mats.Whiteboard, true);
                 MeshHelper.CreateBox($"CubiclePost_{c}", bath.transform,
-                    new Vector3(doorX, fy + 1.05f, cz + 0.72f), new Vector3(0.06f, 2.10f, 0.06f), _mats.AluminumMetal, false);
+                    new Vector3(doorX, fy + 1.05f, cz + cubicleSpacing * 0.5f),
+                    new Vector3(0.06f, 2.10f, 0.06f), _mats.AluminumMetal, false);
                 MeshHelper.CreateBox($"CubicleDoor_{c}", bath.transform,
-                    new Vector3(doorX, fy + 1.10f, cz + 0.06f), new Vector3(0.04f, 1.85f, 0.85f), _mats.Whiteboard, true);
+                    new Vector3(doorX, fy + 1.10f, cz + 0.06f),
+                    new Vector3(0.04f, 1.85f, Mathf.Min(0.85f, cubicleSpacing - 0.08f)), _mats.Whiteboard, true);
+
+                // Upper aluminum ventilation louver above cubicle on tiled wall (photo 23)
+                MeshHelper.CreateBox($"CubicleVent_{c}", bath.transform,
+                    new Vector3(outerWallX, fy + 2.70f, cz + cubicleSpacing * 0.5f),
+                    new Vector3(0.05f, 0.38f, 0.65f), _mats.AluminumMetal, false);
 
                 // Flush-valve white ceramic toilet bowl (photo 26)
                 MeshHelper.CreateBox($"ToiletBowl_{c}", bath.transform,
@@ -135,7 +196,7 @@ namespace FicctModulo236.Architecture
             }
 
             InteriorLightingHelper.AddCeilingLight(bath.transform, new Vector3(sinkX, fy + _clearHeight - 0.03f, sinkZ), _mats.FluorescentGlow, true);
-            InteriorLightingHelper.AddCeilingLight(bath.transform, new Vector3((minX + maxX) * 0.5f, fy + _clearHeight - 0.03f, (z0 + z1) * 0.5f), _mats.FluorescentGlow, false);
+            InteriorLightingHelper.AddCeilingLight(bath.transform, new Vector3(wingMidX, fy + _clearHeight - 0.03f, (z0 + z1) * 0.5f), _mats.FluorescentGlow, false);
         }
 
         public void BuildStudentServiceCounter(Transform parent, float fy, float minX, float maxX, float zStart, float zEnd)

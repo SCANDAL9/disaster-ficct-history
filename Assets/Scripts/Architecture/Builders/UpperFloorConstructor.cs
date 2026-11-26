@@ -137,62 +137,114 @@ namespace FicctModulo236.Architecture
                 InteriorLightingHelper.AddCeilingLight(corr.transform, new Vector3(0f, fy + clearHeight - 0.03f, z), mats.FluorescentGlow, withPointLight);
             }
 
-            // Floor 4 Entrance portal with hinged double glass doors & sign
+            // Floor 4 Entrance portal with aluminum structure, transom glass, hinged double glass doors & sign (photos 47, 49)
             if (floor == 4)
             {
+                // Wall header above portal
                 MeshHelper.CreateBox("Floor4PortalHeader", corr.transform,
-                    new Vector3(0f, fy + 2.95f, 11.4f), new Vector3(BuildingSpec.CorridorHalfWidth * 2f, 0.95f, 0.16f), mats.WarmWall);
-                MeshHelper.CreateBox("Floor4PortalFrame_L", corr.transform,
-                    new Vector3(-1.475f, fy + 1.2375f, 11.4f), new Vector3(0.35f, 2.475f, 0.16f), mats.WarmWall);
-                MeshHelper.CreateBox("Floor4PortalFrame_R", corr.transform,
-                    new Vector3(1.475f, fy + 1.2375f, 11.4f), new Vector3(0.35f, 2.475f, 0.16f), mats.WarmWall);
+                    new Vector3(0f, fy + 2.95f, 11.4f), new Vector3(BuildingSpec.CorridorHalfWidth * 2f, clearHeight - 2.70f, 0.16f), mats.WarmWall);
 
-                GameObject doorPivotL = MeshHelper.CreateGroup("Floor4DoorPivot_L", corr.transform, new Vector3(-1.30f, fy, 11.4f));
+                // Aluminum perimeter frame & transom
+                MeshHelper.CreateBox("Floor4PortalFrame_L", corr.transform,
+                    new Vector3(-1.55f, fy + 1.35f, 11.4f), new Vector3(0.10f, 2.70f, 0.12f), mats.AluminumMetal);
+                MeshHelper.CreateBox("Floor4PortalFrame_R", corr.transform,
+                    new Vector3(1.55f, fy + 1.35f, 11.4f), new Vector3(0.10f, 2.70f, 0.12f), mats.AluminumMetal);
+                MeshHelper.CreateBox("Floor4PortalFrame_Top", corr.transform,
+                    new Vector3(0f, fy + 2.70f, 11.4f), new Vector3(BuildingSpec.CorridorHalfWidth * 2f, 0.08f, 0.12f), mats.AluminumMetal);
+                MeshHelper.CreateBox("Floor4TransomBeam", corr.transform,
+                    new Vector3(0f, fy + 2.22f, 11.4f), new Vector3(BuildingSpec.CorridorHalfWidth * 2f, 0.08f, 0.12f), mats.AluminumMetal);
+
+                // Upper transom glass window above doors
+                MeshHelper.CreateBox("Floor4TransomGlass", corr.transform,
+                    new Vector3(0f, fy + 2.46f, 11.4f), new Vector3(BuildingSpec.CorridorHalfWidth * 2f - 0.20f, 0.40f, 0.04f), mats.ClearGlass, false);
+
+                // Fixed side glass panels and door jamb mullions
+                MeshHelper.CreateBox("Floor4SideGlass_L", corr.transform,
+                    new Vector3(-1.32f, fy + 1.10f, 11.4f), new Vector3(0.36f, 2.16f, 0.04f), mats.ClearGlass, false);
+                MeshHelper.CreateBox("Floor4Mullion_L", corr.transform,
+                    new Vector3(-1.12f, fy + 1.10f, 11.4f), new Vector3(0.06f, 2.16f, 0.10f), mats.AluminumMetal);
+
+                MeshHelper.CreateBox("Floor4SideGlass_R", corr.transform,
+                    new Vector3(1.32f, fy + 1.10f, 11.4f), new Vector3(0.36f, 2.16f, 0.04f), mats.ClearGlass, false);
+                MeshHelper.CreateBox("Floor4Mullion_R", corr.transform,
+                    new Vector3(1.12f, fy + 1.10f, 11.4f), new Vector3(0.06f, 2.16f, 0.10f), mats.AluminumMetal);
+
+                // Double swinging glazed doors with aluminum framing and stainless steel pull handles
+                // Left door leaf (hinged on left mullion at X = -1.09f)
+                GameObject doorPivotL = MeshHelper.CreateGroup("Floor4DoorPivot_L", corr.transform, new Vector3(-1.09f, fy, 11.4f));
                 doorPivotL.AddComponent<DoorHingeAnchor>().openAngle = 88f;
                 MeshHelper.CreateBox("Floor4GlassDoor_L", doorPivotL.transform,
-                    new Vector3(0.65f, 1.15f, 0f), new Vector3(1.28f, 2.30f, 0.06f), mats.ClearGlass);
+                    new Vector3(0.53f, 1.10f, 0f), new Vector3(1.04f, 2.16f, 0.05f), mats.ClearGlass);
+                MeshHelper.CreateBox("Floor4DoorFrame_L_Top", doorPivotL.transform,
+                    new Vector3(0.53f, 2.15f, 0f), new Vector3(1.04f, 0.06f, 0.06f), mats.AluminumMetal, false);
+                MeshHelper.CreateBox("Floor4DoorFrame_L_Bottom", doorPivotL.transform,
+                    new Vector3(0.53f, 0.05f, 0f), new Vector3(1.04f, 0.10f, 0.06f), mats.AluminumMetal, false);
+                MeshHelper.CreateBox("Floor4DoorFrame_L_Hinge", doorPivotL.transform,
+                    new Vector3(0.03f, 1.10f, 0f), new Vector3(0.06f, 2.16f, 0.06f), mats.AluminumMetal, false);
+                MeshHelper.CreateBox("Floor4DoorFrame_L_Lock", doorPivotL.transform,
+                    new Vector3(1.03f, 1.10f, 0f), new Vector3(0.06f, 2.16f, 0.06f), mats.AluminumMetal, false);
+                MeshHelper.CreateCylinder("Floor4DoorHandle_L", doorPivotL.transform,
+                    new Vector3(0.96f, 1.10f, -0.06f), new Vector3(0.035f, 0.50f, 0.035f), mats.WaterFountainSteel, false);
 
-                GameObject doorPivotR = MeshHelper.CreateGroup("Floor4DoorPivot_R", corr.transform, new Vector3(1.30f, fy, 11.4f));
+                // Right door leaf (hinged on right mullion at X = 1.09f)
+                GameObject doorPivotR = MeshHelper.CreateGroup("Floor4DoorPivot_R", corr.transform, new Vector3(1.09f, fy, 11.4f));
                 doorPivotR.AddComponent<DoorHingeAnchor>().openAngle = -88f;
                 MeshHelper.CreateBox("Floor4GlassDoor_R", doorPivotR.transform,
-                    new Vector3(-0.65f, 1.15f, 0f), new Vector3(1.28f, 2.30f, 0.06f), mats.ClearGlass);
+                    new Vector3(-0.53f, 1.10f, 0f), new Vector3(1.04f, 2.16f, 0.05f), mats.ClearGlass);
+                MeshHelper.CreateBox("Floor4DoorFrame_R_Top", doorPivotR.transform,
+                    new Vector3(-0.53f, 2.15f, 0f), new Vector3(1.04f, 0.06f, 0.06f), mats.AluminumMetal, false);
+                MeshHelper.CreateBox("Floor4DoorFrame_R_Bottom", doorPivotR.transform,
+                    new Vector3(-0.53f, 0.05f, 0f), new Vector3(1.04f, 0.10f, 0.06f), mats.AluminumMetal, false);
+                MeshHelper.CreateBox("Floor4DoorFrame_R_Hinge", doorPivotR.transform,
+                    new Vector3(-0.03f, 1.10f, 0f), new Vector3(0.06f, 2.16f, 0.06f), mats.AluminumMetal, false);
+                MeshHelper.CreateBox("Floor4DoorFrame_R_Lock", doorPivotR.transform,
+                    new Vector3(-1.03f, 1.10f, 0f), new Vector3(0.06f, 2.16f, 0.06f), mats.AluminumMetal, false);
+                MeshHelper.CreateCylinder("Floor4DoorHandle_R", doorPivotR.transform,
+                    new Vector3(-0.96f, 1.10f, -0.06f), new Vector3(0.035f, 0.50f, 0.035f), mats.WaterFountainSteel, false);
 
+                // Institutional blue plaque on left corridor wall (photo 49: "PISO #4")
+                MeshHelper.CreateTextSign("Floor4Sign_Wall", corr.transform,
+                    new Vector3(-1.58f, fy + 1.80f, 10.60f), new Vector3(0f, 90f, 0f),
+                    "PISO #4", mats, new Color(0.10f, 0.28f, 0.66f), Color.white, 1.10f, 0.38f);
+
+                // Overhead lintel sign
                 MeshHelper.CreateTextSign("Floor4Sign", corr.transform,
-                    new Vector3(0f, fy + 2.65f, 11.32f), new Vector3(0f, 0f, 0f),
-                    "PISO #4 - LABS", mats, new Color(0.10f, 0.28f, 0.66f), Color.white, 2.2f, 0.42f);
+                    new Vector3(0f, fy + 2.85f, 11.32f), new Vector3(0f, 0f, 0f),
+                    "PISO #4 - LABORATORIOS", mats, new Color(0.10f, 0.28f, 0.66f), Color.white, 2.4f, 0.42f);
             }
 
-            // Lime green accent study zone with built-in wooden study desk and bench on floors 1..3
+            // Lime green accent study zone with built-in wooden study desk and bench on floors 1..3 (photos 27, 28)
             if (floor >= 1 && floor <= 3)
             {
                 float studyZ = 28.5f;
+                // Positioned at X = 1.585f (flush against corridor inner wall surface at X = 1.60m)
                 MeshHelper.CreateBox("LimeAccentWall", corr.transform,
-                    new Vector3(1.68f, fy + clearHeight * 0.5f, studyZ),
-                    new Vector3(0.02f, clearHeight - 0.08f, 4.2f), mats.LimeGreen, false);
+                    new Vector3(1.585f, fy + clearHeight * 0.5f, studyZ),
+                    new Vector3(0.02f, clearHeight - 0.08f, 4.40f), mats.LimeGreen, false);
                 MeshHelper.CreateBox("StudyDesk", corr.transform,
-                    new Vector3(1.25f, fy + 0.74f, studyZ),
-                    new Vector3(0.68f, 0.05f, 3.20f), mats.WoodBrown);
+                    new Vector3(1.22f, fy + 0.74f, studyZ),
+                    new Vector3(0.70f, 0.05f, 3.40f), mats.WoodBrown);
                 MeshHelper.CreateBox("StudyDeskLeg1", corr.transform,
-                    new Vector3(0.95f, fy + 0.36f, studyZ - 1.4f),
+                    new Vector3(0.92f, fy + 0.36f, studyZ - 1.45f),
                     new Vector3(0.06f, 0.72f, 0.55f), mats.CharcoalGray);
                 MeshHelper.CreateBox("StudyDeskLeg2", corr.transform,
-                    new Vector3(0.95f, fy + 0.36f, studyZ + 1.4f),
+                    new Vector3(0.92f, fy + 0.36f, studyZ + 1.45f),
                     new Vector3(0.06f, 0.72f, 0.55f), mats.CharcoalGray);
                 _facilities.BuildStudentBench(corr.transform, new Vector3(0.70f, fy, studyZ), -90f);
             }
 
             // Recessed drinking water fountain
-            _facilities.BuildWaterFountain(corr.transform, new Vector3(-1.64f, fy, 24.0f), 90f);
+            _facilities.BuildWaterFountain(corr.transform, new Vector3(-1.58f, fy, 24.0f), 90f);
 
             // Recessed red fire hose cabinet
-            _facilities.BuildFireCabinet(corr.transform, new Vector3(-1.64f, fy, 36.0f), 90f);
+            _facilities.BuildFireCabinet(corr.transform, new Vector3(-1.58f, fy, 36.0f), 90f);
 
             // Waste & recycling bins
             float binZ = 20.5f;
             MeshHelper.CreateBox("TrashBin_Blue", corr.transform,
-                new Vector3(-1.45f, fy + 0.36f, binZ), new Vector3(0.36f, 0.72f, 0.36f), mats.RoyalBlue);
+                new Vector3(-1.40f, fy + 0.36f, binZ), new Vector3(0.36f, 0.72f, 0.36f), mats.RoyalBlue);
             MeshHelper.CreateBox("TrashBin_Green", corr.transform,
-                new Vector3(-1.45f, fy + 0.36f, binZ + 0.5f), new Vector3(0.36f, 0.72f, 0.36f), mats.BolivianGreen);
+                new Vector3(-1.40f, fy + 0.36f, binZ + 0.5f), new Vector3(0.36f, 0.72f, 0.36f), mats.BolivianGreen);
 
             MeshHelper.CreateBox("CorridorEndHeader", corr.transform,
                 new Vector3(0f, fy + clearHeight - 0.25f, BuildingSpec.RearZoneStartZ),

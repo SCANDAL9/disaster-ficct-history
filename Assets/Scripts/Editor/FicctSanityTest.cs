@@ -21,6 +21,7 @@ namespace FicctModulo236.Editor
             TestFurnitureColliders();
             TestFrontBoundaryOverlook();
             TestUpperFloorsModularContracts();
+            TestUpperFloorsClassroomsRestroomsAndCirculation();
             TestDriveableVehicles();
             TestVehicleDrivingSimulation();
             TestInputBoundaryAndMockProviders();
@@ -321,6 +322,110 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Upper floors modular architecture, 2D floor plates, signage, and room contracts verified (P1..P4).");
+        }
+
+        private static void TestUpperFloorsClassroomsRestroomsAndCirculation()
+        {
+            var upperFloors = GameObject.Find("UpperFloors");
+            if (upperFloors == null)
+                throw new Exception("[TEST FAIL] UpperFloors root object not found in scene!");
+
+            // 1. Verify Restroom differentiation 1:1 with real photos (varones vs damas)
+            for (int f = 1; f <= 4; f++)
+            {
+                var floorObj = upperFloors.transform.Find($"Floor_{f}");
+                if (floorObj == null)
+                    throw new Exception($"[TEST FAIL] Missing Floor_{f}!");
+
+                // Men's Restroom on Left Wing
+                var bathL = floorObj.Find($"Bathroom_Left_F{f}");
+                if (bathL == null)
+                    throw new Exception($"[TEST FAIL] Missing Bathroom_Left_F{f}!");
+
+                if (bathL.Find("BathJalousieWindow") == null)
+                    throw new Exception($"[TEST FAIL] Bathroom_Left_F{f} missing exterior BathJalousieWindow!");
+                if (bathL.Find("FloorDrain") == null)
+                    throw new Exception($"[TEST FAIL] Bathroom_Left_F{f} missing FloorDrain!");
+                if (bathL.Find("GraniteVanityCounter") == null)
+                    throw new Exception($"[TEST FAIL] Bathroom_Left_F{f} missing GraniteVanityCounter!");
+
+                for (int u = 0; u < 3; u++)
+                {
+                    if (bathL.Find($"UrinalBody_{u}") == null)
+                        throw new Exception($"[TEST FAIL] Bathroom_Left_F{f} missing UrinalBody_{u}!");
+                    if (bathL.Find($"UrinalDiv_{u}") == null)
+                        throw new Exception($"[TEST FAIL] Bathroom_Left_F{f} missing UrinalDiv_{u}!");
+                }
+                if (bathL.Find("UrinalDiv_Front") == null)
+                    throw new Exception($"[TEST FAIL] Bathroom_Left_F{f} missing UrinalDiv_Front!");
+
+                // Women's Restroom on Right Wing (Floors 1..3)
+                if (f <= 3)
+                {
+                    var bathR = floorObj.Find($"Bathroom_Right_F{f}");
+                    if (bathR == null)
+                        throw new Exception($"[TEST FAIL] Missing Bathroom_Right_F{f}!");
+
+                    if (bathR.Find("UrinalBody_0") != null)
+                        throw new Exception($"[TEST FAIL] Women's restroom Bathroom_Right_F{f} has urinals!");
+
+                    for (int c = 0; c < 5; c++)
+                    {
+                        if (bathR.Find($"CubicleDiv_{c}") == null)
+                            throw new Exception($"[TEST FAIL] Bathroom_Right_F{f} missing CubicleDiv_{c} (expected 5 cubicles)!");
+                        if (bathR.Find($"CubicleVent_{c}") == null)
+                            throw new Exception($"[TEST FAIL] Bathroom_Right_F{f} missing CubicleVent_{c}!");
+                    }
+                }
+            }
+
+            // 2. Verify Floor 4 entrance portal, transom glass, functional doors, and signage
+            var floor4 = upperFloors.transform.Find("Floor_4");
+            var corr4 = floor4.Find("Corridor");
+            if (corr4 == null)
+                throw new Exception("[TEST FAIL] Floor 4 Corridor missing!");
+
+            var pivotL = corr4.Find("Floor4DoorPivot_L");
+            var pivotR = corr4.Find("Floor4DoorPivot_R");
+            if (pivotL == null || pivotL.GetComponent<DoorController>() == null)
+                throw new Exception("[TEST FAIL] Floor 4 missing Floor4DoorPivot_L with DoorController!");
+            if (pivotR == null || pivotR.GetComponent<DoorController>() == null)
+                throw new Exception("[TEST FAIL] Floor 4 missing Floor4DoorPivot_R with DoorController!");
+
+            if (corr4.Find("Floor4TransomGlass") == null)
+                throw new Exception("[TEST FAIL] Floor 4 missing Floor4TransomGlass!");
+            if (corr4.Find("Floor4Sign_Wall") == null)
+                throw new Exception("[TEST FAIL] Floor 4 missing Floor4Sign_Wall!");
+            if (corr4.Find("Floor4Sign") == null)
+                throw new Exception("[TEST FAIL] Floor 4 missing Floor4Sign!");
+
+            // 3. Verify Lime green accent study walls on Floors 1..3 are unoccluded (X < 1.60f)
+            for (int f = 1; f <= 3; f++)
+            {
+                var corr = upperFloors.transform.Find($"Floor_{f}/Corridor");
+                var limeWall = corr.Find("LimeAccentWall");
+                if (limeWall == null)
+                    throw new Exception($"[TEST FAIL] Floor {f} missing LimeAccentWall!");
+                if (limeWall.position.x > 1.60f)
+                    throw new Exception($"[TEST FAIL] LimeAccentWall on Floor {f} is occluded inside wall: X = {limeWall.position.x}");
+            }
+
+            // 4. Verify intermediate flight landing guardrails: open on F0..F2, safety guardrail ONLY on F3 (landing to F4)
+            var staircases = GameObject.Find("Staircases");
+            if (staircases != null)
+            {
+                for (int f = 0; f <= 2; f++)
+                {
+                    var flight = staircases.transform.Find($"MainStair_F{f}");
+                    if (flight != null && flight.Find("UpperFlight1GuardRail") != null)
+                        throw new Exception($"[TEST FAIL] Intermediate flight MainStair_F{f} must NOT have UpperFlight1GuardRail (blocks traffic)!");
+                }
+                var topFlight = staircases.transform.Find("MainStair_F3");
+                if (topFlight == null || topFlight.Find("UpperFlight1GuardRail") == null)
+                    throw new Exception("[TEST FAIL] Topmost flight MainStair_F3 must have UpperFlight1GuardRail!");
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Phase 4 verification complete (Restrooms 1:1, Floor 4 portal & glass transom, open stair circulation, lime study zones).");
         }
 
         private static void TestDriveableVehicles()

@@ -37,7 +37,12 @@ namespace FicctModulo236.Editor
             cam.backgroundColor = new Color(0.58f, 0.76f, 0.94f);
             FicctUrpPipelineSetup.ConfigureCameraForUrp(cam);
 
-            // Warm up URP shader/lighting buffers before capturing the first shot
+            // Warm up URP shader/lighting buffers and refresh reflection probes before capturing
+            foreach (var probe in Object.FindObjectsOfType<ReflectionProbe>())
+            {
+                probe.RenderProbe();
+            }
+
             cam.transform.position = new Vector3(25f, 3.8f, -14f);
             cam.transform.LookAt(new Vector3(0f, 9.5f, 15f));
             cam.Render();
@@ -91,6 +96,9 @@ namespace FicctModulo236.Editor
             // 14. Floor 4 computer lab with PC workstations, monitors, blue chairs (corresponds to real photos 47, 48, 49, 52)
             RenderShot(cam, "render_14_computer_lab_floor4.png", new Vector3(-3.2f, 14.8f + 1.6f, 20.5f), new Vector3(-7.5f, 14.8f + 1.4f, 12.0f), 1280, 800);
 
+            // 14b. Floor 4 entrance portal: Aluminum framing, double swinging glazed doors, transom glass, PISO #4 wall sign (photo 49)
+            RenderShot(cam, "render_14b_floor4_entrance_portal.png", new Vector3(0.0f, 14.8f + 1.55f, 8.50f), new Vector3(0.0f, 14.8f + 1.55f, 13.00f), 1280, 800);
+
             // 15. Corridor lime green study wall, tables, water fountain, fire cabinet (corresponds to real photos 20, 24, 27, 28)
             RenderShot(cam, "render_15_corridor_lime_green_study.png", new Vector3(0.0f, 7.4f + 1.6f, 22.0f), new Vector3(0.8f, 7.4f + 1.6f, 32.0f), 1280, 800);
 
@@ -104,7 +112,7 @@ namespace FicctModulo236.Editor
             RenderShot(cam, "render_17_elevator_lobby_and_cab.png", new Vector3(-0.40f, 1.60f, 8.55f), new Vector3(3.45f, 1.60f, 8.55f), 1280, 800);
 
             // 18. Restroom with granite vanity counter, washbasins, urinals, cubicles (corresponds to real photos 22, 23, 26)
-            RenderShot(cam, "render_18_restroom_granite_urinals.png", new Vector3(5.8f, 3.7f + 1.6f, 47.0f), new Vector3(2.2f, 3.7f + 1.3f, 44.5f), 1280, 800);
+            RenderShot(cam, "render_18_restroom_granite_urinals.png", new Vector3(-4.20f, 3.70f + 1.55f, 43.20f), new Vector3(-2.40f, 3.70f + 1.25f, 48.50f), 1280, 800);
 
             // --- DETAILED USABLE VEHICLES SHOTS ---
             // 19. Detailed SUV close-up: Bumper, grille, headlights, alloy wheels, windshield & cabin

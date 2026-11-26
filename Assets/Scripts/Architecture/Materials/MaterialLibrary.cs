@@ -161,7 +161,7 @@ namespace FicctModulo236.Architecture
             Textures.GetMuralTexture(), Vector2.one, 0.20f, 0.0f);
 
         public Material ClearGlass => GetTransparent("ClearGlass", new Color(0.56f, 0.72f, 0.82f, 0.38f), 0.88f);
-        public Material Mirror => GetOrCreate("Mirror", new Color(0.86f, 0.90f, 0.94f), 0.98f, 0.98f);
+        public Material Mirror => GetOrCreate("Mirror", new Color(0.90f, 0.94f, 0.98f), 0.95f, 0.45f);
         public Material GreenGlass => GetTransparent("GreenGlass", new Color(0.32f, 0.58f, 0.52f, 0.52f), 0.86f);
         public Material FluorescentGlow => GetEmissive("FluorescentGlow", Color.white, new Color(0.95f, 0.98f, 1.0f) * 1.4f);
 
