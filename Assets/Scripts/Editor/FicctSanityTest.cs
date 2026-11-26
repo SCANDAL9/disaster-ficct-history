@@ -126,10 +126,42 @@ namespace FicctModulo236.Editor
             if (groundPartitions == null)
                 throw new Exception("[TEST FAIL] Missing GroundPartitions on Planta Baja!");
 
-            // Verify Snack Kiosk has NO study desk or lime green wall inside it
+            // Verify Library (PB_05) complete reconstruction
+            var library = GameObject.Find("Library_PB") ?? GameObject.Find("Biblioteca_FICCT");
+            if (library == null)
+                throw new Exception("[TEST FAIL] Missing Library_PB!");
+            if (library.transform.Find("LibrarySign_Gallery") == null && library.transform.Find("LibrarySign") == null)
+                throw new Exception("[TEST FAIL] Missing LibrarySign in Library_PB!");
+
+            // Verify Open Right Gallery (PB_06)
+            var gallery = GameObject.Find("RightGalleryPB");
+            if (gallery == null)
+                throw new Exception("[TEST FAIL] Missing RightGalleryPB!");
+            if (gallery.transform.Find("GalNoticeBoard_0") == null)
+                throw new Exception("[TEST FAIL] Missing GalNoticeBoard_0 in RightGalleryPB!");
+
+            // Verify Centro Interno (PB_07)
+            var centro = GameObject.Find("CentroInterno_PB");
+            if (centro == null)
+                throw new Exception("[TEST FAIL] Missing CentroInterno_PB!");
+
+            // Verify Rear Mini-Hallway (PB_09)
+            var rearHall = GameObject.Find("RearMiniHallwayPB");
+            if (rearHall == null)
+                throw new Exception("[TEST FAIL] Missing RearMiniHallwayPB!");
+            if (rearHall.transform.Find("ExitSign_PB") == null)
+                throw new Exception("[TEST FAIL] Missing ExitSign_PB in RearMiniHallwayPB!");
+            if (rearHall.transform.Find("RearFireCabinet") == null)
+                throw new Exception("[TEST FAIL] Missing RearFireCabinet in RearMiniHallwayPB!");
+
+            // Verify Snack Kiosk (PB_08)
             var kiosk = GameObject.Find("SnackKioskPB");
             if (kiosk == null)
                 throw new Exception("[TEST FAIL] Missing SnackKioskPB!");
+            if (kiosk.transform.Find("KioskSign") == null)
+                throw new Exception("[TEST FAIL] Missing KioskSign in SnackKioskPB!");
+            if (kiosk.transform.Find("DrinkCooler") == null)
+                throw new Exception("[TEST FAIL] Missing DrinkCooler in SnackKioskPB!");
 
             var floor0 = GameObject.Find("Floor_0");
             if (floor0 != null)

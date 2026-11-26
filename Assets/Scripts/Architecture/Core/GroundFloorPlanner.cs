@@ -69,7 +69,7 @@ namespace FicctModulo236.Architecture
                     "PB_05_Gran_Biblioteca",
                     "05 GRAN BIBLIOTECA",
                     -wallLimitX, wallLimitX, PB_LibStartZ, PB_LibEndZ,
-                    m => m.WoodBrown,
+                    m => m.TileFloor,
                     isOpenExterior: false,
                     new[] { new OpeningData(OpeningType.DoubleDoor, 0f, 2.0f, 2.4f) }
                 ),
@@ -79,7 +79,7 @@ namespace FicctModulo236.Architecture
                     "PB_06_Galeria_Abierta_Derecha",
                     "06 GALERIA DERECHA",
                     wallLimitX, outerLimitX, PB_FrontServiceZ, PB_RearRoomEndZ,
-                    m => m.LightGreyConcrete,
+                    m => m.TileFloor,
                     isOpenExterior: true
                 ),
 
@@ -88,9 +88,9 @@ namespace FicctModulo236.Architecture
                     "PB_07_Centro_Interno",
                     "07 CENTRO INTERNO",
                     -wallLimitX, -1.00f, PB_LibEndZ, PB_RearRoomEndZ,
-                    m => m.BolivianGreen,
+                    m => m.TileFloor,
                     isOpenExterior: false,
-                    new[] { new OpeningData(OpeningType.StandardDoor, -4.0f, 1.15f, 2.25f) }
+                    new[] { new OpeningData(OpeningType.GlazedPartition, -4.2f, 5.0f, 2.5f) }
                 ),
 
                 // Zone 08: Snack FICCT (Z = 39.0 .. 45.4, X = -1.00 .. wallLimitX)
@@ -98,9 +98,9 @@ namespace FicctModulo236.Architecture
                     "PB_08_Snack_FICCT",
                     "08 SNACK FICCT",
                     -1.00f, wallLimitX, PB_LibEndZ, PB_RearRoomEndZ,
-                    m => m.CoralRed,
+                    m => m.TileFloor,
                     isOpenExterior: false,
-                    new[] { new OpeningData(OpeningType.StandardDoor, 3.2f, 1.15f, 2.25f) }
+                    new[] { new OpeningData(OpeningType.ServiceWindow, 3.2f, 6.0f, 2.5f) }
                 ),
 
                 // Zone 09: MiniPasillo Trasero (Z = 45.4 .. 49.0, X = -wallLimitX .. outerLimitX)
@@ -108,7 +108,7 @@ namespace FicctModulo236.Architecture
                     "PB_09_MiniPasillo_Trasero",
                     "09 PASILLO TRASERO",
                     -wallLimitX, outerLimitX, PB_RearRoomEndZ, PB_RearEnd,
-                    m => m.LightGreyConcrete,
+                    m => m.TileFloor,
                     isOpenExterior: false
                 )
             };
@@ -125,34 +125,29 @@ namespace FicctModulo236.Architecture
 
                 // Wall between Atención and Library at Z = 19.0
                 new WallSegmentData("Wall_PB_Atencion_Library_Z19.0", WallOrientation.AlongX, PB_LibStartZ,
-                    -wallLimitX, wallLimitX, BuildingSpec.WallThickness, clearHeight,
-                    new[] { new OpeningData(OpeningType.DoubleDoor, 0f, 2.10f, 2.40f) }),
+                    -wallLimitX, wallLimitX, BuildingSpec.WallThickness, clearHeight),
 
                 // Wall between Library and Rear Rooms at Z = 39.0
                 new WallSegmentData("Wall_PB_Library_Rear_Z39.0", WallOrientation.AlongX, PB_LibEndZ,
-                    -wallLimitX, wallLimitX, BuildingSpec.WallThickness, clearHeight,
-                    new[] {
-                        new OpeningData(OpeningType.StandardDoor, -4.2f, 1.15f, 2.25f),
-                        new OpeningData(OpeningType.StandardDoor, 3.2f, 1.15f, 2.25f)
-                    }),
+                    -wallLimitX, wallLimitX, BuildingSpec.WallThickness, clearHeight),
 
                 // Dividing wall between Centro Interno and Snack at X = -1.00
                 new WallSegmentData("Wall_PB_Centro_Snack_Divider_X_minus1", WallOrientation.AlongZ, -1.00f,
                     PB_LibEndZ, PB_RearRoomEndZ, BuildingSpec.WallThickness, clearHeight),
 
-                // Rear wall separating Centro Interno & Snack from MiniPasillo at Z = 45.4
+                // Rear structural divider with glazed openings for Centro Interno and Snack storefront at Z = 45.4
                 new WallSegmentData("Wall_PB_RearDivider_Z45.4", WallOrientation.AlongX, PB_RearRoomEndZ,
                     -wallLimitX, wallLimitX, BuildingSpec.WallThickness, clearHeight,
                     new[] {
-                        new OpeningData(OpeningType.StandardDoor, -4.2f, 1.15f, 2.25f),
-                        new OpeningData(OpeningType.StandardDoor, 3.2f, 1.15f, 2.25f)
+                        new OpeningData(OpeningType.GlazedPartition, -4.20f, 6.10f, 2.50f, 0.00f),
+                        new OpeningData(OpeningType.GlazedPartition, 3.20f, 8.10f, 2.50f, 0.00f)
                     }),
 
                 // Longitudinal wall separating Ground Floor interior from Galería Abierta at X = wallLimitX
                 new WallSegmentData("Wall_PB_Interior_Galeria_Divider_X_right", WallOrientation.AlongZ, wallLimitX,
                     PB_FrontServiceZ, PB_RearRoomEndZ, BuildingSpec.WallThickness, clearHeight,
                     new[] {
-                        new OpeningData(OpeningType.DoubleDoor, 23.5f, 2.10f, 2.40f),
+                        new OpeningData(OpeningType.DoubleDoor, 23.5f, 2.10f, 2.50f),
                         new OpeningData(OpeningType.StandardDoor, 42.0f, 1.15f, 2.25f)
                     }),
 

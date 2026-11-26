@@ -8,7 +8,8 @@ namespace FicctModulo236.Architecture
         DoubleDoor,
         ServiceWindow,
         Archway,
-        Passage
+        Passage,
+        GlazedPartition
     }
 
     /// <summary>

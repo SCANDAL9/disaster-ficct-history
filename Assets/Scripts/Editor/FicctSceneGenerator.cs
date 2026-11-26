@@ -203,7 +203,7 @@ namespace FicctModulo236.Editor
         private static string SanitizeFilename(string name)
         {
             if (string.IsNullOrEmpty(name)) return "Unnamed";
-            string safe = name.Replace('/', '_').Replace('\\', '_').Replace('\n', '_').Replace('\r', '_').Replace(':', '_');
+            string safe = name.Replace('/', '_').Replace('\\', '_').Replace('\n', '_').Replace('\r', '_').Replace(':', '_').Replace('"', '_').Replace('\'', '_').Replace('<', '_').Replace('>', '_').Replace('|', '_').Replace('?', '_').Replace('*', '_');
             foreach (char c in System.IO.Path.GetInvalidFileNameChars())
             {
                 safe = safe.Replace(c, '_');

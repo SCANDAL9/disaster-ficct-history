@@ -60,8 +60,8 @@ namespace FicctModulo236.Editor
             // 6. View across road towards Building 225 (corresponds to real photo 55)
             RenderShot(cam, "render_06_plaza_building_225_view.png", new Vector3(-14.0f, 1.7f, -4.0f), new Vector3(-10.0f, 3.5f, -25.0f), 1280, 800);
 
-            // 7. Ground floor colonnade towards handicap parking bay (corresponds to real photo 65)
-            RenderShot(cam, "render_07_colonnade_handicap_bay.png", new Vector3(8.85f, 1.55f, 1.9f), new Vector3(15.0f, 0.2f, 5.5f), 1280, 800);
+            // 7. Ground floor open right gallery looking down colonnade (corresponds to real photos 18, 34, 36, 65)
+            RenderShot(cam, "render_07_right_gallery_pb.png", new Vector3(9.20f, 1.65f, 15.0f), new Vector3(9.20f, 1.65f, 38.0f), 1280, 800);
 
             // --- INTERIORS 1:1 RECONSTRUCTION SHOTS ---
             // 8. Ground floor atrium lobby (corresponds to real photos 32, 33, 35)
@@ -70,14 +70,17 @@ namespace FicctModulo236.Editor
             // 9. Ground floor student service counter & queue TV (corresponds to real photo 37)
             RenderShot(cam, "render_09_ground_service_counter.png", new Vector3(0.80f, 1.80f, 9.80f), new Vector3(0.80f, 2.25f, 13.41f), 1280, 800);
 
-            // 10. Ground floor snack kiosk with drink cooler (corresponds to real photo 63)
-            RenderShot(cam, "render_10_ground_snack_kiosk.png", new Vector3(1.2f, 1.6f, 25.5f), new Vector3(4.2f, 1.6f, 25.5f), 1280, 800);
+            // 10. Ground floor snack kiosk storefront, cooler & counter from rear hallway (corresponds to real photo 63)
+            RenderShot(cam, "render_10_ground_snack_kiosk.png", new Vector3(3.20f, 1.65f, 47.8f), new Vector3(3.20f, 1.50f, 44.5f), 1280, 800);
 
-            // 11. Ground floor library entrance, sign, security gates (corresponds to real photos 56, 57, 61, 62)
-            RenderShot(cam, "render_11_ground_library.png", new Vector3(0.6f, 1.6f, 14.5f), new Vector3(-1.7f, 2.2f, 16.5f), 1280, 800);
+            // 10b. Ground floor Centro Interno glazed storefront & rear hallway (corresponds to real photo 69)
+            RenderShot(cam, "render_10b_ground_centro_interno.png", new Vector3(-3.50f, 1.65f, 48.0f), new Vector3(-4.50f, 1.55f, 44.5f), 1280, 800);
+
+            // 11. Ground floor library entrance, sign, security gates from right gallery (corresponds to real photos 56, 57, 61, 62)
+            RenderShot(cam, "render_11_ground_library.png", new Vector3(9.50f, 1.65f, 19.5f), new Vector3(7.45f, 2.10f, 24.5f), 1280, 800);
 
             // 11b. Inside library: study tables, chairs, book stacks (corresponds to real photo 60)
-            RenderShot(cam, "render_11b_ground_library_interior.png", new Vector3(-3.2f, 1.6f, 16.0f), new Vector3(-5.0f, 1.5f, 22.0f), 1280, 800);
+            RenderShot(cam, "render_11b_ground_library_interior.png", new Vector3(4.50f, 1.65f, 22.0f), new Vector3(-2.50f, 1.40f, 32.0f), 1280, 800);
 
             // 12. Standard classroom whiteboard, projector, blue arm-desks, AC, curtains (corresponds to real photos 08, 09, 10, 44)
             RenderShot(cam, "render_12_classroom_whiteboard_desks.png", new Vector3(-4.5f, 3.7f + 1.6f, 30.5f), new Vector3(-5.5f, 3.7f + 1.6f, 22.0f), 1280, 800);
