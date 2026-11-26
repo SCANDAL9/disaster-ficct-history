@@ -182,6 +182,9 @@ namespace FicctModulo236.Architecture
                     BuildingSpec.MainStairMinZ, BuildingSpec.MainStairMaxZ,
                     f == BuildingSpec.FloorCount - 2);
             }
+
+            // Floor 4 to Roof access staircase with turn and rooftop caseta with interactive wooden door
+            BuildRoofAccessStaircase(stairs.transform);
         }
 
         private void BuildStairFlightPair(Transform parent, string name, float baseY, float minX, float maxX, float minZ, float maxZ, bool isTopFlight)
@@ -325,17 +328,209 @@ namespace FicctModulo236.Architecture
                 MeshHelper.CreateBox($"PostR2_{p}", group.transform, new Vector3(px, py2, maxZ - 0.06f), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
             }
 
-            // Safety guardrail at topY along maxX ONLY on the topmost flight (Floor 4),
-            // because on Floors 1..3 this exact edge is the open entrance to the next floor's Flight 1!
+            // Safety guardrail corner section along maxX on Floor 4, protecting the corner while leaving the passage into the roof stair clear
             if (isTopFlight)
             {
                 MeshHelper.CreateBox("UpperFlight1GuardRail", group.transform,
-                    new Vector3(maxX, topY + 0.52f, (minZ + midZ) * 0.5f),
-                    new Vector3(0.08f, 1.05f, laneW), _mats.AluminumMetal, true);
+                    new Vector3(maxX, topY + 0.52f, minZ + 0.35f),
+                    new Vector3(0.08f, 1.05f, 0.70f), _mats.AluminumMetal, true);
                 MeshHelper.CreateBox("UpperFlight1WoodCap", group.transform,
-                    new Vector3(maxX, topY + 1.06f, (minZ + midZ) * 0.5f),
-                    new Vector3(0.12f, 0.06f, laneW), _mats.WoodBrown, false);
+                    new Vector3(maxX, topY + 1.06f, minZ + 0.35f),
+                    new Vector3(0.12f, 0.06f, 0.70f), _mats.WoodBrown, false);
             }
+        }
+
+        public void BuildRoofAccessStaircase(Transform parent)
+        {
+            GameObject roofStair = MeshHelper.CreateGroup("RoofAccessStaircase", parent);
+
+            float f4Y = BuildingSpec.FloorY(4); // 15.20m
+            float roofY = BuildingSpec.FloorY(5); // 19.00m
+            float midY = f4Y + (roofY - f4Y) * 0.5f; // 17.10m
+            float minX = BuildingSpec.MainStairMinX; // -7.45m
+            float maxX = BuildingSpec.MainStairMaxX; // -2.65m
+            float landingDepth = 1.40f;
+            float landingX = minX + landingDepth; // -6.05m
+            float runLength = Mathf.Abs(maxX - landingX); // 3.40m
+
+            float stairLaneW = 1.10f; // Narrower service stair (user spec: "menos angosta que la usual")
+            float lane1Z = 6.65f; // Center of Flight 1
+            float lane2Z = 7.85f; // Center of Flight 2
+            float landingMidZ = (lane1Z + lane2Z) * 0.5f; // 7.25f
+            float landingLenZ = (lane2Z + stairLaneW * 0.5f) - (lane1Z - stairLaneW * 0.5f); // 2.30m
+
+            int stepsPerFlight = 10;
+            float stepRise = (roofY - f4Y) * 0.5f / stepsPerFlight; // 0.19m
+            float stepRun = runLength / stepsPerFlight; // 0.34m
+            float flightAngle = Mathf.Atan2((roofY - f4Y) * 0.5f, runLength) * Mathf.Rad2Deg;
+            float flightHyp = Mathf.Sqrt(Mathf.Pow((roofY - f4Y) * 0.5f, 2) + runLength * runLength);
+            float runMidX = (landingX + maxX) * 0.5f;
+
+            // Intermediate resting landing with 180-degree turn ("da un giro") at Y = 17.10m
+            MeshHelper.CreateBox("RoofStair_MidLanding", roofStair.transform,
+                new Vector3(minX + landingDepth * 0.5f, midY - 0.10f, landingMidZ),
+                new Vector3(landingDepth, 0.20f, landingLenZ + 0.20f), _mats.GraniteSpeckled);
+            MeshHelper.CreateBox("RoofStair_MidLanding_Soffit", roofStair.transform,
+                new Vector3(minX + landingDepth * 0.5f, midY - 0.22f, landingMidZ),
+                new Vector3(landingDepth, 0.04f, landingLenZ + 0.20f), _mats.WhiteConcrete);
+
+            // Concrete columns supporting intermediate landing
+            float colH = midY - 0.24f - f4Y;
+            MeshHelper.CreateBox("RoofStair_Col_Front", roofStair.transform,
+                new Vector3(minX + 0.20f, f4Y + colH * 0.5f, lane1Z - stairLaneW * 0.5f + 0.20f),
+                new Vector3(0.30f, colH, 0.30f), _mats.WhiteConcrete);
+            MeshHelper.CreateBox("RoofStair_Col_Rear", roofStair.transform,
+                new Vector3(minX + 0.20f, f4Y + colH * 0.5f, lane2Z + stairLaneW * 0.5f - 0.20f),
+                new Vector3(0.30f, colH, 0.30f), _mats.WhiteConcrete);
+
+            // Flight 1: Upward from Floor 4 corridor (maxX = -2.65m) toward landing (minX + landingDepth)
+            GameObject ramp1 = MeshHelper.CreateSlopedPanel("RoofStair_RampUp", roofStair.transform,
+                new Vector3(runMidX, f4Y + (roofY - f4Y) * 0.25f, lane1Z),
+                new Vector3(stairLaneW - 0.04f, 0.08f, flightHyp),
+                new Vector3(-flightAngle, -90f, 0f), _mats.GraniteSpeckled);
+            var r1 = ramp1.GetComponent<MeshRenderer>();
+            if (r1 != null) r1.enabled = false;
+
+            MeshHelper.CreateSlopedPanel("RoofStair_Flight1_Soffit", roofStair.transform,
+                new Vector3(runMidX, f4Y + (roofY - f4Y) * 0.25f - 0.12f, lane1Z),
+                new Vector3(stairLaneW - 0.04f, 0.20f, flightHyp),
+                new Vector3(-flightAngle, -90f, 0f), _mats.WhiteConcrete);
+
+            for (int s = 0; s < stepsPerFlight; s++)
+            {
+                float sy = f4Y + (s + 0.5f) * stepRise;
+                float sx = maxX - (s + 0.5f) * stepRun;
+                MeshHelper.CreateBox($"RoofStepUp_{s}", roofStair.transform,
+                    new Vector3(sx, sy, lane1Z), new Vector3(stepRun + 0.03f, stepRise, stairLaneW - 0.04f), _mats.GraniteSpeckled, false);
+            }
+
+            // Flight 2: Return flight from landing (minX + landingDepth) toward roof level (maxX)
+            GameObject ramp2 = MeshHelper.CreateSlopedPanel("RoofStair_RampReturn", roofStair.transform,
+                new Vector3(runMidX, midY + (roofY - f4Y) * 0.25f, lane2Z),
+                new Vector3(stairLaneW - 0.04f, 0.08f, flightHyp),
+                new Vector3(flightAngle, -90f, 0f), _mats.GraniteSpeckled);
+            var r2 = ramp2.GetComponent<MeshRenderer>();
+            if (r2 != null) r2.enabled = false;
+
+            MeshHelper.CreateSlopedPanel("RoofStair_Flight2_Soffit", roofStair.transform,
+                new Vector3(runMidX, midY + (roofY - f4Y) * 0.25f - 0.12f, lane2Z),
+                new Vector3(stairLaneW - 0.04f, 0.20f, flightHyp),
+                new Vector3(flightAngle, -90f, 0f), _mats.WhiteConcrete);
+
+            for (int s = 0; s < stepsPerFlight; s++)
+            {
+                float sy = midY + (s + 0.5f) * stepRise;
+                float sx = landingX + (s + 0.5f) * stepRun;
+                MeshHelper.CreateBox($"RoofStepReturn_{s}", roofStair.transform,
+                    new Vector3(sx, sy, lane2Z), new Vector3(stepRun + 0.03f, stepRise, stairLaneW - 0.04f), _mats.GraniteSpeckled, false);
+            }
+
+            // Handrails for Flight 1 and Flight 2
+            BuildSlopedHandrailX(roofStair.transform, "RoofRail_Flight1", runMidX, f4Y + (roofY - f4Y) * 0.25f + 0.90f, lane1Z - stairLaneW * 0.5f + 0.05f, flightHyp, -flightAngle);
+            BuildSlopedHandrailX(roofStair.transform, "RoofRail_Flight2", runMidX, midY + (roofY - f4Y) * 0.25f + 0.90f, lane2Z + stairLaneW * 0.5f - 0.05f, flightHyp, flightAngle);
+            BuildSlopedHandrailX(roofStair.transform, "RoofRail_Center1", runMidX, f4Y + (roofY - f4Y) * 0.25f + 0.90f, (lane1Z + lane2Z) * 0.5f, flightHyp, -flightAngle);
+            BuildSlopedHandrailX(roofStair.transform, "RoofRail_Center2", runMidX, midY + (roofY - f4Y) * 0.25f + 0.90f, (lane1Z + lane2Z) * 0.5f, flightHyp, flightAngle);
+
+            // Floor 4 approach walkway slab (connecting Floor 4 lobby to Flight 1)
+            MeshHelper.CreateBox("RoofStair_F4_Walkway", roofStair.transform,
+                new Vector3(maxX + 0.45f, f4Y - 0.08f, lane1Z),
+                new Vector3(1.10f, 0.16f, stairLaneW + 0.20f), _mats.GraniteSpeckled);
+
+            // Top arrival landing at roof level inside bulkhead (Y = 19.00m)
+            float topLandingLenX = 1.80f;
+            float topLandingCenterX = maxX + topLandingLenX * 0.5f; // -1.75f
+            MeshHelper.CreateBox("RoofStair_TopLanding", roofStair.transform,
+                new Vector3(topLandingCenterX, roofY - 0.10f, lane2Z),
+                new Vector3(topLandingLenX, 0.20f, stairLaneW + 0.40f), _mats.GraniteSpeckled);
+
+            // =========================================================================
+            // ROOFTOP BULKHEAD CASETA WITH INTERACTIVE WOODEN DOOR (Tower_MainStairBulkhead)
+            // =========================================================================
+            GameObject bulkhead = MeshHelper.CreateGroup("Tower_MainStairBulkhead", roofStair.transform);
+            float bhBaseY = roofY;
+            float bhHeight = 2.80f;
+            float bhMidY = bhBaseY + bhHeight * 0.5f;
+
+            float bhMinX = minX - 0.15f; // -7.60m
+            float bhMaxX = -0.75f;        // -0.75m
+            float bhMinZ = BuildingSpec.MainStairMinZ - 0.15f; // 5.65m
+            float bhMaxZ = BuildingSpec.MainStairMaxZ + 0.15f; // 11.45m
+            float bhWidthX = bhMaxX - bhMinX;
+            float bhLenZ = bhMaxZ - bhMinZ;
+            float bhMidX = (bhMinX + bhMaxX) * 0.5f;
+            float bhMidZ = (bhMinZ + bhMaxZ) * 0.5f;
+
+            // Enclosure walls:
+            MeshHelper.CreateBox("BH_Wall_West", bulkhead.transform,
+                new Vector3(bhMinX, bhMidY, bhMidZ), new Vector3(0.25f, bhHeight, bhLenZ), _mats.WhiteConcrete);
+            MeshHelper.CreateBox("BH_Wall_South", bulkhead.transform,
+                new Vector3(bhMidX, bhMidY, bhMinZ), new Vector3(bhWidthX, bhHeight, 0.25f), _mats.WhiteConcrete);
+            MeshHelper.CreateBox("BH_Wall_North", bulkhead.transform,
+                new Vector3(bhMidX, bhMidY, bhMaxZ), new Vector3(bhWidthX, bhHeight, 0.25f), _mats.WhiteConcrete);
+
+            // East wall facing open roof deck - contains doorway at lane2Z
+            float doorZ = lane2Z;
+            float doorW = 1.05f;
+            float doorH = 2.20f;
+            float wallEastS_Len = (doorZ - doorW * 0.5f) - bhMinZ;
+            float wallEastN_Len = bhMaxZ - (doorZ + doorW * 0.5f);
+
+            MeshHelper.CreateBox("BH_Wall_East_S", bulkhead.transform,
+                new Vector3(bhMaxX, bhMidY, bhMinZ + wallEastS_Len * 0.5f),
+                new Vector3(0.25f, bhHeight, wallEastS_Len), _mats.WhiteConcrete);
+            MeshHelper.CreateBox("BH_Wall_East_N", bulkhead.transform,
+                new Vector3(bhMaxX, bhMidY, bhMaxZ - wallEastN_Len * 0.5f),
+                new Vector3(0.25f, bhHeight, wallEastN_Len), _mats.WhiteConcrete);
+
+            float headH = bhHeight - doorH;
+            MeshHelper.CreateBox("BH_Wall_East_Header", bulkhead.transform,
+                new Vector3(bhMaxX, bhBaseY + doorH + headH * 0.5f, doorZ),
+                new Vector3(0.25f, headH, doorW), _mats.WhiteConcrete);
+
+            // Concrete roof cap slab with coping over caseta
+            MeshHelper.CreateBox("BH_RoofCap", bulkhead.transform,
+                new Vector3(bhMidX, bhBaseY + bhHeight + 0.10f, bhMidZ),
+                new Vector3(bhWidthX + 0.35f, 0.20f, bhLenZ + 0.35f), _mats.PorticoGray);
+
+            // Door frame reveals
+            MeshHelper.CreateBox("RoofDoor_FrameL", bulkhead.transform,
+                new Vector3(bhMaxX, bhBaseY + doorH * 0.5f, doorZ - doorW * 0.5f + 0.03f),
+                new Vector3(0.28f, doorH, 0.08f), _mats.WoodBrown);
+            MeshHelper.CreateBox("RoofDoor_FrameR", bulkhead.transform,
+                new Vector3(bhMaxX, bhBaseY + doorH * 0.5f, doorZ + doorW * 0.5f - 0.03f),
+                new Vector3(0.28f, doorH, 0.08f), _mats.WoodBrown);
+            MeshHelper.CreateBox("RoofDoor_FrameTop", bulkhead.transform,
+                new Vector3(bhMaxX, bhBaseY + doorH - 0.03f, doorZ),
+                new Vector3(0.28f, 0.06f, doorW), _mats.WoodBrown);
+
+            // Interactive wooden roof door (USER SPECIFICATION: puerta de madera que abriendola puede subir al techo)
+            GameObject doorPivot = MeshHelper.CreateGroup("RoofDoorPivot", bulkhead.transform,
+                new Vector3(bhMaxX, bhBaseY, doorZ - doorW * 0.5f + 0.06f));
+            doorPivot.AddComponent<DoorHingeAnchor>().openAngle = -90f; // swings outward onto roof deck
+
+            MeshHelper.CreateBox("DoorLeaf", doorPivot.transform,
+                new Vector3(0f, doorH * 0.5f, (doorW - 0.10f) * 0.5f),
+                new Vector3(0.06f, doorH - 0.04f, doorW - 0.10f), _mats.DarkWoodDoor);
+
+            // Wooden plank battens
+            MeshHelper.CreateBox("DoorBatten_Top", doorPivot.transform,
+                new Vector3(0.04f, doorH * 0.82f, (doorW - 0.10f) * 0.5f),
+                new Vector3(0.02f, 0.14f, doorW - 0.14f), _mats.WoodBrown, false);
+            MeshHelper.CreateBox("DoorBatten_Mid", doorPivot.transform,
+                new Vector3(0.04f, doorH * 0.50f, (doorW - 0.10f) * 0.5f),
+                new Vector3(0.02f, 0.14f, doorW - 0.14f), _mats.WoodBrown, false);
+            MeshHelper.CreateBox("DoorBatten_Bot", doorPivot.transform,
+                new Vector3(0.04f, doorH * 0.18f, (doorW - 0.10f) * 0.5f),
+                new Vector3(0.02f, 0.14f, doorW - 0.14f), _mats.WoodBrown, false);
+
+            // Door handle with latch
+            MeshHelper.CreateBox("DoorHandle", doorPivot.transform,
+                new Vector3(0.05f, 1.05f, doorW - 0.22f),
+                new Vector3(0.06f, 0.16f, 0.04f), _mats.AluminumMetal, false);
+
+            // Interior light inside the stair caseta
+            InteriorLightingHelper.AddCeilingLight(bulkhead.transform,
+                new Vector3(bhMidX, bhBaseY + bhHeight - 0.15f, landingMidZ), _mats.FluorescentGlow, true, true);
         }
 
         private void BuildSlopedHandrailX(Transform parent, string name, float midX, float midY, float z, float length, float pitchDeg)

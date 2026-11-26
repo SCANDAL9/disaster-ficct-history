@@ -113,11 +113,12 @@ namespace FicctModulo236.Architecture
             }
 
             // Top ceiling slab (Floor 4 ceiling spanning full building from FrontZMin to BuildingLength)
+            // Includes openings for both elevator shaft and roof access stair shaft
             float topCeilY = BuildingSpec.FloorY(BuildingSpec.FloorCount);
             MeshHelper.CreateSlabWithOpenings("Slab_Ceiling_F4", upperSlabs.transform,
                 -BuildingSpec.OuterWindowPlaneX, BuildingSpec.OuterWindowPlaneX,
                 BuildingSpec.FrontZMin, BuildingSpec.BuildingLength,
-                topCeilY, BuildingSpec.SlabThickness, _mats.CeilingWhite, openings[0]);
+                topCeilY, BuildingSpec.SlabThickness, _mats.CeilingWhite, openings);
         }
 
         private void BuildFloor(Transform parent, int floor)
@@ -153,9 +154,9 @@ namespace FicctModulo236.Architecture
             _facilities.BuildStudentBench(lobby.transform, new Vector3(4.2f, fy, 2.3f), 0f);
             _facilities.BuildStudentBench(lobby.transform, new Vector3(6.2f, fy, 2.3f), 0f);
 
-            // Left colonnade wall spanning front lobby up to Atención al Estudiante (Z = 3.8..14.5)
+            // Left wall spanning front lobby up to Atención al Estudiante (Z = 3.8..14.5) flush to outer window plane
             MeshHelper.CreateBox("GroundSideWall_L", lobby.transform,
-                new Vector3(-BuildingSpec.GroundColonnadeWallX, fy + _clearHeight * 0.5f, 9.15f),
+                new Vector3(-BuildingSpec.OuterWindowPlaneX, fy + _clearHeight * 0.5f, 9.15f),
                 new Vector3(0.16f, _clearHeight, 10.7f), _mats.WarmWall);
 
             InteriorLightingHelper.AddCeilingLight(lobby.transform, new Vector3(0f, fy + _clearHeight - 0.03f, 7.2f), _mats.FluorescentGlow, true);

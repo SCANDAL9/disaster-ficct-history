@@ -186,23 +186,31 @@ namespace FicctModulo236.Architecture
                 new Vector3(0f, fy + 2.85f, zEnd),
                 new Vector3(2.7f, clearHeight - 2.50f, 0.22f), mats.WarmWall);
 
-            // Double entrance doors frame & doors
+            // Double entrance doors frame (aluminum) & transparent blindex glass doors (Photo 49)
             MeshHelper.CreateBox("AuditoriumDoorFrame_L", audGroup.transform,
-                new Vector3(-1.25f, fy + 1.25f, zEnd), new Vector3(0.08f, 2.50f, 0.16f), mats.DarkWoodDoor);
+                new Vector3(-1.25f, fy + 1.25f, zEnd), new Vector3(0.08f, 2.50f, 0.16f), mats.AluminumMetal);
             MeshHelper.CreateBox("AuditoriumDoorFrame_R", audGroup.transform,
-                new Vector3(1.25f, fy + 1.25f, zEnd), new Vector3(0.08f, 2.50f, 0.16f), mats.DarkWoodDoor);
+                new Vector3(1.25f, fy + 1.25f, zEnd), new Vector3(0.08f, 2.50f, 0.16f), mats.AluminumMetal);
             MeshHelper.CreateBox("AuditoriumDoorFrame_Top", audGroup.transform,
-                new Vector3(0f, fy + 2.46f, zEnd), new Vector3(2.58f, 0.08f, 0.16f), mats.DarkWoodDoor);
+                new Vector3(0f, fy + 2.46f, zEnd), new Vector3(2.58f, 0.08f, 0.16f), mats.AluminumMetal);
 
             GameObject doorPivotL = MeshHelper.CreateGroup("AuditoriumDoorPivot_L", audGroup.transform, new Vector3(-1.20f, fy, zEnd));
             doorPivotL.AddComponent<DoorHingeAnchor>().openAngle = -85f;
             MeshHelper.CreateBox("DoorLeaf_L", doorPivotL.transform,
-                new Vector3(0.58f, 1.18f, 0f), new Vector3(1.16f, 2.36f, 0.06f), mats.DarkWoodDoor);
+                new Vector3(0.58f, 1.18f, 0f), new Vector3(1.14f, 2.34f, 0.04f), mats.ClearGlass, false);
+            MeshHelper.CreateBox("DoorFrame_L", doorPivotL.transform,
+                new Vector3(0.58f, 1.18f, 0f), new Vector3(1.16f, 2.36f, 0.05f), mats.AluminumMetal, true);
+            MeshHelper.CreateBox("DoorHandle_L", doorPivotL.transform,
+                new Vector3(1.10f, 1.10f, 0f), new Vector3(0.04f, 0.35f, 0.10f), mats.AluminumMetal, false);
 
             GameObject doorPivotR = MeshHelper.CreateGroup("AuditoriumDoorPivot_R", audGroup.transform, new Vector3(1.20f, fy, zEnd));
             doorPivotR.AddComponent<DoorHingeAnchor>().openAngle = 85f;
             MeshHelper.CreateBox("DoorLeaf_R", doorPivotR.transform,
-                new Vector3(-0.58f, 1.18f, 0f), new Vector3(1.16f, 2.36f, 0.06f), mats.DarkWoodDoor);
+                new Vector3(-0.58f, 1.18f, 0f), new Vector3(1.14f, 2.34f, 0.04f), mats.ClearGlass, false);
+            MeshHelper.CreateBox("DoorFrame_R", doorPivotR.transform,
+                new Vector3(-0.58f, 1.18f, 0f), new Vector3(1.16f, 2.36f, 0.05f), mats.AluminumMetal, true);
+            MeshHelper.CreateBox("DoorHandle_R", doorPivotR.transform,
+                new Vector3(-1.10f, 1.10f, 0f), new Vector3(0.04f, 0.35f, 0.10f), mats.AluminumMetal, false);
 
             // Institutional sign above entrance facing the floor 4 lobby
             MeshHelper.CreateTextSign("Sign_Auditorio_Piso4", audGroup.transform,

@@ -334,17 +334,32 @@ namespace FicctModulo236.Architecture
                 GameObject sideGroup = MeshHelper.CreateGroup($"Side_{tag}", sides.transform);
 
                 // Raised concrete colonnade walkway plinth along ground floor (photo 9)
-                MeshHelper.CreateBox($"ColonnadePlinth_{tag}", sideGroup.transform,
-                    new Vector3(side * 8.85f, -0.14f, totalCenterZ),
-                    new Vector3(2.85f, 0.26f, totalLen - 1.2f), _mats.TileFloor);
+                // USER CORRECTION: Only the RIGHT (East / Parking) side has the exterior colonnade gallery!
+                // The LEFT (West / Plaza) side has ground floor extending to OuterWindowPlaneX, so no external colonnade corridor.
+                if (side > 0)
+                {
+                    MeshHelper.CreateBox($"ColonnadePlinth_{tag}", sideGroup.transform,
+                        new Vector3(side * 8.85f, -0.14f, totalCenterZ),
+                        new Vector3(2.85f, 0.26f, totalLen - 1.2f), _mats.TileFloor);
+                }
 
                 // Vertical pillars / concrete fins (from Bay 0 at Z=0 up to Bay 12 at Z=45.6m)
                 for (int b = 0; b < BuildingSpec.BayCount; b++)
                 {
                     float z = b * BuildingSpec.BayLength;
-                    MeshHelper.CreateBox($"GroundCol_{b}", sideGroup.transform,
-                        new Vector3(side * (hw - 0.30f), BuildingSpec.FloorHeight * 0.5f, z),
-                        new Vector3(0.55f, BuildingSpec.FloorHeight, 0.55f), _mats.WhiteConcrete);
+                    if (side > 0)
+                    {
+                        MeshHelper.CreateBox($"GroundCol_{b}", sideGroup.transform,
+                            new Vector3(side * (hw - 0.30f), BuildingSpec.FloorHeight * 0.5f, z),
+                            new Vector3(0.55f, BuildingSpec.FloorHeight, 0.55f), _mats.WhiteConcrete);
+                    }
+                    else
+                    {
+                        // Embedded column in flush West facade
+                        MeshHelper.CreateBox($"GroundCol_{b}", sideGroup.transform,
+                            new Vector3(-BuildingSpec.OuterWindowPlaneX, BuildingSpec.FloorHeight * 0.5f, z),
+                            new Vector3(0.35f, BuildingSpec.FloorHeight, 0.35f), _mats.WhiteConcrete);
+                    }
 
                     float upperH = BuildingSpec.FloorHeight * 4f;
                     float upperMidY = BuildingSpec.FloorY(1) + upperH * 0.5f;
@@ -360,6 +375,23 @@ namespace FicctModulo236.Architecture
                     MeshHelper.CreateBox($"SideSlabEdge_F{f}", sideGroup.transform,
                         new Vector3(side * finCenterX, fy, totalCenterZ),
                         new Vector3(finW + 0.04f, 0.26f, innerSpanLen), _mats.WhiteConcrete);
+                }
+
+                // Ground floor exterior facade for Left (West / Plaza) side (no exterior colonnade corridor)
+                if (side < 0)
+                {
+                    float f0Y = BuildingSpec.FloorY(0);
+                    for (int b = 0; b < BuildingSpec.BayCount; b++)
+                    {
+                        float bayCenterZ = (b + 0.5f) * BuildingSpec.BayLength;
+                        MeshHelper.CreateBox($"Spandrel_F0_B{b}", sideGroup.transform,
+                            new Vector3(side * BuildingSpec.OuterWindowPlaneX, f0Y + 0.52f, bayCenterZ),
+                            new Vector3(0.20f, 0.85f, BuildingSpec.BayLength - 0.22f), _mats.WarmWall);
+
+                        BuildMultiPaneWindow(sideGroup.transform,
+                            new Vector3(side * BuildingSpec.OuterWindowPlaneX, f0Y + 2.28f, bayCenterZ),
+                            BuildingSpec.BayLength - 0.24f, 2.55f, 2, false);
+                    }
                 }
 
                 // Windows & recessed wall infill per bay (Floors 1..4)
@@ -449,11 +481,11 @@ namespace FicctModulo236.Architecture
                 new Vector3(0f, baseRoofY + 0.55f, BuildingSpec.BuildingLength - BuildingSpec.RedFrameDepth - 0.15f),
                 new Vector3(BuildingSpec.BuildingWidth - 1.4f, 1.4f, 0.30f), _mats.WhiteConcrete);
 
-            // 3 concrete rooftop elevator/stair towers with coping caps (photo 7)
+            // Concrete rooftop elevator machine room (photo 7) over elevators (X = 3.45..5.60, Z = 6.80..12.30)
             BuildRoofTower(roof.transform, "Tower_ElevatorMachineRoom",
-                new Vector3(-3.8f, baseRoofY + 1.85f, 6.8f), new Vector3(3.4f, 3.7f, 4.8f));
-            BuildRoofTower(roof.transform, "Tower_MainStairBulkhead",
-                new Vector3(4.5f, baseRoofY + 1.45f, 7.4f), new Vector3(4.4f, 2.9f, 5.2f));
+                new Vector3(4.5f, baseRoofY + 1.85f, 9.55f), new Vector3(3.4f, 3.7f, 5.5f));
+            // Note: Tower_MainStairBulkhead is built functionally by CirculationBuilder over the main stairs (X < 0)
+            // with an interior stairway arrival, landing, and wooden access door onto the roof.
             BuildRoofTower(roof.transform, "Tower_RearBulkhead",
                 new Vector3(0f, baseRoofY + 1.35f, 45.8f), new Vector3(3.4f, 2.7f, 5.0f));
         }
