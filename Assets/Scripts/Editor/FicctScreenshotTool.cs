@@ -56,11 +56,11 @@ namespace FicctModulo236.Editor
             // 2b. Floor 1 expanded balcony interior: study stations, wooden benches, columns, circuit mural (corresponds to real photos 15, 16)
             RenderShot(cam, "render_02b_balcony_floor1_interior.png", new Vector3(-6.2f, 3.7f + 1.6f, -1.8f), new Vector3(2.5f, 3.7f + 1.4f, 1.8f), 1280, 800);
 
-            // 3. Covered walkway looking down canopy towards street (corresponds to real photo 54)
-            RenderShot(cam, "render_03_plaza_walkway_canopy.png", new Vector3(-20.5f, 1.7f, 32f), new Vector3(-20.5f, 1.6f, -12f), 1280, 800);
+            // 3. Covered walkway looking down canopy towards street (corresponds to real photos 53 & 54)
+            RenderShot(cam, "render_03_plaza_walkway_canopy.png", new Vector3(20.2f, 1.7f, 34.0f), new Vector3(20.2f, 1.6f, -6.0f), 1280, 800);
 
-            // 4. Study tables, benches and tall palms looking at old building (corresponds to real photos 66 & 67)
-            RenderShot(cam, "render_04_plaza_study_tables_palms.png", new Vector3(-10.5f, 1.7f, 10.0f), new Vector3(-22.0f, 2.8f, 25.0f), 1280, 800);
+            // 4. Study tables, benches and tall palms looking across open west plaza (corresponds to real photos 66 & 67)
+            RenderShot(cam, "render_04_plaza_study_tables_palms.png", new Vector3(-12.0f, 1.8f, 8.0f), new Vector3(-20.0f, 2.2f, 28.0f), 1280, 800);
 
             // 5. Rear plaza towards futsal court fence & satellite dish (corresponds to real photos 68 & 70)
             RenderShot(cam, "render_05_plaza_sports_fence_rear.png", new Vector3(-11.5f, 1.7f, 22.0f), new Vector3(-26.0f, 2.0f, 38.0f), 1280, 800);
@@ -130,8 +130,8 @@ namespace FicctModulo236.Editor
             // 21. Detailed Touring Motorcycle: Trellis frame, twin engine, teardrop tank, disc wheels, touring boxes
             RenderShot(cam, "render_21_vehicle_motorcycle_touring.png", new Vector3(12.4f, 0.75f, 3.0f), new Vector3(13.8f, 0.5f, 1.5f), 1280, 800);
 
-            // 22. Parking lot fleet: Parked cars, SUVs, motorcycle, handicap bay, yellow wheel stops
-            RenderShot(cam, "render_22_vehicle_parking_fleet.png", new Vector3(10.5f, 2.2f, 5.0f), new Vector3(17.5f, 0.6f, 22.0f), 1280, 800);
+            // 22. Parking lot fleet: Parked cars, SUVs, motorcycle, handicap bay, yellow wheel stops, and east canopy
+            RenderShot(cam, "render_22_vehicle_parking_fleet.png", new Vector3(8.5f, 1.85f, 2.0f), new Vector3(13.6f, 1.1f, 25.0f), 1280, 800);
 
             Object.DestroyImmediate(camObj);
             if (playerObj != null) playerObj.SetActive(true);

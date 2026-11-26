@@ -69,9 +69,14 @@ namespace FicctModulo236.Architecture
             reflector.transform.localEulerAngles = new Vector3(45f, 90f, 0f);
 
             MeshHelper.CreateBox("LowBenchWall_1", rear.transform,
-                new Vector3(-13.5f, 0.12f, 42.0f), new Vector3(1.20f, 0.44f, 0.42f), _mats.LightGreyConcrete);
+                new Vector3(-13.5f, 0.10f, 42.0f), new Vector3(1.20f, 0.40f, 0.42f), _mats.LightGreyConcrete);
+            MeshHelper.CreateBox("LowBenchSeat_1", rear.transform,
+                new Vector3(-13.5f, 0.32f, 42.0f), new Vector3(1.26f, 0.05f, 0.46f), _mats.StudyTableTerracotta);
+
             MeshHelper.CreateBox("LowBenchWall_2", rear.transform,
-                new Vector3(-13.5f, 0.12f, 48.0f), new Vector3(1.20f, 0.44f, 0.42f), _mats.LightGreyConcrete);
+                new Vector3(-13.5f, 0.10f, 48.0f), new Vector3(1.20f, 0.40f, 0.42f), _mats.LightGreyConcrete);
+            MeshHelper.CreateBox("LowBenchSeat_2", rear.transform,
+                new Vector3(-13.5f, 0.32f, 48.0f), new Vector3(1.26f, 0.05f, 0.46f), _mats.StudyTableTerracotta);
 
             float fenceX = -28.0f;
             float fenceStart = 4.0f;
