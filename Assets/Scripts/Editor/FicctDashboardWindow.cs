@@ -204,6 +204,11 @@ namespace FicctModulo236.Editor
                 FicctSanityTest.RunAllSanityTests();
             }
 
+            if (GUILayout.Button("🚀 Reconstruir y Compilar Standalone Linux (F7)", GUILayout.Height(26)))
+            {
+                FicctSceneGenerator.BuildSceneAndLinuxPlayer();
+            }
+
             EditorGUILayout.EndVertical();
         }
 

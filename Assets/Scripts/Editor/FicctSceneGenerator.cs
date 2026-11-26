@@ -17,7 +17,7 @@ namespace FicctModulo236.Editor
     {
         public const string ScenePath = "Assets/Scenes/Modulo236_FICCT.unity";
 
-        [MenuItem("FICCT/Rebuild Scene and Build Linux Player")]
+        [MenuItem("FICCT/Rebuild Scene and Build Linux Player _F7")]
         public static void BuildSceneAndLinuxPlayer()
         {
             BuildAndSaveScene();
