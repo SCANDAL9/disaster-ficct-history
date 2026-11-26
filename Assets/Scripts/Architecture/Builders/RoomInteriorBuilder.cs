@@ -183,6 +183,26 @@ namespace FicctModulo236.Architecture
             InteriorLightingHelper.AddCeilingLight(lib.transform, new Vector3(2.5f, fy + clearH - 0.03f, zStart + 6.0f), _mats.FluorescentGlow, false);
             InteriorLightingHelper.AddCeilingLight(lib.transform, new Vector3(-3.0f, fy + clearH - 0.03f, zStart + 14.0f), _mats.FluorescentGlow, false);
             InteriorLightingHelper.AddCeilingLight(lib.transform, new Vector3(2.5f, fy + clearH - 0.03f, zStart + 14.0f), _mats.FluorescentGlow, false);
+
+            // Transverse structural concrete beams across library ceiling (bays 5..10)
+            for (int b = 5; b <= 10; b++)
+            {
+                float bz = b * BuildingSpec.BayLength;
+                if (bz > zStart + 1.2f && bz < zEnd - 1.2f)
+                {
+                    MeshHelper.CreateBox($"LibraryBeam_{b}", lib.transform,
+                        new Vector3((minX + maxX) * 0.5f, fy + clearH - 0.15f, bz),
+                        new Vector3(maxX - minX, 0.30f, 0.36f), _mats.WhiteConcrete);
+                }
+            }
+
+            // Perimeter baseboards
+            MeshHelper.CreateBox("LibBaseboard_Front", lib.transform,
+                new Vector3((minX + maxX) * 0.5f, fy + 0.04f, zStart + 0.08f),
+                new Vector3(maxX - minX, 0.08f, 0.02f), _mats.PorticoGray);
+            MeshHelper.CreateBox("LibBaseboard_Rear", lib.transform,
+                new Vector3((minX + maxX) * 0.5f, fy + 0.04f, zEnd - 0.08f),
+                new Vector3(maxX - minX, 0.08f, 0.02f), _mats.PorticoGray);
         }
 
         public void BuildStandardClassroomInterior(
@@ -248,6 +268,26 @@ namespace FicctModulo236.Architecture
 
             InteriorLightingHelper.AddCeilingLight(room.transform, new Vector3(midX, fy + _clearHeight - 0.03f, zStart + 3.4f), _mats.FluorescentGlow, false);
             InteriorLightingHelper.AddCeilingLight(room.transform, new Vector3(midX, fy + _clearHeight - 0.03f, zEnd - 2.6f), _mats.FluorescentGlow, false);
+
+            // Transverse structural concrete beams dividing classroom ceiling into bays (photos 08, 44)
+            for (int b = 3; b <= 11; b++)
+            {
+                float bz = b * BuildingSpec.BayLength;
+                if (bz > zStart + 1.2f && bz < zEnd - 1.2f)
+                {
+                    MeshHelper.CreateBox($"ClassTransverseBeam_{b}", room.transform,
+                        new Vector3(midX, fy + _clearHeight - 0.15f, bz),
+                        new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.30f, 0.32f), _mats.WhiteConcrete);
+                }
+            }
+
+            // Perimeter baseboard on front and rear partitions
+            MeshHelper.CreateBox("ClassBaseboard_Front", room.transform,
+                new Vector3(midX, fy + 0.04f, zStart + 0.08f),
+                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
+            MeshHelper.CreateBox("ClassBaseboard_Rear", room.transform,
+                new Vector3(midX, fy + 0.04f, zEnd - 0.08f),
+                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
         }
 
         public void BuildPupitreArmDesk(Transform parent, Vector3 basePos)
@@ -317,6 +357,26 @@ namespace FicctModulo236.Architecture
 
             InteriorLightingHelper.AddCeilingLight(aud.transform, new Vector3(midX, fy + _clearHeight - 0.03f, zStart + 3.0f), _mats.FluorescentGlow, true);
             InteriorLightingHelper.AddCeilingLight(aud.transform, new Vector3(midX, fy + _clearHeight - 0.03f, zEnd - 2.5f), _mats.FluorescentGlow, false);
+
+            // Transverse structural concrete beams across auditorium ceiling (photo 46)
+            for (int b = 3; b <= 11; b++)
+            {
+                float bz = b * BuildingSpec.BayLength;
+                if (bz > zStart + 1.2f && bz < zEnd - 1.2f)
+                {
+                    MeshHelper.CreateBox($"AudTransverseBeam_{b}", aud.transform,
+                        new Vector3(midX, fy + _clearHeight - 0.15f, bz),
+                        new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.30f, 0.32f), _mats.WhiteConcrete);
+                }
+            }
+
+            // Perimeter baseboard on front and rear partitions
+            MeshHelper.CreateBox("AudBaseboard_Front", aud.transform,
+                new Vector3(midX, fy + 0.04f, zStart + 0.08f),
+                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
+            MeshHelper.CreateBox("AudBaseboard_Rear", aud.transform,
+                new Vector3(midX, fy + 0.04f, zEnd - 0.08f),
+                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
         }
 
         public void BuildCeremonialFlag(Transform parent, Vector3 basePos, bool isBolivia)
@@ -413,6 +473,26 @@ namespace FicctModulo236.Architecture
             InteriorLightingHelper.AddCeilingLight(lab.transform, new Vector3(midX + 1.4f, fy + _clearHeight - 0.03f, zStart + 3.4f), _mats.FluorescentGlow, false);
             InteriorLightingHelper.AddCeilingLight(lab.transform, new Vector3(midX - 1.4f, fy + _clearHeight - 0.03f, zEnd - 2.6f), _mats.FluorescentGlow, false);
             InteriorLightingHelper.AddCeilingLight(lab.transform, new Vector3(midX + 1.4f, fy + _clearHeight - 0.03f, zEnd - 2.6f), _mats.FluorescentGlow, false);
+
+            // Transverse structural concrete beams dividing computer lab ceiling into bays (photos 47, 48, 52)
+            for (int b = 3; b <= 11; b++)
+            {
+                float bz = b * BuildingSpec.BayLength;
+                if (bz > zStart + 1.2f && bz < zEnd - 1.2f)
+                {
+                    MeshHelper.CreateBox($"LabTransverseBeam_{b}", lab.transform,
+                        new Vector3(midX, fy + _clearHeight - 0.15f, bz),
+                        new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.30f, 0.32f), _mats.WhiteConcrete);
+                }
+            }
+
+            // Perimeter baseboards
+            MeshHelper.CreateBox("LabBaseboard_Front", lab.transform,
+                new Vector3(midX, fy + 0.04f, zStart + 0.08f),
+                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
+            MeshHelper.CreateBox("LabBaseboard_Rear", lab.transform,
+                new Vector3(midX, fy + 0.04f, zEnd - 0.08f),
+                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
         }
 
         public void BuildWoodenTableClassroomInterior(
@@ -460,6 +540,26 @@ namespace FicctModulo236.Architecture
             InteriorLightingHelper.AddCeilingLight(aula.transform, new Vector3(midX + 1.4f, fy + _clearHeight - 0.03f, zStart + 3.4f), _mats.FluorescentGlow, false);
             InteriorLightingHelper.AddCeilingLight(aula.transform, new Vector3(midX - 1.4f, fy + _clearHeight - 0.03f, zEnd - 2.6f), _mats.FluorescentGlow, false);
             InteriorLightingHelper.AddCeilingLight(aula.transform, new Vector3(midX + 1.4f, fy + _clearHeight - 0.03f, zEnd - 2.6f), _mats.FluorescentGlow, false);
+
+            // Transverse structural concrete beams dividing classroom 42 ceiling into bays (photo 47)
+            for (int b = 3; b <= 11; b++)
+            {
+                float bz = b * BuildingSpec.BayLength;
+                if (bz > zStart + 1.2f && bz < zEnd - 1.2f)
+                {
+                    MeshHelper.CreateBox($"Aula42TransverseBeam_{b}", aula.transform,
+                        new Vector3(midX, fy + _clearHeight - 0.15f, bz),
+                        new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.30f, 0.32f), _mats.WhiteConcrete);
+                }
+            }
+
+            // Perimeter baseboards
+            MeshHelper.CreateBox("Aula42Baseboard_Front", aula.transform,
+                new Vector3(midX, fy + 0.04f, zStart + 0.08f),
+                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
+            MeshHelper.CreateBox("Aula42Baseboard_Rear", aula.transform,
+                new Vector3(midX, fy + 0.04f, zEnd - 0.08f),
+                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
         }
 
         private void CreateWoodenTable(Transform parent, float centerX, float fy, float rz, float width, int chairs)

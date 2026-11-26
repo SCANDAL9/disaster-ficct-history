@@ -22,6 +22,7 @@ namespace FicctModulo236.Editor
             TestFrontBoundaryOverlook();
             TestUpperFloorsModularContracts();
             TestUpperFloorsClassroomsRestroomsAndCirculation();
+            TestStructuralPortalGridAndBaseboards();
             TestDriveableVehicles();
             TestVehicleDrivingSimulation();
             TestInputBoundaryAndMockProviders();
@@ -426,6 +427,95 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Phase 4 verification complete (Restrooms 1:1, Floor 4 portal & glass transom, open stair circulation, lime study zones).");
+        }
+
+        private static void TestStructuralPortalGridAndBaseboards()
+        {
+            var upperFloors = GameObject.Find("UpperFloors");
+            if (upperFloors == null)
+                throw new Exception("[TEST FAIL] UpperFloors root object not found in scene!");
+
+            // 1. Verify Upper Floors Corridor Transverse Beams and Structural Pilasters
+            for (int f = 1; f <= 4; f++)
+            {
+                var corr = upperFloors.transform.Find($"Floor_{f}/Corridor");
+                if (corr == null)
+                    throw new Exception($"[TEST FAIL] Missing Floor_{f}/Corridor!");
+
+                // Check structural transverse descolgada beams at bays 3..11
+                for (int b = 3; b <= 11; b++)
+                {
+                    if (corr.Find($"CorridorTransverseBeam_{b}") == null)
+                        throw new Exception($"[TEST FAIL] Floor {f} Corridor missing CorridorTransverseBeam_{b}!");
+                }
+
+                // Check corridor pilasters and end baseboard
+                if (corr.Find("CorridorPilaster_L_3") == null)
+                    throw new Exception($"[TEST FAIL] Floor {f} Corridor missing CorridorPilaster_L_3!");
+                if (corr.Find("CorridorEndBaseboard") == null)
+                    throw new Exception($"[TEST FAIL] Floor {f} Corridor missing CorridorEndBaseboard!");
+            }
+
+            // 2. Verify Room Structural Portal Beams, Baseboards, and Door Frames
+            var f2 = upperFloors.transform.Find("Floor_2");
+            if (f2 != null)
+            {
+                var room21 = f2.Find("Room_236-21");
+                if (room21 == null)
+                    throw new Exception("[TEST FAIL] Missing Room_236-21 on Floor 2!");
+
+                if (room21.Find("ClassroomInterior/ClassTransverseBeam_4") == null && room21.Find("ClassTransverseBeam_4") == null)
+                    throw new Exception("[TEST FAIL] Room_236-21 missing ClassTransverseBeam_4!");
+                if (room21.Find("RoomBaseboard_Front") == null)
+                    throw new Exception("[TEST FAIL] Room_236-21 missing RoomBaseboard_Front!");
+                if (room21.Find("DoorFrame_JambA") == null)
+                    throw new Exception("[TEST FAIL] Room_236-21 missing DoorFrame_JambA!");
+                if (room21.Find("DoorFrame_Header") == null)
+                    throw new Exception("[TEST FAIL] Room_236-21 missing DoorFrame_Header!");
+            }
+
+            // 3. Verify Planta Baja Library Transverse Beams and Baseboards
+            var library = GameObject.Find("Library_PB") ?? GameObject.Find("Biblioteca_FICCT");
+            if (library != null)
+            {
+                if (library.transform.Find("LibraryBeam_6") == null)
+                    throw new Exception("[TEST FAIL] Library_PB missing LibraryBeam_6!");
+                if (library.transform.Find("LibBaseboard_Front") == null && library.transform.Find("LibraryBaseboard_Front") == null)
+                    throw new Exception("[TEST FAIL] Library_PB missing LibBaseboard_Front!");
+            }
+
+            // 4. Verify Ground Floor Right Gallery Structural Tie Beams & Architrave
+            var gallery = GameObject.Find("RightGalleryPB");
+            if (gallery == null)
+                throw new Exception("[TEST FAIL] Missing RightGalleryPB!");
+
+            if (gallery.transform.Find("GalleryTieBeam_4") == null)
+                throw new Exception("[TEST FAIL] RightGalleryPB missing GalleryTieBeam_4!");
+            if (gallery.transform.Find("GalleryArchitraveBeam") == null)
+                throw new Exception("[TEST FAIL] RightGalleryPB missing GalleryArchitraveBeam!");
+            if (gallery.transform.Find("GalleryBaseboard") == null)
+                throw new Exception("[TEST FAIL] RightGalleryPB missing GalleryBaseboard!");
+
+            // 5. Verify Student Service Counter & Rear Mini-Hallway Door Frames & Baseboards
+            var srv = GameObject.Find("StudentServiceCounter");
+            if (srv != null)
+            {
+                if (srv.transform.Find("SrvDoorFrame_JambL") == null)
+                    throw new Exception("[TEST FAIL] StudentServiceCounter missing SrvDoorFrame_JambL!");
+                if (srv.transform.Find("Baseboard_Srv_L") == null)
+                    throw new Exception("[TEST FAIL] StudentServiceCounter missing Baseboard_Srv_L!");
+            }
+
+            var rearHall = GameObject.Find("RearMiniHallwayPB");
+            if (rearHall != null)
+            {
+                if (rearHall.transform.Find("ExitDoorFrame_JambL") == null)
+                    throw new Exception("[TEST FAIL] RearMiniHallwayPB missing ExitDoorFrame_JambL!");
+                if (rearHall.transform.Find("RearHallwayBaseboard") == null)
+                    throw new Exception("[TEST FAIL] RearMiniHallwayPB missing RearHallwayBaseboard!");
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Phase 5 verification complete (Structural portal beams, pilasters, perimeter baseboards, and opening frames).");
         }
 
         private static void TestDriveableVehicles()

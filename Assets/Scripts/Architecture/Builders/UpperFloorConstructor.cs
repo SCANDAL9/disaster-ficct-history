@@ -137,6 +137,28 @@ namespace FicctModulo236.Architecture
                 InteriorLightingHelper.AddCeilingLight(corr.transform, new Vector3(0f, fy + clearHeight - 0.03f, z), mats.FluorescentGlow, withPointLight);
             }
 
+            // Transverse structural concrete beams across corridor ceiling at each structural bay (photos 27, 28)
+            for (int b = 3; b <= 11; b++)
+            {
+                float beamZ = b * BuildingSpec.BayLength;
+                MeshHelper.CreateBox($"CorridorTransverseBeam_{b}", corr.transform,
+                    new Vector3(0f, fy + clearHeight - 0.15f, beamZ),
+                    new Vector3(BuildingSpec.CorridorHalfWidth * 2f, 0.30f, 0.32f), mats.WhiteConcrete);
+            }
+
+            // Structural column pilasters (machones) along corridor walls at interaxes (photos 27, 28)
+            float[] pilasterBays = { 11.4f, 15.2f, 19.0f, 21.6f, 26.6f, 30.4f, 31.8f, 38.0f, 41.8f };
+            for (int p = 0; p < pilasterBays.Length; p++)
+            {
+                float pz = pilasterBays[p];
+                MeshHelper.CreateBox($"CorridorPilaster_L_{p}", corr.transform,
+                    new Vector3(-BuildingSpec.CorridorHalfWidth + 0.03f, fy + clearHeight * 0.5f, pz),
+                    new Vector3(0.06f, clearHeight, 0.38f), mats.WhiteConcrete);
+                MeshHelper.CreateBox($"CorridorPilaster_R_{p}", corr.transform,
+                    new Vector3(BuildingSpec.CorridorHalfWidth - 0.03f, fy + clearHeight * 0.5f, pz),
+                    new Vector3(0.06f, clearHeight, 0.38f), mats.WhiteConcrete);
+            }
+
             // Floor 4 Entrance portal with aluminum structure, transom glass, hinged double glass doors & sign (photos 47, 49)
             if (floor == 4)
             {
@@ -249,6 +271,11 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("CorridorEndHeader", corr.transform,
                 new Vector3(0f, fy + clearHeight - 0.25f, BuildingSpec.RearZoneStartZ),
                 new Vector3(BuildingSpec.CorridorHalfWidth * 2f, 0.50f, 0.16f), mats.WarmWall);
+
+            // Corridor end baseboard
+            MeshHelper.CreateBox("CorridorEndBaseboard", corr.transform,
+                new Vector3(0f, fy + 0.04f, BuildingSpec.RearZoneStartZ - 0.01f),
+                new Vector3(BuildingSpec.CorridorHalfWidth * 2f, 0.08f, 0.02f), mats.PorticoGray);
         }
 
         private void BuildRoom(
@@ -275,11 +302,21 @@ namespace FicctModulo236.Architecture
                 new Vector3((minX + maxX) * 0.5f, fy + clearHeight * 0.5f, zStart),
                 new Vector3(maxX - minX, clearHeight, BuildingSpec.WallThickness), mats.WarmWall);
 
+            // Perimeter baseboard on front partition inside room
+            MeshHelper.CreateBox("RoomBaseboard_Front", room.transform,
+                new Vector3((minX + maxX) * 0.5f, fy + 0.04f, zStart + 0.10f),
+                new Vector3(Mathf.Abs(maxX - minX), 0.08f, 0.02f), mats.PorticoGray);
+
             if (roomIndex == 2)
             {
                 MeshHelper.CreateBox("PartitionRear", room.transform,
                     new Vector3((minX + maxX) * 0.5f, fy + clearHeight * 0.5f, zEnd),
                     new Vector3(maxX - minX, clearHeight, BuildingSpec.WallThickness), mats.WarmWall);
+
+                // Perimeter baseboard on rear partition inside room
+                MeshHelper.CreateBox("RoomBaseboard_Rear", room.transform,
+                    new Vector3((minX + maxX) * 0.5f, fy + 0.04f, zEnd - 0.10f),
+                    new Vector3(Mathf.Abs(maxX - minX), 0.08f, 0.02f), mats.PorticoGray);
             }
 
             // Corridor wall with alcove, interactive door, clerestory windows, and signage
@@ -329,6 +366,11 @@ namespace FicctModulo236.Architecture
                 MeshHelper.CreateBox("CorrWall_Pre", parent,
                     new Vector3(wallX, fy + clearHeight * 0.5f, (zStart + alcoveZ0) * 0.5f),
                     new Vector3(BuildingSpec.WallThickness, clearHeight, alcoveZ0 - zStart), mats.WarmWall);
+
+                // Corridor baseboard pre-alcove
+                MeshHelper.CreateBox("Baseboard_Pre", parent,
+                    new Vector3(wallX - intoRoomDir * (BuildingSpec.WallThickness * 0.5f + 0.01f), fy + 0.04f, (zStart + alcoveZ0) * 0.5f),
+                    new Vector3(0.02f, 0.08f, alcoveZ0 - zStart), mats.PorticoGray);
             }
 
             float postLen = zEnd - alcoveZ1;
@@ -340,6 +382,11 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("CorrWall_PostLow", parent,
                 new Vector3(wallX, fy + 1.18f, postMidZ),
                 new Vector3(BuildingSpec.WallThickness, 2.36f, postLen), mats.WarmWall);
+
+            // Corridor baseboard post-alcove
+            MeshHelper.CreateBox("Baseboard_Post", parent,
+                new Vector3(wallX - intoRoomDir * (BuildingSpec.WallThickness * 0.5f + 0.01f), fy + 0.04f, postMidZ),
+                new Vector3(0.02f, 0.08f, postLen), mats.PorticoGray);
 
             MeshHelper.CreateBox("CorrWall_PostTop", parent,
                 new Vector3(wallX, fy + 3.20f, postMidZ),
@@ -370,9 +417,40 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("AlcoveCheek_B", parent,
                 new Vector3(cheekCenterX, fy + clearHeight * 0.5f, alcoveZ1),
                 new Vector3(BuildingSpec.AlcoveDepth, clearHeight, 0.14f), mats.WarmWall);
+
+            // Alcove cheek baseboards
+            MeshHelper.CreateBox("Baseboard_CheekA", parent,
+                new Vector3(cheekCenterX, fy + 0.04f, alcoveZ0 + (intoRoomDir > 0 ? 0.06f : -0.06f)),
+                new Vector3(BuildingSpec.AlcoveDepth, 0.08f, 0.02f), mats.PorticoGray);
+            MeshHelper.CreateBox("Baseboard_CheekB", parent,
+                new Vector3(cheekCenterX, fy + 0.04f, alcoveZ1 - (intoRoomDir > 0 ? 0.06f : -0.06f)),
+                new Vector3(BuildingSpec.AlcoveDepth, 0.08f, 0.02f), mats.PorticoGray);
+
+            // Alcove entrance portal casing trim
+            MeshHelper.CreateBox("AlcovePortalTrim_A", parent,
+                new Vector3(wallX, fy + clearHeight * 0.5f, alcoveZ0),
+                new Vector3(BuildingSpec.WallThickness + 0.04f, clearHeight, 0.06f), mats.WhiteConcrete);
+            MeshHelper.CreateBox("AlcovePortalTrim_B", parent,
+                new Vector3(wallX, fy + clearHeight * 0.5f, alcoveZ1),
+                new Vector3(BuildingSpec.WallThickness + 0.04f, clearHeight, 0.06f), mats.WhiteConcrete);
+            MeshHelper.CreateBox("AlcovePortalTrim_Top", parent,
+                new Vector3(wallX, fy + clearHeight - 0.04f, doorZ),
+                new Vector3(BuildingSpec.WallThickness + 0.04f, 0.08f, alcoveHalf * 2f), mats.WhiteConcrete);
+
             MeshHelper.CreateBox("AlcoveHeader", parent,
                 new Vector3(alcoveWallX, fy + BuildingSpec.DoorHeight + (clearHeight - BuildingSpec.DoorHeight) * 0.5f, doorZ),
                 new Vector3(BuildingSpec.WallThickness, clearHeight - BuildingSpec.DoorHeight, alcoveHalf * 2f), mats.WarmWall);
+
+            // Structural door frame (jambs and lintel with rebate)
+            MeshHelper.CreateBox("DoorFrame_JambA", parent,
+                new Vector3(alcoveWallX, fy + BuildingSpec.DoorHeight * 0.5f, doorZ - BuildingSpec.DoorWidth * 0.5f - 0.035f),
+                new Vector3(BuildingSpec.WallThickness + 0.04f, BuildingSpec.DoorHeight, 0.07f), mats.DarkWoodDoor);
+            MeshHelper.CreateBox("DoorFrame_JambB", parent,
+                new Vector3(alcoveWallX, fy + BuildingSpec.DoorHeight * 0.5f, doorZ + BuildingSpec.DoorWidth * 0.5f + 0.035f),
+                new Vector3(BuildingSpec.WallThickness + 0.04f, BuildingSpec.DoorHeight, 0.07f), mats.DarkWoodDoor);
+            MeshHelper.CreateBox("DoorFrame_Header", parent,
+                new Vector3(alcoveWallX, fy + BuildingSpec.DoorHeight + 0.035f, doorZ),
+                new Vector3(BuildingSpec.WallThickness + 0.04f, 0.07f, BuildingSpec.DoorWidth + 0.14f), mats.DarkWoodDoor);
 
             // Interactive wooden door
             GameObject pivot = MeshHelper.CreateGroup("DoorPivot", parent,
@@ -382,6 +460,11 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("DoorLeaf", pivot.transform,
                 new Vector3(0f, BuildingSpec.DoorHeight * 0.5f, BuildingSpec.DoorWidth * 0.5f),
                 new Vector3(0.06f, BuildingSpec.DoorHeight, BuildingSpec.DoorWidth), mats.DarkWoodDoor);
+
+            // Stainless steel door handle
+            MeshHelper.CreateBox("DoorHandle", pivot.transform,
+                new Vector3(intoRoomDir * 0.04f, 1.05f, BuildingSpec.DoorWidth - 0.10f),
+                new Vector3(0.12f, 0.04f, 0.14f), mats.WaterFountainSteel, false);
 
             // Blue room plaque & schedule holder
             float signX = wallX - intoRoomDir * 0.105f;
