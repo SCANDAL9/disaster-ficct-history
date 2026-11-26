@@ -52,7 +52,8 @@ namespace FicctModulo236.Editor
                 DockSceneAndDashboard();
                 FocusOnObject("PB_01_Vestibulo_Ingreso");
                 FicctSanityTest.RunAllSanityTests();
-                Debug.Log("[FICCT-Dashboard] Sistema Módulo 236 reconstruido, auditado con Sanity Tests, acoplado y enfocado en Zona 01.");
+                FicctScreenshotTool.CaptureAll();
+                Debug.Log("[FICCT-Dashboard] Sistema Módulo 236 reconstruido, auditado con Sanity Tests, acoplado y capturado.");
             };
         }
 

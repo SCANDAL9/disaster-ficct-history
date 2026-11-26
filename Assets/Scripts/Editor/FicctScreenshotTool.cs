@@ -9,7 +9,7 @@ namespace FicctModulo236.Editor
     {
         private static string OutputDir => Path.GetFullPath(Path.Combine(Application.dataPath, "../Screenshots/ModelRenders"));
 
-        [MenuItem("FICCT/Rebuild and Capture Screenshots")]
+        [MenuItem("FICCT/Rebuild and Capture Screenshots _F5")]
         public static void RebuildAndCaptureAll()
         {
             FicctSceneGenerator.BuildAndSaveScene();
@@ -65,10 +65,10 @@ namespace FicctModulo236.Editor
 
             // --- INTERIORS 1:1 RECONSTRUCTION SHOTS ---
             // 8. Ground floor atrium lobby (corresponds to real photos 32, 33, 35)
-            RenderShot(cam, "render_08_ground_lobby_atrium.png", new Vector3(0.0f, 1.6f, 4.2f), new Vector3(0.0f, 1.65f, 9.5f), 1280, 800);
+            RenderShot(cam, "render_08_ground_lobby_atrium.png", new Vector3(0.40f, 1.65f, 4.50f), new Vector3(0.80f, 1.85f, 13.50f), 1280, 800);
 
             // 9. Ground floor student service counter & queue TV (corresponds to real photo 37)
-            RenderShot(cam, "render_09_ground_service_counter.png", new Vector3(-0.6f, 1.6f, 16.0f), new Vector3(3.2f, 1.6f, 16.0f), 1280, 800);
+            RenderShot(cam, "render_09_ground_service_counter.png", new Vector3(0.80f, 1.80f, 9.80f), new Vector3(0.80f, 2.25f, 13.41f), 1280, 800);
 
             // 10. Ground floor snack kiosk with drink cooler (corresponds to real photo 63)
             RenderShot(cam, "render_10_ground_snack_kiosk.png", new Vector3(1.2f, 1.6f, 25.5f), new Vector3(4.2f, 1.6f, 25.5f), 1280, 800);
@@ -98,7 +98,7 @@ namespace FicctModulo236.Editor
             RenderShot(cam, "render_16b_stair_monolithic_structure.png", new Vector3(-2.80f, 0.90f, 11.0f), new Vector3(-5.60f, 2.30f, 8.50f), 1280, 800);
 
             // 17. Elevator lobby with dual doors, call panel, interior cab (corresponds to real photos 21, 30, 40, 43)
-            RenderShot(cam, "render_17_elevator_lobby_and_cab.png", new Vector3(0.5f, 3.7f + 1.6f, 6.8f), new Vector3(-2.3f, 3.7f + 1.6f, 6.8f), 1280, 800);
+            RenderShot(cam, "render_17_elevator_lobby_and_cab.png", new Vector3(-0.40f, 1.60f, 8.55f), new Vector3(3.45f, 1.60f, 8.55f), 1280, 800);
 
             // 18. Restroom with granite vanity counter, washbasins, urinals, cubicles (corresponds to real photos 22, 23, 26)
             RenderShot(cam, "render_18_restroom_granite_urinals.png", new Vector3(5.8f, 3.7f + 1.6f, 47.0f), new Vector3(2.2f, 3.7f + 1.3f, 44.5f), 1280, 800);

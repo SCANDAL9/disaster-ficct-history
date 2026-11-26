@@ -9,7 +9,7 @@ namespace FicctModulo236.Editor
 {
     public static class FicctSanityTest
     {
-        [MenuItem("FICCT/Run Sanity and Architecture Audit")]
+        [MenuItem("FICCT/Run Sanity and Architecture Audit _F6")]
         public static void RunAllSanityTests()
         {
             Debug.Log("[FICCT-TEST] === Starting Full Architectural & Gameplay Sanity Audit ===");

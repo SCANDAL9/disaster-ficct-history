@@ -266,6 +266,34 @@ namespace FicctModulo236.Architecture
         }
 
         /// <summary>
+        /// Creates a single-sided textured quad (facing local -Z by default in Unity).
+        /// </summary>
+        public static GameObject CreateQuad(
+            string name,
+            Transform parent,
+            Vector3 localPos,
+            Vector3 eulerAngles,
+            Vector2 size,
+            Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localEulerAngles = eulerAngles;
+            go.transform.localScale = new Vector3(size.x, size.y, 1f);
+
+            var col = go.GetComponent<Collider>();
+            if (col != null) Object.DestroyImmediate(col);
+
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null && material != null)
+                mr.sharedMaterial = material;
+
+            return go;
+        }
+
+        /// <summary>
         /// Builds a reusable three-band flag (angled facade banner or standing ceremonial staff).
         /// </summary>
         public static GameObject CreateTriBandFlag(

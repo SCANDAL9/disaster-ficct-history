@@ -98,42 +98,55 @@ namespace FicctModulo236.Architecture
             const string key = "Tex_StudentTv";
             if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
 
-            const int w = 256;
-            const int h = 144;
+            const int w = 512;
+            const int h = 288;
             var tex = ProceduralCanvas2D.NewTex(key, w, h);
+
+            Color topBannerCol = new Color(0.08f, 0.24f, 0.65f); // UAGRM dark blue
+            Color redAccentCol = new Color(0.85f, 0.12f, 0.15f); // Institutional red
+            Color cardBgCol = new Color(0.06f, 0.10f, 0.20f);
+            Color darkBgCol = new Color(0.02f, 0.04f, 0.08f);
 
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
                 {
-                    if (y >= 118)
-                        tex.SetPixel(x, y, new Color(0.08f, 0.22f, 0.55f));
-                    else if (y <= 24)
-                        tex.SetPixel(x, y, new Color(0.12f, 0.38f, 0.82f));
+                    if (y >= 244)
+                        tex.SetPixel(x, y, topBannerCol);
+                    else if (y >= 238)
+                        tex.SetPixel(x, y, redAccentCol);
+                    else if (y <= 36)
+                        tex.SetPixel(x, y, new Color(0.05f, 0.14f, 0.38f));
                     else
                     {
-                        bool isLeftBox = x < 124;
-                        bool isRightBox = x > 132;
+                        bool isLeftBox = x >= 24 && x <= 244 && y >= 50 && y <= 224;
+                        bool isRightBox = x >= 268 && x <= 488 && y >= 50 && y <= 224;
                         if (isLeftBox || isRightBox)
                         {
-                            bool cardBorder = (isLeftBox && (x == 12 || x == 123 || y == 28 || y == 114)) ||
-                                              (isRightBox && (x == 133 || x == 244 || y == 28 || y == 114));
-                            tex.SetPixel(x, y, cardBorder ? new Color(0.18f, 0.44f, 0.88f) : new Color(0.05f, 0.08f, 0.16f));
+                            bool border = (x == 24 || x == 244 || x == 268 || x == 488 || y == 50 || y == 224);
+                            tex.SetPixel(x, y, border ? new Color(0.24f, 0.54f, 0.94f) : cardBgCol);
                         }
                         else
                         {
-                            tex.SetPixel(x, y, new Color(0.02f, 0.04f, 0.08f));
+                            tex.SetPixel(x, y, darkBgCol);
                         }
                     }
                 }
             }
 
-            ProceduralCanvas2D.DrawSimpleText(tex, 20, 126, "FICCT - ATENCION AL ESTUDIANTE", Color.white, 1);
-            ProceduralCanvas2D.DrawSimpleText(tex, 24, 75, "TURNO", new Color(0.4f, 0.7f, 1f), 1);
-            ProceduralCanvas2D.DrawSimpleText(tex, 24, 45, "A-24", Color.yellow, 2);
-            ProceduralCanvas2D.DrawSimpleText(tex, 144, 75, "VENTANILLA", new Color(0.4f, 0.7f, 1f), 1);
-            ProceduralCanvas2D.DrawSimpleText(tex, 160, 45, "01", Color.green, 2);
-            ProceduralCanvas2D.DrawSimpleText(tex, 16, 8, "SISTEMA DE GESTION DE TRAMITES Y CONSULTAS", Color.white, 1);
+            // Top Header: Institutional title
+            ProceduralCanvas2D.DrawSimpleText(tex, 24, 258, "FICCT - ATENCION AL ESTUDIANTE", Color.white, 2);
+
+            // Left Card: TURNO ACTUAL
+            ProceduralCanvas2D.DrawSimpleText(tex, 68, 185, "TURNO ACTUAL", new Color(0.45f, 0.75f, 1f), 2);
+            ProceduralCanvas2D.DrawSimpleText(tex, 62, 95, "A-24", Color.yellow, 6);
+
+            // Right Card: VENTANILLA
+            ProceduralCanvas2D.DrawSimpleText(tex, 310, 185, "VENTANILLA", new Color(0.45f, 0.75f, 1f), 2);
+            ProceduralCanvas2D.DrawSimpleText(tex, 342, 95, "01", Color.green, 6);
+
+            // Bottom Footer
+            ProceduralCanvas2D.DrawSimpleText(tex, 32, 14, "SISTEMA DE GESTION DE TRAMITES - MODULO 236", Color.white, 1);
 
             tex.Apply();
             _textures[key] = tex;
@@ -341,7 +354,9 @@ namespace FicctModulo236.Architecture
         {
             if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
 
-            const int w = 256;
+            string clean = text.ToUpperInvariant();
+            int charCount = Mathf.Max(1, clean.Length);
+            int w = charCount > 14 ? 512 : 256;
             const int h = 128;
             var tex = ProceduralCanvas2D.NewTex(key, w, h);
 
@@ -354,12 +369,10 @@ namespace FicctModulo236.Architecture
                 }
             }
 
-            string clean = text.ToUpperInvariant();
-            int charCount = Mathf.Max(1, clean.Length);
-            int scale = Mathf.Clamp((w - 32) / (charCount * 6), 3, 14);
+            int scale = Mathf.Clamp((w - 32) / (charCount * 6), 1, 14);
             int totalTextW = charCount * 6 * scale - scale;
-            int startX = (w - totalTextW) / 2;
-            int startY = (h - 7 * scale) / 2;
+            int startX = Mathf.Max(4, (w - totalTextW) / 2);
+            int startY = Mathf.Max(4, (h - 7 * scale) / 2);
 
             ProceduralCanvas2D.DrawSimpleText(tex, startX, startY, clean, foreground, scale);
 

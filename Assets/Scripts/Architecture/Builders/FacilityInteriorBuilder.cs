@@ -141,11 +141,12 @@ namespace FicctModulo236.Architecture
         public void BuildStudentServiceCounter(Transform parent, float fy, float minX, float maxX, float zStart, float zEnd)
         {
             // Zona 04: Atención al Estudiante (Z = 13.5 .. 19.0, X = -7.45 .. 7.45).
-            // Facing -Z toward open lobby & elevators (photos 37, 41).
+            // Facing -Z toward open lobby & elevators (photos 30, 32, 35, 37).
             // Structural walls are built by GroundFloorPlanner (Wall_PB_FrontBoundary_Z13.5 and Wall_PB_Interior_Galeria_Divider_X_right).
             GameObject srv = MeshHelper.CreateGroup("StudentServiceCounter", parent);
             float frontZ = zStart;
             float clearH = _clearHeight;
+            float wallFaceZ = frontZ - BuildingSpec.WallThickness * 0.5f;
 
             float winX0 = -1.60f;
             float winX1 = 3.20f;
@@ -153,75 +154,111 @@ namespace FicctModulo236.Architecture
             float winW = winX1 - winX0;
             float doorX = 5.80f;
 
-            // 1. Granite Service Ledge / Countertop (1.00m height, 0.50m depth protruding 0.15m toward vestíbulo)
+            // 1. Granite Service Ledge / Countertop (1.00m height, 0.50m depth protruding 0.20m toward vestíbulo)
             MeshHelper.CreateBox("CounterLedge_Granite", srv.transform,
-                new Vector3(winMidX, fy + 1.00f, frontZ - 0.05f),
-                new Vector3(winW + 0.10f, 0.06f, 0.50f), _mats.GraniteSpeckled, true);
+                new Vector3(winMidX, fy + 1.00f, wallFaceZ + 0.06f),
+                new Vector3(winW + 0.12f, 0.06f, 0.50f), _mats.GraniteSpeckled, true);
 
-            // 2. Laminated Glass Service Window with Aluminum Frame & Vertical Dividers
-            MeshHelper.CreateBox("GlassWindow", srv.transform,
-                new Vector3(winMidX, fy + 1.70f, frontZ),
-                new Vector3(winW, 1.34f, 0.04f), _mats.ClearGlass, false);
+            // 2. Laminated Glass Service Window with Aluminum Frame, Horizontal Transom & Vertical Dividers
+            // Lower service glass (h = 1.03m to 1.85m)
+            MeshHelper.CreateBox("GlassWindow_Lower", srv.transform,
+                new Vector3(winMidX, fy + 1.44f, frontZ),
+                new Vector3(winW, 0.82f, 0.04f), _mats.ClearGlass, false);
+            // Upper fixed transom glass (h = 1.85m to 2.38m)
+            MeshHelper.CreateBox("GlassWindow_Upper", srv.transform,
+                new Vector3(winMidX, fy + 2.12f, frontZ),
+                new Vector3(winW, 0.50f, 0.04f), _mats.ClearGlass, false);
 
-            // Aluminum mullions (window frame and dividers)
+            // Perimeter and horizontal aluminum mullions
             MeshHelper.CreateBox("Mullion_Left", srv.transform,
-                new Vector3(winX0 + 0.04f, fy + 1.70f, frontZ),
-                new Vector3(0.06f, 1.34f, 0.08f), _mats.AluminumMetal, false);
+                new Vector3(winX0 + 0.03f, fy + 1.70f, frontZ),
+                new Vector3(0.06f, 1.36f, 0.08f), _mats.AluminumMetal, false);
             MeshHelper.CreateBox("Mullion_Right", srv.transform,
-                new Vector3(winX1 - 0.04f, fy + 1.70f, frontZ),
-                new Vector3(0.06f, 1.34f, 0.08f), _mats.AluminumMetal, false);
-            MeshHelper.CreateBox("Mullion_Div1", srv.transform,
-                new Vector3(winX0 + winW * 0.333f, fy + 1.70f, frontZ),
-                new Vector3(0.05f, 1.34f, 0.07f), _mats.AluminumMetal, false);
-            MeshHelper.CreateBox("Mullion_Div2", srv.transform,
-                new Vector3(winX0 + winW * 0.666f, fy + 1.70f, frontZ),
-                new Vector3(0.05f, 1.34f, 0.07f), _mats.AluminumMetal, false);
+                new Vector3(winX1 - 0.03f, fy + 1.70f, frontZ),
+                new Vector3(0.06f, 1.36f, 0.08f), _mats.AluminumMetal, false);
+            MeshHelper.CreateBox("Mullion_Bottom", srv.transform,
+                new Vector3(winMidX, fy + 1.03f, frontZ),
+                new Vector3(winW, 0.04f, 0.08f), _mats.AluminumMetal, false);
+            MeshHelper.CreateBox("Mullion_Transom", srv.transform,
+                new Vector3(winMidX, fy + 1.85f, frontZ),
+                new Vector3(winW, 0.05f, 0.08f), _mats.AluminumMetal, false);
             MeshHelper.CreateBox("Mullion_Top", srv.transform,
-                new Vector3(winMidX, fy + 2.37f, frontZ),
+                new Vector3(winMidX, fy + 2.38f, frontZ),
                 new Vector3(winW, 0.06f, 0.08f), _mats.AluminumMetal, false);
 
-            // Document pass-through slots (2 transaction slots on window sill)
-            MeshHelper.CreateBox("PassSlot_1", srv.transform,
-                new Vector3(winX0 + winW * 0.20f, fy + 1.07f, frontZ),
-                new Vector3(0.55f, 0.08f, 0.10f), _mats.AluminumMetal, false);
-            MeshHelper.CreateBox("PassSlot_2", srv.transform,
-                new Vector3(winX0 + winW * 0.80f, fy + 1.07f, frontZ),
-                new Vector3(0.55f, 0.08f, 0.10f), _mats.AluminumMetal, false);
+            // Vertical dividers dividing into 3 teller stations (Photos 35, 37)
+            float station1X = winX0 + winW * 0.333f;
+            float station2X = winX0 + winW * 0.666f;
+            MeshHelper.CreateBox("Mullion_Div1", srv.transform,
+                new Vector3(station1X, fy + 1.70f, frontZ),
+                new Vector3(0.05f, 1.34f, 0.07f), _mats.AluminumMetal, false);
+            MeshHelper.CreateBox("Mullion_Div2", srv.transform,
+                new Vector3(station2X, fy + 1.70f, frontZ),
+                new Vector3(0.05f, 1.34f, 0.07f), _mats.AluminumMetal, false);
+
+            // Document pass-through cutout slots and circular intercoms at 3 stations (Photo 37)
+            float[] tellerXs = { winX0 + winW * 0.166f, winX0 + winW * 0.50f, winX0 + winW * 0.833f };
+            for (int t = 0; t < tellerXs.Length; t++)
+            {
+                float tx = tellerXs[t];
+                // Pass-through slot
+                MeshHelper.CreateBox($"PassSlot_{t + 1}", srv.transform,
+                    new Vector3(tx, fy + 1.06f, frontZ),
+                    new Vector3(0.40f, 0.07f, 0.09f), _mats.AluminumMetal, false);
+                // Circular intercom speaker grille on glass
+                GameObject intercom = MeshHelper.CreateCylinder($"Intercom_{t + 1}", srv.transform,
+                    new Vector3(tx, fy + 1.50f, frontZ - 0.025f),
+                    new Vector3(0.10f, 0.015f, 0.10f), _mats.AluminumMetal, false);
+                intercom.transform.localEulerAngles = new Vector3(90f, 0f, 0f);
+            }
 
             // 3. Blue institutional suggestions / requests mailbox on the wall to the left (photo 41)
             MeshHelper.CreateBox("SrvBlueMailbox", srv.transform,
-                new Vector3(winX0 - 1.20f, fy + 1.45f, frontZ - 0.12f),
+                new Vector3(winX0 - 1.20f, fy + 1.45f, wallFaceZ - 0.05f),
                 new Vector3(0.42f, 0.48f, 0.10f), _mats.RoyalBlue, false);
             MeshHelper.CreateBox("MailboxSlot", srv.transform,
-                new Vector3(winX0 - 1.20f, fy + 1.58f, frontZ - 0.175f),
+                new Vector3(winX0 - 1.20f, fy + 1.58f, wallFaceZ - 0.105f),
                 new Vector3(0.25f, 0.03f, 0.02f), _mats.DarkMetal, false);
 
             // 4. Large corkboard to the right of window (photo 37)
             MeshHelper.CreateBox("SrvCorkBoard", srv.transform,
-                new Vector3(4.25f, fy + 1.60f, frontZ - 0.11f),
+                new Vector3(4.25f, fy + 1.60f, wallFaceZ - 0.02f),
                 new Vector3(1.40f, 1.20f, 0.04f), _mats.CorkBoard, false);
 
-            // 5. Staff wooden door with structural frame and door handle at doorX = 5.80m
+            // 5. Staff wooden door with structural frame, door handle, and aluminum louvers/celosias above door (Photo 30)
             GameObject srvDoorPivot = MeshHelper.CreateGroup("SrvDoorPivot", srv.transform, new Vector3(doorX - 0.55f, fy, frontZ));
             srvDoorPivot.AddComponent<DoorHingeAnchor>().openAngle = -85f;
             MeshHelper.CreateBox("SrvDoorLeaf", srvDoorPivot.transform,
-                new Vector3(0.55f, 1.12f, 0f), new Vector3(1.08f, 2.24f, 0.05f), _mats.DarkWoodDoor);
+                new Vector3(0.55f, 1.05f, 0f), new Vector3(1.08f, 2.10f, 0.05f), _mats.DarkWoodDoor);
             MeshHelper.CreateBox("DoorHandle_Outer", srvDoorPivot.transform,
-                new Vector3(0.98f, 1.05f, -0.04f), new Vector3(0.04f, 0.14f, 0.06f), _mats.AluminumMetal, false);
+                new Vector3(0.98f, 1.00f, -0.04f), new Vector3(0.04f, 0.14f, 0.06f), _mats.AluminumMetal, false);
             MeshHelper.CreateBox("DoorHandle_Inner", srvDoorPivot.transform,
-                new Vector3(0.98f, 1.05f, 0.04f), new Vector3(0.04f, 0.14f, 0.06f), _mats.AluminumMetal, false);
+                new Vector3(0.98f, 1.00f, 0.04f), new Vector3(0.04f, 0.14f, 0.06f), _mats.AluminumMetal, false);
 
-            // 6. Queue Management TV (Pantalla de turnos LCD) mounted facing -Z (photo 37)
-            // Perfectly upright, tilted slightly downward 10 degrees to students
-            GameObject tv = MeshHelper.CreateBox("QueueTv", srv.transform,
-                new Vector3(winMidX, fy + 2.75f, frontZ - 0.12f),
-                new Vector3(1.30f, 0.75f, 0.06f), _mats.StudentTv, false);
-            tv.transform.localEulerAngles = new Vector3(-10f, 0f, 0f);
+            // Upper ventilation louvers (celosía superior) between 2.15m and 2.75m inside door cutout
+            GameObject louvers = MeshHelper.CreateGroup("DoorLouvers", srv.transform, new Vector3(doorX, fy + 2.45f, frontZ));
+            MeshHelper.CreateBox("LouverFrame", louvers.transform, Vector3.zero, new Vector3(1.10f, 0.60f, 0.06f), _mats.AluminumMetal, false);
+            for (int l = -4; l <= 4; l++)
+            {
+                MeshHelper.CreateBox($"LouverBlade_{l}", louvers.transform,
+                    new Vector3(0f, l * 0.06f, 0f), new Vector3(1.04f, 0.02f, 0.04f), _mats.AluminumMetal, false);
+            }
+
+            // 6. Queue Management TV (Pantalla de turnos LCD) facing -Z (photos 30, 37)
+            // Mounted on metal bracket protruding from wall, with dark casing and high-res screen quad tilted towards students
+            GameObject tvGroup = MeshHelper.CreateGroup("QueueTv", srv.transform, new Vector3(winMidX, fy + 2.72f, wallFaceZ - 0.18f));
+            tvGroup.transform.localEulerAngles = new Vector3(-8f, 0f, 0f);
+            MeshHelper.CreateBox("QueueTv_Mount", tvGroup.transform,
+                new Vector3(0f, 0f, 0.10f), new Vector3(0.30f, 0.25f, 0.18f), _mats.DarkMetal, false);
+            MeshHelper.CreateBox("QueueTv_Casing", tvGroup.transform,
+                Vector3.zero, new Vector3(1.36f, 0.79f, 0.04f), _mats.DarkMetal, false);
+            MeshHelper.CreateQuad("QueueTv_Screen", tvGroup.transform,
+                new Vector3(0f, 0f, -0.025f), Vector3.zero, new Vector2(1.32f, 0.75f), _mats.StudentTv);
 
             // Institutional Relief Sign "ATENCIÓN AL ESTUDIANTE"
             MeshHelper.CreateTextSign("ServiceSign", srv.transform,
-                new Vector3(winMidX, fy + 3.20f, frontZ - 0.11f), Vector3.zero,
-                "ATENCION AL ESTUDIANTE", _mats, new Color(0.10f, 0.28f, 0.66f), Color.white, 2.80f, 0.38f);
+                new Vector3(winMidX, fy + 3.32f, wallFaceZ - 0.025f), Vector3.zero,
+                "ATENCION AL ESTUDIANTE", _mats, new Color(0.10f, 0.28f, 0.66f), Color.white, 3.40f, 0.38f);
 
             // 7. Interior Office Workstations (behind the counter)
             float deskZ = frontZ + 1.60f;
@@ -501,10 +538,13 @@ namespace FicctModulo236.Architecture
             BuildStudentBench(hall.transform, new Vector3(-2.10f, fy, zStart + 3.40f), 90f);
             BuildStudentBench(hall.transform, new Vector3(2.90f, fy, zStart + 2.00f), -90f);
 
-            // 7. Academic Bulletin Board at Z = zStart + 9.80m on right wall
-            MeshHelper.CreateBox("Cartelera_Informativa", hall.transform,
-                new Vector3(3.35f, fy + 1.60f, zStart + 9.80f),
-                new Vector3(0.08f, 1.20f, 2.40f), _mats.CorkBoard);
+            // 7. Academic Bulletin Boards in entrance waiting area (photo 38, east wall, clear of elevator lobby)
+            MeshHelper.CreateBox("Cartelera_Informativa_1", hall.transform,
+                new Vector3(3.35f, fy + 1.60f, zStart + 3.60f),
+                new Vector3(0.06f, 1.20f, 0.70f), _mats.CorkBoard);
+            MeshHelper.CreateBox("Cartelera_Informativa_2", hall.transform,
+                new Vector3(3.35f, fy + 1.60f, zStart + 4.40f),
+                new Vector3(0.06f, 1.20f, 0.70f), _mats.CorkBoard);
 
             // 8. Ceiling Strip Fluorescent Lights with Atmosphere
             GameObject lightsGroup = MeshHelper.CreateGroup("Luminarias_Cenitales", hall.transform);

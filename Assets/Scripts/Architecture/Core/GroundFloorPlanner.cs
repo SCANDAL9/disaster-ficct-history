@@ -32,7 +32,7 @@ namespace FicctModulo236.Architecture
                     "PB_01_Vestibulo_Ingreso",
                     "01 VESTIBULO INGRESO",
                     -2.65f, 3.45f, 0.0f, PB_FrontServiceZ,
-                    m => m.RedBrickPlaza,
+                    m => m.TileFloor,
                     isOpenExterior: false
                 ),
 
@@ -50,7 +50,7 @@ namespace FicctModulo236.Architecture
                     "PB_03_Ascensores_Lobby",
                     "03 ASCENSORES LOBBY",
                     3.45f, wallLimitX, 5.8f, 11.3f,
-                    m => m.CreamElevatorDoor,
+                    m => m.TileFloor,
                     isOpenExterior: false
                 ),
 
@@ -120,7 +120,7 @@ namespace FicctModulo236.Architecture
                     -wallLimitX, wallLimitX, BuildingSpec.WallThickness, clearHeight,
                     new[] {
                         new OpeningData(OpeningType.ServiceWindow, 0.80f, 4.80f, 1.40f, 1.00f),
-                        new OpeningData(OpeningType.StandardDoor, 5.80f, 1.10f, 2.25f, 0.00f)
+                        new OpeningData(OpeningType.StandardDoor, 5.80f, 1.10f, 2.80f, 0.00f)
                     }),
 
                 // Wall between Atención and Library at Z = 19.0
