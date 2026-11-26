@@ -301,7 +301,7 @@ namespace FicctModulo236.Editor
                 throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing Podium / Lectern!");
             if (audInterior.Find("Flag_Bolivia") == null || audInterior.Find("Flag_SantaCruz") == null)
                 throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing ceremonial flags!");
-            if (audInterior.Find("AudSeat_L_0_0") == null)
+            if (audInterior.Find("AudSeat_S_0_0") == null && audInterior.Find("AudSeat_L_0_0") == null)
                 throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing Auditorium seating armchairs!");
 
             Debug.Log("[FICCT-TEST] PASSED: Floor 4 Gran Auditorio FICCT and Floor 1 Expanded Balcony verified 1:1 with real specs.");

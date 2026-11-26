@@ -38,7 +38,7 @@ namespace FicctModulo236.Interaction
                 }
             }
 
-            // 2. Proximity fallback (e.g. large interactables where raycast might miss)
+            // 2. Proximity fallback (e.g. large interactables where direct raycast might miss)
             if (_currentTarget == null && string.IsNullOrEmpty(_activePrompt))
             {
                 Collider[] nearby = Physics.OverlapSphere(transform.position, proximityRadius);
@@ -47,9 +47,21 @@ namespace FicctModulo236.Interaction
                     var interactable = col.GetComponentInParent<IInteractable>();
                     if (interactable != null && !string.IsNullOrEmpty(interactable.PromptLabel))
                     {
-                        _currentTarget = interactable;
-                        _activePrompt = interactable.PromptLabel;
-                        break;
+                        // Ensure target is in front of the camera and not obstructed by solid walls
+                        Vector3 targetPos = col.transform.position;
+                        Vector3 eyePos = playerCamera.transform.position;
+                        Vector3 toTarget = targetPos - eyePos;
+
+                        if (toTarget.sqrMagnitude < 0.001f || Vector3.Dot(playerCamera.transform.forward, toTarget.normalized) > 0.05f)
+                        {
+                            if (!Physics.Linecast(eyePos, targetPos, out RaycastHit wallHit) ||
+                                wallHit.collider.GetComponentInParent<IInteractable>() == interactable)
+                            {
+                                _currentTarget = interactable;
+                                _activePrompt = interactable.PromptLabel;
+                                break;
+                            }
+                        }
                     }
                 }
             }

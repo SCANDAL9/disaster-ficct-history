@@ -165,6 +165,7 @@ namespace FicctModulo236.Editor
             spot.enabled = true;
 
             var fpc = player.AddComponent<FirstPersonController>();
+            player.AddComponent<TextureThemeSwitcher>();
             fpc.BindCharacterRig(bodyRoot, lArmPivot.transform, rArmPivot.transform, lLegPivot.transform, rLegPivot.transform);
         }
 
@@ -412,3 +413,4 @@ namespace FicctModulo236.Editor
         }
     }
 }
+

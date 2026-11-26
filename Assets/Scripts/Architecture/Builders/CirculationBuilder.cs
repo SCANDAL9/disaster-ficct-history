@@ -232,11 +232,6 @@ namespace FicctModulo236.Architecture
                     new Vector3(0.35f, colH, 0.35f), _mats.WhiteConcrete);
             }
 
-            // Notice board on outer landing wall facing +X toward the corridor
-            MeshHelper.CreateBox("LandingNoticeBoard", group.transform,
-                new Vector3(minX + 0.11f, midY + 1.25f, midZ),
-                new Vector3(0.04f, 1.10f, 1.80f), _mats.CorkBoard, false);
-
             int stepsPerFlight = 10;
             float stepRise = (BuildingSpec.FloorHeight * 0.5f) / stepsPerFlight;
             float stepRun = runLength / stepsPerFlight;

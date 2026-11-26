@@ -43,6 +43,7 @@ namespace FicctModulo236.Editor
             TestUrpPostProcessVolumeSeam();
             TestBuiltInFallbackConvertsTransientMaterials();
             TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges();
+            TestTextureThemeSwitcherAndOptionsHudSeam();
 
             Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
         }
@@ -749,6 +750,63 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[SEAM-TEST] PASSED: Unsupported Built-in fallback mode is rejected without partial conversion.");
+        }
+
+        public static void TestTextureThemeSwitcherAndOptionsHudSeam()
+        {
+            var testObj = new GameObject("TestTextureThemeObj");
+            try
+            {
+                testObj.AddComponent<FirstPersonController>();
+                var switcher = testObj.AddComponent<TextureThemeSwitcher>();
+                var hud = testObj.GetComponent<PlayerHUD>();
+                hud.EnsureUI();
+                hud.BindThemeSwitcher(switcher);
+
+                if (switcher.CurrentProfile != TextureThemeProfile.ProceduralOriginal)
+                    throw new Exception($"[SEAM FAIL] Expected default profile ProceduralOriginal, got {switcher.CurrentProfile}");
+
+                bool eventFired = false;
+                System.Action<TextureThemeProfile> handler = (p) => { eventFired = true; };
+                TextureThemeSwitcher.OnProfileChanged += handler;
+
+                try
+                {
+                    hud.SwitchTheme(TextureThemeProfile.PbrOpenSource);
+                    if (switcher.CurrentProfile != TextureThemeProfile.PbrOpenSource)
+                        throw new Exception($"[SEAM FAIL] SwitchTheme did not switch to PbrOpenSource. Current: {switcher.CurrentProfile}");
+
+                    if (!eventFired)
+                        throw new Exception("[SEAM FAIL] OnProfileChanged event was not fired when switching to PbrOpenSource.");
+
+                    if (hud.CurrentTextureTheme != TextureThemeProfile.PbrOpenSource)
+                        throw new Exception($"[SEAM FAIL] HUD CurrentTextureTheme does not match switcher: {hud.CurrentTextureTheme}");
+
+                    switcher.ToggleProfile();
+                    if (switcher.CurrentProfile != TextureThemeProfile.ProceduralOriginal)
+                        throw new Exception($"[SEAM FAIL] ToggleProfile did not toggle back to ProceduralOriginal. Current: {switcher.CurrentProfile}");
+                }
+                finally
+                {
+                    TextureThemeSwitcher.OnProfileChanged -= handler;
+                }
+
+                // Verify Options HUD UI elements
+                var optionsPanel = hud.HudCanvas.transform.Find("OptionsPanel");
+                if (optionsPanel == null)
+                    throw new Exception("[SEAM FAIL] OptionsPanel not found in PlayerHUD canvas.");
+
+                var opt1Btn = optionsPanel.Find("Opt1_ActualBtn");
+                var opt2Btn = optionsPanel.Find("Opt2_PbrBtn");
+                if (opt1Btn == null || opt2Btn == null)
+                    throw new Exception("[SEAM FAIL] OptionsPanel missing Option 1 or Option 2 buttons.");
+
+                Debug.Log("[SEAM-TEST] PASSED: TextureThemeSwitcher and Options HUD seam verified.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(testObj);
+            }
         }
 
         #endregion

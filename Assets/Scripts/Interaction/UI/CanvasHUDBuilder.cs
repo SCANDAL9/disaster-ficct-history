@@ -98,5 +98,66 @@ namespace FicctModulo236.Interaction
             text.verticalOverflow = VerticalWrapMode.Overflow;
             return text;
         }
+
+        public static void EnsureEventSystem()
+        {
+            if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+            {
+                var esGo = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.EventSystems.StandaloneInputModule));
+            }
+        }
+
+        public static Button CreateButton(
+            Transform parent,
+            string name,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 pivot,
+            Vector2 anchoredPosition,
+            Vector2 sizeDelta,
+            Color backgroundColor,
+            string label,
+            int fontSize = 13)
+        {
+            EnsureEventSystem();
+
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot;
+            rt.anchoredPosition = anchoredPosition;
+            rt.sizeDelta = sizeDelta;
+
+            var img = go.AddComponent<Image>();
+            img.color = backgroundColor;
+            img.raycastTarget = true;
+
+            var btn = go.AddComponent<Button>();
+            var colors = btn.colors;
+            colors.normalColor = backgroundColor;
+            colors.highlightedColor = backgroundColor * 1.25f;
+            colors.pressedColor = backgroundColor * 0.75f;
+            colors.selectedColor = backgroundColor;
+            btn.colors = colors;
+
+            var text = CreateText(
+                go.transform,
+                "Label",
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero,
+                fontSize,
+                TextAnchor.MiddleCenter,
+                Color.white,
+                FontStyle.Bold);
+            text.text = label;
+            text.raycastTarget = false;
+
+            return btn;
+        }
     }
 }
