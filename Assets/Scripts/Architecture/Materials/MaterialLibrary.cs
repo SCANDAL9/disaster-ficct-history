@@ -56,6 +56,9 @@ namespace FicctModulo236.Architecture
         public Material RoyalBlueCurtain => GetOrCreateTextured("RoyalBlueCurtain",
             Textures.GetCurtainPleatTexture(), new Vector2(8f, 1f), 0.15f, 0.0f);
 
+        public Material VelvetRedCurtain => GetOrCreateTextured("VelvetRedCurtain",
+            Textures.GetCurtainPleatTexture(), new Vector2(8f, 1f), 0.12f, 0.0f, new Color(0.60f, 0.08f, 0.12f));
+
         public Material CampusBlueRoof => GetOrCreateTextured("CampusBlueRoof",
             Textures.GetCorrugatedRoofTexture(), new Vector2(12f, 4f), 0.38f, 0.30f, new Color(0.22f, 0.56f, 0.88f));
 

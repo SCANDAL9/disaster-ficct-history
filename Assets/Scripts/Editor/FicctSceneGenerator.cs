@@ -76,26 +76,26 @@ namespace FicctModulo236.Editor
 
         private static void SetupLighting()
         {
-            var sunObj = new GameObject("DirectionalSun");
-            var sun = sunObj.AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.color = new Color(1.0f, 0.96f, 0.90f);
-            sun.intensity = 1.45f;
-            sun.shadows = LightShadows.Soft;
-            sunObj.transform.eulerAngles = new Vector3(48f, -38f, 0f);
+            var moonObj = new GameObject("DirectionalMoon");
+            var moon = moonObj.AddComponent<Light>();
+            moon.type = LightType.Directional;
+            moon.color = new Color(0.48f, 0.58f, 0.75f);
+            moon.intensity = 0.18f;
+            moon.shadows = LightShadows.Soft;
+            moonObj.transform.eulerAngles = new Vector3(55f, -32f, 0f);
 
-            // Cool sky-bounce fill light so shaded exterior faces in URP never crush to black
-            var skyFillObj = new GameObject("DirectionalSkyFill");
+            // Cold ambient night sky fill
+            var skyFillObj = new GameObject("DirectionalNightFill");
             var skyFill = skyFillObj.AddComponent<Light>();
             skyFill.type = LightType.Directional;
-            skyFill.color = new Color(0.68f, 0.78f, 0.94f);
-            skyFill.intensity = 0.55f;
+            skyFill.color = new Color(0.12f, 0.16f, 0.28f);
+            skyFill.intensity = 0.05f;
             skyFill.shadows = LightShadows.None;
             skyFillObj.transform.eulerAngles = new Vector3(38f, 142f, 0f);
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.54f, 0.58f, 0.64f);
-            RenderSettings.ambientIntensity = 1.0f;
+            RenderSettings.ambientLight = new Color(0.04f, 0.05f, 0.08f);
+            RenderSettings.ambientIntensity = 0.35f;
             DynamicGI.UpdateEnvironment();
         }
 
@@ -156,10 +156,13 @@ namespace FicctModulo236.Editor
             flashObj.transform.SetParent(camObj.transform, false);
             var spot = flashObj.AddComponent<Light>();
             spot.type = LightType.Spot;
-            spot.range = 25f;
-            spot.spotAngle = 52f;
-            spot.intensity = 2.2f;
-            spot.enabled = false;
+            spot.range = 30f;
+            spot.spotAngle = 48f;
+            spot.innerSpotAngle = 26f;
+            spot.color = new Color(1.0f, 0.95f, 0.86f);
+            spot.intensity = 2.8f;
+            spot.shadows = LightShadows.Soft;
+            spot.enabled = true;
 
             var fpc = player.AddComponent<FirstPersonController>();
             fpc.BindCharacterRig(bodyRoot, lArmPivot.transform, rArmPivot.transform, lLegPivot.transform, rLegPivot.transform);

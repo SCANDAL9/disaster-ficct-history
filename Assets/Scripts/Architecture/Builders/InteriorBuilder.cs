@@ -62,10 +62,13 @@ namespace FicctModulo236.Architecture
                     BuildingSpec.MainStairMaxZ - BuildingSpec.MainStairMinZ)
             };
 
-            // Slab_F0 is the ground base floor plate
+            // Slab_F0 is the ground base floor plate spanning from FrontZMin to BuildingLength
+            float totalLen = BuildingSpec.BuildingLength - BuildingSpec.FrontZMin;
+            float totalCenterZ = (BuildingSpec.FrontZMin + BuildingSpec.BuildingLength) * 0.5f;
+
             MeshHelper.CreateBox("Slab_F0", slabs.transform,
-                new Vector3(0f, -BuildingSpec.SlabThickness * 0.5f, BuildingSpec.BuildingLength * 0.5f),
-                new Vector3(BuildingSpec.BuildingWidth, BuildingSpec.SlabThickness, BuildingSpec.BuildingLength),
+                new Vector3(0f, -BuildingSpec.SlabThickness * 0.5f, totalCenterZ),
+                new Vector3(BuildingSpec.BuildingWidth, BuildingSpec.SlabThickness, totalLen),
                 _mats.TileFloor);
 
             // Upper floor slabs and ceilings grouped so they can be isolated with 1 click
@@ -74,38 +77,46 @@ namespace FicctModulo236.Architecture
             for (int f = 1; f < BuildingSpec.FloorCount; f++)
             {
                 float fy = BuildingSpec.FloorY(f);
+                float slabStartZ = (f == 4) ? BuildingSpec.FrontZMin : BuildingSpec.CoreStartZ;
+
                 MeshHelper.CreateSlabWithOpenings($"Slab_F{f}", upperSlabs.transform,
                     -BuildingSpec.OuterWindowPlaneX, BuildingSpec.OuterWindowPlaneX,
-                    BuildingSpec.CoreStartZ, BuildingSpec.BuildingLength,
+                    slabStartZ, BuildingSpec.BuildingLength,
                     fy, BuildingSpec.SlabThickness, _mats.TileFloor, openings);
 
                 // Bright white ceiling lining on underside of slab for floor f-1
                 MeshHelper.CreateSlabWithOpenings($"Ceiling_F{f - 1}", upperSlabs.transform,
                     -BuildingSpec.OuterWindowPlaneX, BuildingSpec.OuterWindowPlaneX,
-                    BuildingSpec.CoreStartZ, BuildingSpec.BuildingLength,
+                    slabStartZ, BuildingSpec.BuildingLength,
                     fy - BuildingSpec.SlabThickness + 0.02f, 0.03f, _mats.CeilingWhite, openings);
 
                 if (f == 1)
                 {
+                    // Floor 1 expanded balcony slab (from FrontZMin = -3.8m to CoreStartZ = 3.8m, depth 7.6m)
+                    float balcCenterZ = (BuildingSpec.FrontZMin + BuildingSpec.CoreStartZ) * 0.5f;
+                    float balcLen = BuildingSpec.CoreStartZ - BuildingSpec.FrontZMin;
                     MeshHelper.CreateBox("Slab_F1_Balcony", upperSlabs.transform,
-                        new Vector3(0f, fy - BuildingSpec.SlabThickness * 0.5f, 2.18f),
-                        new Vector3(BuildingSpec.BuildingWidth - 0.2f, BuildingSpec.SlabThickness, 3.45f),
+                        new Vector3(0f, fy - BuildingSpec.SlabThickness * 0.5f, balcCenterZ),
+                        new Vector3(BuildingSpec.BuildingWidth - 0.2f, BuildingSpec.SlabThickness, balcLen),
                         _mats.TileFloor);
                 }
-                else
+                else if (f < 4)
                 {
+                    // Floors 2 & 3: front bay floor slab
+                    float frontBayCenterZ = (BuildingSpec.FrontZMin + BuildingSpec.CoreStartZ) * 0.5f;
+                    float frontBayLen = BuildingSpec.CoreStartZ - BuildingSpec.FrontZMin;
                     MeshHelper.CreateBox($"Slab_F{f}_FrontBay", upperSlabs.transform,
-                        new Vector3(0f, fy - BuildingSpec.SlabThickness * 0.5f, 2.18f),
-                        new Vector3(BuildingSpec.BuildingWidth - 1.4f, BuildingSpec.SlabThickness, 3.45f),
+                        new Vector3(0f, fy - BuildingSpec.SlabThickness * 0.5f, frontBayCenterZ),
+                        new Vector3(BuildingSpec.BuildingWidth - 1.4f, BuildingSpec.SlabThickness, frontBayLen),
                         _mats.TileFloor);
                 }
             }
 
-            // Top ceiling slab (Floor 4 ceiling)
+            // Top ceiling slab (Floor 4 ceiling spanning full building from FrontZMin to BuildingLength)
             float topCeilY = BuildingSpec.FloorY(BuildingSpec.FloorCount);
             MeshHelper.CreateSlabWithOpenings("Slab_Ceiling_F4", upperSlabs.transform,
                 -BuildingSpec.OuterWindowPlaneX, BuildingSpec.OuterWindowPlaneX,
-                0.70f, BuildingSpec.BuildingLength,
+                BuildingSpec.FrontZMin, BuildingSpec.BuildingLength,
                 topCeilY, BuildingSpec.SlabThickness, _mats.CeilingWhite, openings[0]);
         }
 

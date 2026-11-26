@@ -39,28 +39,30 @@ namespace FicctModulo236.Architecture
             float topY = BuildingSpec.ParapetTopY;
             float hw = BuildingSpec.HalfWidth;
             float len = BuildingSpec.BuildingLength;
+            float frontFrameZ = BuildingSpec.FrontZMin + fd * 0.5f;
 
             // Front U-shaped concrete frame (slight proud offset eliminates any z-fighting)
             MeshHelper.CreateBox("FrontFrame_Left", frame.transform,
-                new Vector3(-hw + fw * 0.5f, topY * 0.5f, fd * 0.5f),
+                new Vector3(-hw + fw * 0.5f, topY * 0.5f, frontFrameZ),
                 new Vector3(fw + 0.04f, topY, fd + 0.04f), _mats.WhiteConcrete);
 
             MeshHelper.CreateBox("FrontFrame_Right", frame.transform,
-                new Vector3(hw - fw * 0.5f, topY * 0.5f, fd * 0.5f),
+                new Vector3(hw - fw * 0.5f, topY * 0.5f, frontFrameZ),
                 new Vector3(fw + 0.04f, topY, fd + 0.04f), _mats.WhiteConcrete);
 
             MeshHelper.CreateBox("FrontFrame_Top", frame.transform,
-                new Vector3(0f, topY - fw * 0.5f, fd * 0.5f),
+                new Vector3(0f, topY - fw * 0.5f, frontFrameZ),
                 new Vector3(BuildingSpec.BuildingWidth + 0.04f, fw, fd + 0.04f), _mats.WhiteConcrete);
 
             // Long side top cornice beams (between front and rear frames)
             float sideBeamH = 0.78f;
             float sideBeamW = 0.58f;
-            float midLen = len - fd * 2f;
+            float midLen = len - BuildingSpec.FrontZMin - fd * 2f;
+            float midCenterZ = (BuildingSpec.FrontZMin + len) * 0.5f;
             for (int side = -1; side <= 1; side += 2)
             {
                 MeshHelper.CreateBox($"SideCornice_{(side < 0 ? "L" : "R")}", frame.transform,
-                    new Vector3(side * (hw - sideBeamW * 0.5f + 0.01f), topY - sideBeamH * 0.5f, len * 0.5f),
+                    new Vector3(side * (hw - sideBeamW * 0.5f + 0.01f), topY - sideBeamH * 0.5f, midCenterZ),
                     new Vector3(sideBeamW, sideBeamH, midLen), _mats.WhiteConcrete);
 
                 // Rear vertical concrete corners
@@ -76,12 +78,12 @@ namespace FicctModulo236.Architecture
             // Crisp single-sided "236" quad signs on both front pillars (photos 0 & 9)
             Color coralBg = new Color(0.84f, 0.31f, 0.26f);
             MeshHelper.CreateTextSign("Sign236_Right", frame.transform,
-                new Vector3(hw + 0.03f, 4.45f, fd * 0.5f),
+                new Vector3(hw + 0.03f, 4.45f, frontFrameZ),
                 new Vector3(0f, -90f, 0f),
                 "236", _mats, coralBg, Color.white, 0.80f, 0.42f);
 
             MeshHelper.CreateTextSign("Sign236_Left", frame.transform,
-                new Vector3(-hw - 0.03f, 4.45f, fd * 0.5f),
+                new Vector3(-hw - 0.03f, 4.45f, frontFrameZ),
                 new Vector3(0f, 90f, 0f),
                 "236", _mats, coralBg, Color.white, 0.80f, 0.42f);
         }
@@ -94,7 +96,7 @@ namespace FicctModulo236.Architecture
             float porticoH = BuildingSpec.FloorHeight * 2f + 0.15f;
             float colW = 0.72f;
             float colD = 0.76f;
-            float porticoZ = 0.58f;
+            float porticoZ = BuildingSpec.FrontZMin + 0.58f;
 
             MeshHelper.CreateBox("Portico_ColLeft", front.transform,
                 new Vector3(-BuildingSpec.PorticoColumnX, porticoH * 0.5f, porticoZ),
@@ -109,14 +111,16 @@ namespace FicctModulo236.Architecture
                 new Vector3(BuildingSpec.PorticoColumnX * 2f + colW, 0.70f, colD), _mats.PorticoGray);
 
             // White soffit ceiling under Floor 1 balcony & portico (photos 1 & 3)
+            float soffitZ = (BuildingSpec.FrontZMin + 3.8f) * 0.5f;
+            float soffitLen = 3.8f - BuildingSpec.FrontZMin - 0.7f;
             MeshHelper.CreateBox("Portico_SoffitF1", front.transform,
-                new Vector3(0f, BuildingSpec.FloorY(2) - 0.14f, 2.25f),
-                new Vector3(BuildingSpec.BuildingWidth - 1.7f, 0.12f, 3.1f), _mats.CeilingWhite, false);
+                new Vector3(0f, BuildingSpec.FloorY(2) - 0.14f, soffitZ),
+                new Vector3(BuildingSpec.BuildingWidth - 1.7f, 0.12f, soffitLen), _mats.CeilingWhite, false);
             MeshHelper.CreateBox("Portico_SoffitLight1", front.transform,
-                new Vector3(0f, BuildingSpec.FloorY(2) - 0.21f, 2.0f),
+                new Vector3(0f, BuildingSpec.FloorY(2) - 0.21f, BuildingSpec.FrontZMin + 1.6f),
                 new Vector3(0.55f, 0.04f, 0.55f), _mats.FluorescentGlow, false);
             MeshHelper.CreateBox("Portico_SoffitLight2", front.transform,
-                new Vector3(0f, BuildingSpec.FloorY(1) - 0.28f, 2.2f),
+                new Vector3(0f, BuildingSpec.FloorY(1) - 0.28f, BuildingSpec.FrontZMin + 1.6f),
                 new Vector3(0.55f, 0.04f, 0.55f), _mats.FluorescentGlow, false);
 
             // Bolivian flag on right portico column (photo 1)
@@ -127,23 +131,25 @@ namespace FicctModulo236.Architecture
 
             // 3. Left outer ground-floor pier with architectural FICCT signage (photos 0, 7, 10)
             MeshHelper.CreateBox("MuralPier_Back", front.transform,
-                new Vector3(-8.35f, 1.85f, 0.65f),
+                new Vector3(-8.35f, 1.85f, BuildingSpec.FrontZMin + 0.65f),
                 new Vector3(1.85f, 3.70f, 0.56f), _mats.MuralFront);
             MeshHelper.CreateTextSign("FicctMuralSign", front.transform,
-                new Vector3(-8.35f, 2.35f, 0.36f), Vector3.zero,
+                new Vector3(-8.35f, 2.35f, BuildingSpec.FrontZMin + 0.36f), Vector3.zero,
                 "FICCT - UAGRM", _mats, new Color(0.06f, 0.12f, 0.28f), new Color(0.95f, 0.78f, 0.28f), 1.55f, 0.42f);
 
-            // 4. Floor 1 open balcony railing spanning across all 3 front bays with closed corners (no gaps)
+            // 4. Floor 1 open balcony railing spanning across all 3 front bays with closed corners (no gaps) (photos 15, 16)
             float balcY = BuildingSpec.FloorY(1);
-            BuildBalconyRailing(front.transform, new Vector3(-9.35f, balcY, 0.42f), new Vector3(9.35f, balcY, 0.42f), 1.05f);
-            BuildBalconyRailing(front.transform, new Vector3(-9.85f, balcY, 0.90f), new Vector3(-9.85f, balcY, 3.75f), 1.05f);
-            BuildBalconyRailing(front.transform, new Vector3(9.85f, balcY, 0.90f), new Vector3(9.85f, balcY, 3.75f), 1.05f);
+            float balcFrontRailingZ = BuildingSpec.FrontZMin + 0.42f;
+            float balcSideRailingStart = BuildingSpec.FrontZMin + 0.90f;
+            BuildBalconyRailing(front.transform, new Vector3(-9.35f, balcY, balcFrontRailingZ), new Vector3(9.35f, balcY, balcFrontRailingZ), 1.05f);
+            BuildBalconyRailing(front.transform, new Vector3(-9.85f, balcY, balcSideRailingStart), new Vector3(-9.85f, balcY, 3.75f), 1.05f);
+            BuildBalconyRailing(front.transform, new Vector3(9.85f, balcY, balcSideRailingStart), new Vector3(9.85f, balcY, 3.75f), 1.05f);
             // Corner connections to eliminate gaps between front and side railings
-            BuildBalconyRailing(front.transform, new Vector3(-9.35f, balcY, 0.42f), new Vector3(-9.85f, balcY, 0.90f), 1.05f);
-            BuildBalconyRailing(front.transform, new Vector3(9.35f, balcY, 0.42f), new Vector3(9.85f, balcY, 0.90f), 1.05f);
+            BuildBalconyRailing(front.transform, new Vector3(-9.35f, balcY, balcFrontRailingZ), new Vector3(-9.85f, balcY, balcSideRailingStart), 1.05f);
+            BuildBalconyRailing(front.transform, new Vector3(9.35f, balcY, balcFrontRailingZ), new Vector3(9.85f, balcY, balcSideRailingStart), 1.05f);
 
             // 5. Floors 2, 3, 4 front facade bays
-            float frontWallZ = 0.65f;
+            float frontWallZ = BuildingSpec.FrontZMin + 0.65f;
             float outerBayStart = 2.55f;
             float outerBayEnd = 9.35f;
             float outerBayWidth = outerBayEnd - outerBayStart;
@@ -204,33 +210,34 @@ namespace FicctModulo236.Architecture
         {
             GameObject approach = MeshHelper.CreateGroup("FrontEntranceApproach", parent);
 
-            // Top portico porch slab from top of stairs/ramp (Z=0.2) into entrance doors (Z=3.8)
+            float frontZ = BuildingSpec.FrontZMin;
+            // Top portico porch slab from top of stairs/ramp into entrance doors
             MeshHelper.CreateBox("Walkway_Top", approach.transform,
-                new Vector3(0f, -0.14f, 2.0f), new Vector3(4.6f, 0.28f, 3.6f), _mats.TileFloor);
+                new Vector3(0f, -0.14f, (frontZ + 2.0f) * 0.5f), new Vector3(4.6f, 0.28f, 3.8f - frontZ), _mats.TileFloor);
 
             for (int s = 0; s < 3; s++)
             {
                 float stepY = -0.22f + s * 0.08f;
-                float stepZ = -1.0f + s * 0.42f;
+                float stepZ = frontZ - 1.0f + s * 0.42f;
                 MeshHelper.CreateBox($"EntryStep_{s}", approach.transform,
                     new Vector3(1.1f, stepY, stepZ), new Vector3(2.2f, 0.16f, 0.44f), _mats.TileFloor);
             }
 
             MeshHelper.CreateSlopedPanel("EntryRamp", approach.transform,
-                new Vector3(-1.1f, -0.14f, -0.8f), new Vector3(2.0f, 0.12f, 2.15f),
+                new Vector3(-1.1f, -0.14f, frontZ - 0.8f), new Vector3(2.0f, 0.12f, 2.15f),
                 new Vector3(-7.6f, 0f, 0f), _mats.TileFloor);
 
             // Anchor entrance railings down to ground pavement (-0.27f) with concrete curbs
             MeshHelper.CreateBox("ApproachCurb_L", approach.transform,
-                new Vector3(-2.35f, -0.14f, -2.65f), new Vector3(0.18f, 0.28f, 5.7f), _mats.LightGreyConcrete);
+                new Vector3(-2.35f, -0.14f, frontZ - 2.65f), new Vector3(0.18f, 0.28f, 5.7f), _mats.LightGreyConcrete);
             MeshHelper.CreateBox("ApproachCurb_R", approach.transform,
-                new Vector3(2.35f, -0.14f, -2.65f), new Vector3(0.18f, 0.28f, 5.7f), _mats.LightGreyConcrete);
+                new Vector3(2.35f, -0.14f, frontZ - 2.65f), new Vector3(0.18f, 0.28f, 5.7f), _mats.LightGreyConcrete);
 
-            BuildBalconyRailing(approach.transform, new Vector3(-2.35f, -0.27f, -5.5f), new Vector3(-2.35f, -0.27f, 0.2f), 1.17f);
-            BuildBalconyRailing(approach.transform, new Vector3(2.35f, -0.27f, -5.5f), new Vector3(2.35f, -0.27f, 0.2f), 1.17f);
+            BuildBalconyRailing(approach.transform, new Vector3(-2.35f, -0.27f, frontZ - 5.5f), new Vector3(-2.35f, -0.27f, frontZ + 0.2f), 1.17f);
+            BuildBalconyRailing(approach.transform, new Vector3(2.35f, -0.27f, frontZ - 5.5f), new Vector3(2.35f, -0.27f, frontZ + 0.2f), 1.17f);
 
-            BuildOrganicHedgeRow(approach.transform, "Hedge_Left", -3.3f, -2.1f);
-            BuildOrganicHedgeRow(approach.transform, "Hedge_Right", 3.3f, -2.1f);
+            BuildOrganicHedgeRow(approach.transform, "Hedge_Left", -3.3f, frontZ - 2.1f);
+            BuildOrganicHedgeRow(approach.transform, "Hedge_Right", 3.3f, frontZ - 2.1f);
         }
 
         private void BuildOrganicHedgeRow(Transform parent, string name, float x, float centerZ)
@@ -317,7 +324,9 @@ namespace FicctModulo236.Architecture
             float hw = BuildingSpec.HalfWidth;
             float finCenterX = (BuildingSpec.OuterWindowPlaneX + hw) * 0.5f;
             float finW = hw - BuildingSpec.OuterWindowPlaneX;
-            float innerSpanLen = BuildingSpec.BuildingLength - BuildingSpec.RedFrameDepth * 2f;
+            float totalLen = BuildingSpec.BuildingLength - BuildingSpec.FrontZMin;
+            float totalCenterZ = (BuildingSpec.FrontZMin + BuildingSpec.BuildingLength) * 0.5f;
+            float innerSpanLen = totalLen - BuildingSpec.RedFrameDepth * 2f;
 
             for (int side = -1; side <= 1; side += 2)
             {
@@ -326,11 +335,11 @@ namespace FicctModulo236.Architecture
 
                 // Raised concrete colonnade walkway plinth along ground floor (photo 9)
                 MeshHelper.CreateBox($"ColonnadePlinth_{tag}", sideGroup.transform,
-                    new Vector3(side * 8.85f, -0.14f, BuildingSpec.BuildingLength * 0.5f),
-                    new Vector3(2.85f, 0.26f, BuildingSpec.BuildingLength - 1.2f), _mats.TileFloor);
+                    new Vector3(side * 8.85f, -0.14f, totalCenterZ),
+                    new Vector3(2.85f, 0.26f, totalLen - 1.2f), _mats.TileFloor);
 
-                // Vertical pillars / concrete fins (skip b=0 and b=13 outer edges where coral-red corners stand)
-                for (int b = 1; b < BuildingSpec.BayCount; b++)
+                // Vertical pillars / concrete fins (from Bay 0 at Z=0 up to Bay 12 at Z=45.6m)
+                for (int b = 0; b < BuildingSpec.BayCount; b++)
                 {
                     float z = b * BuildingSpec.BayLength;
                     MeshHelper.CreateBox($"GroundCol_{b}", sideGroup.transform,
@@ -349,7 +358,7 @@ namespace FicctModulo236.Architecture
                 {
                     float fy = BuildingSpec.FloorY(f);
                     MeshHelper.CreateBox($"SideSlabEdge_F{f}", sideGroup.transform,
-                        new Vector3(side * finCenterX, fy, BuildingSpec.BuildingLength * 0.5f),
+                        new Vector3(side * finCenterX, fy, totalCenterZ),
                         new Vector3(finW + 0.04f, 0.26f, innerSpanLen), _mats.WhiteConcrete);
                 }
 
@@ -357,6 +366,21 @@ namespace FicctModulo236.Architecture
                 for (int f = 1; f <= 4; f++)
                 {
                     float fy = BuildingSpec.FloorY(f);
+
+                    // Front bay: between FrontZMin (-3.8m) and 0.0m
+                    float frontBayCenterZ = (BuildingSpec.FrontZMin + 0f) * 0.5f;
+                    float frontBayLen = BuildingSpec.BayLength;
+                    if (f > 1)
+                    {
+                        MeshHelper.CreateBox($"Spandrel_F{f}_FrontBay", sideGroup.transform,
+                            new Vector3(side * BuildingSpec.OuterWindowPlaneX, fy + 0.52f, frontBayCenterZ),
+                            new Vector3(0.20f, 0.85f, frontBayLen - 0.22f), _mats.WarmWall);
+
+                        BuildMultiPaneWindow(sideGroup.transform,
+                            new Vector3(side * BuildingSpec.OuterWindowPlaneX, fy + 2.28f, frontBayCenterZ),
+                            frontBayLen - 0.24f, 2.55f, 2, false);
+                    }
+
                     for (int b = 0; b < BuildingSpec.BayCount; b++)
                     {
                         float bayCenterZ = (b + 0.5f) * BuildingSpec.BayLength;
@@ -395,8 +419,8 @@ namespace FicctModulo236.Architecture
             GameObject roof = MeshHelper.CreateGroup("RoofAndTowers", parent);
             float baseRoofY = BuildingSpec.RoofEaveY;
             float halfW = BuildingSpec.HalfWidth - 0.70f;
-            float len = BuildingSpec.BuildingLength - 1.5f;
-            float centerZ = BuildingSpec.BuildingLength * 0.5f;
+            float len = BuildingSpec.BuildingLength - BuildingSpec.FrontZMin - 1.5f;
+            float centerZ = (BuildingSpec.FrontZMin + BuildingSpec.BuildingLength) * 0.5f;
 
             float slopeAngle = 11.5f;
             float slopeWidth = halfW / Mathf.Cos(slopeAngle * Mathf.Deg2Rad) + 0.2f;
@@ -419,7 +443,7 @@ namespace FicctModulo236.Architecture
 
             // Close front & rear parapet gable gaps behind the coral-red beams (photo 7)
             MeshHelper.CreateBox("FrontGableInfill", roof.transform,
-                new Vector3(0f, baseRoofY + 0.55f, BuildingSpec.RedFrameDepth + 0.15f),
+                new Vector3(0f, baseRoofY + 0.55f, BuildingSpec.FrontZMin + BuildingSpec.RedFrameDepth + 0.15f),
                 new Vector3(BuildingSpec.BuildingWidth - 1.4f, 1.4f, 0.30f), _mats.WhiteConcrete);
             MeshHelper.CreateBox("RearGableInfill", roof.transform,
                 new Vector3(0f, baseRoofY + 0.55f, BuildingSpec.BuildingLength - BuildingSpec.RedFrameDepth - 0.15f),

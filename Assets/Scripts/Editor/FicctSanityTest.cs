@@ -20,6 +20,7 @@ namespace FicctModulo236.Editor
             TestPlantaBajaEnclosuresAndClutter();
             TestFurnitureColliders();
             TestFrontBoundaryOverlook();
+            TestFloor4AuditoriumAndBalconyF1();
             TestUpperFloorsModularContracts();
             TestUpperFloorsClassroomsRestroomsAndCirculation();
             TestStructuralPortalGridAndBaseboards();
@@ -228,7 +229,7 @@ namespace FicctModulo236.Editor
 
         private static void TestFrontBoundaryOverlook()
         {
-            for (int f = 2; f <= 4; f++)
+            for (int f = 2; f <= 3; f++)
             {
                 var floorObj = GameObject.Find($"Floor_{f}");
                 if (floorObj == null)
@@ -244,7 +245,66 @@ namespace FicctModulo236.Editor
                 if (railL == null || railR == null)
                     throw new Exception($"[TEST FAIL] Floor {f} missing safety overlook railings!");
             }
-            Debug.Log("[FICCT-TEST] PASSED: Floors 2..4 front overlook lounges verified. Zero fake doors or dark voids.");
+            Debug.Log("[FICCT-TEST] PASSED: Floors 2..3 front overlook lounges verified. Zero fake doors or dark voids.");
+        }
+
+        private static void TestFloor4AuditoriumAndBalconyF1()
+        {
+            var upperFloors = GameObject.Find("UpperFloors");
+            if (upperFloors == null)
+                throw new Exception("[TEST FAIL] UpperFloors root object not found!");
+
+            // 1. Verify Floor 1 Balcony expansion 1:1 with photos 15 and 16
+            var f1 = upperFloors.transform.Find("Floor_1");
+            if (f1 == null) throw new Exception("[TEST FAIL] Floor_1 not found!");
+            var balcColL = f1.Find("FrontLobby/BalconyColumn_L");
+            var balcColR = f1.Find("FrontLobby/BalconyColumn_R");
+            if (balcColL == null || balcColR == null)
+                throw new Exception("[TEST FAIL] Floor 1 Balcony missing intermediate structural columns at Z=0!");
+
+            var circuitL = f1.Find("FrontLobby/CircuitMural_L");
+            var circuitR = f1.Find("FrontLobby/CircuitMural_R");
+            if (circuitL == null || circuitR == null)
+                throw new Exception("[TEST FAIL] Floor 1 Balcony missing circuit board murals!");
+
+            var balcDoorPivot = f1.Find("FrontLobby/BalconyDoorPivot");
+            if (balcDoorPivot == null || (balcDoorPivot.GetComponent<DoorController>() == null && balcDoorPivot.GetComponent<DoorHingeAnchor>() == null))
+                throw new Exception("[TEST FAIL] Floor 1 Balcony missing BalconyDoorPivot with interactive DoorController/DoorHingeAnchor!");
+
+            // Verify classroom 236-15 is a standard classroom, not an auditorium
+            var room15 = f1.Find("Room_236-15");
+            if (room15 == null)
+                throw new Exception("[TEST FAIL] Floor 1 missing Room_236-15!");
+            if (room15.Find("AuditoriumInterior") != null)
+                throw new Exception("[TEST FAIL] Room_236-15 still has AuditoriumInterior! Should be standard classroom.");
+
+            // 2. Verify Floor 4 Gran Auditorio FICCT (Photos 46 & S3)
+            var f4 = upperFloors.transform.Find("Floor_4");
+            if (f4 == null) throw new Exception("[TEST FAIL] Floor_4 not found!");
+            var audLobby = f4.Find("FrontLobby/Auditorio_FICCT_Piso4");
+            if (audLobby == null)
+                throw new Exception("[TEST FAIL] Floor 4 missing Auditorio_FICCT_Piso4 in FrontLobby!");
+
+            var audSign = audLobby.Find("Sign_Auditorio_Piso4") ?? audLobby.Find("AuditoriumSign");
+            if (audSign == null)
+                throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing Sign_Auditorio_Piso4 / AuditoriumSign!");
+
+            var audInterior = audLobby.Find("Auditorium_FICCT") ?? audLobby.Find("AuditoriumInterior");
+            if (audInterior == null)
+                throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing Auditorium_FICCT / AuditoriumInterior!");
+
+            if (audInterior.Find("StagePlatform") == null)
+                throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing StagePlatform!");
+            if (audInterior.Find("ProjectionScreen") == null)
+                throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing ProjectionScreen!");
+            if (audInterior.Find("Podium") == null)
+                throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing Podium / Lectern!");
+            if (audInterior.Find("Flag_Bolivia") == null || audInterior.Find("Flag_SantaCruz") == null)
+                throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing ceremonial flags!");
+            if (audInterior.Find("AudSeat_L_0_0") == null)
+                throw new Exception("[TEST FAIL] Auditorio_FICCT_Piso4 missing Auditorium seating armchairs!");
+
+            Debug.Log("[FICCT-TEST] PASSED: Floor 4 Gran Auditorio FICCT and Floor 1 Expanded Balcony verified 1:1 with real specs.");
         }
 
         private static void TestUpperFloorsModularContracts()

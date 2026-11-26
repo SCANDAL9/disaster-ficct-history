@@ -306,77 +306,118 @@ namespace FicctModulo236.Architecture
 
         public void BuildAuditoriumInterior(Transform parent, float fy, float minX, float maxX, float zStart, float zEnd)
         {
+            BuildGrandAuditoriumInterior(parent, fy, minX, maxX, zStart, zEnd);
+        }
+
+        public void BuildGrandAuditoriumInterior(Transform parent, float fy, float minX, float maxX, float zStart, float zEnd)
+        {
             GameObject aud = MeshHelper.CreateGroup("Auditorium_FICCT", parent);
             float midX = (minX + maxX) * 0.5f;
+            float hallWidth = Mathf.Abs(maxX - minX);
 
-            // Raised wooden stage platform (0.42m high) (photo 46)
-            float stageZ = zStart + 2.4f;
+            // 1. Raised wooden stage platform (0.42m high, 14.5m wide) (photo 46)
+            float stageZ = zStart + 1.8f;
+            float stageW = Mathf.Min(hallWidth - 2.4f, 14.8f);
             MeshHelper.CreateBox("StagePlatform", aud.transform,
                 new Vector3(midX, fy + 0.21f, stageZ),
-                new Vector3(maxX - minX - 0.6f, 0.42f, 3.8f), _mats.WoodBrown);
+                new Vector3(stageW, 0.42f, 3.2f), _mats.WoodBrown);
 
-            MeshHelper.CreateBox("StageStep1_L", aud.transform,
-                new Vector3(minX + 0.6f, fy + 0.10f, stageZ + 2.1f), new Vector3(0.9f, 0.20f, 0.45f), _mats.WoodBrown);
-            MeshHelper.CreateBox("StageStep2_L", aud.transform,
-                new Vector3(minX + 0.6f, fy + 0.20f, stageZ + 1.8f), new Vector3(0.9f, 0.20f, 0.45f), _mats.WoodBrown);
+            // Wide front steps to stage
+            MeshHelper.CreateBox("StageStep1", aud.transform,
+                new Vector3(midX, fy + 0.10f, stageZ + 1.80f), new Vector3(4.8f, 0.20f, 0.42f), _mats.WoodBrown);
+            MeshHelper.CreateBox("StageStep2", aud.transform,
+                new Vector3(midX, fy + 0.21f, stageZ + 1.45f), new Vector3(4.8f, 0.20f, 0.38f), _mats.WoodBrown);
 
-            // Speaker podium / lectern with microphone (photo 46)
+            // Left & Right stage side steps
+            MeshHelper.CreateBox("StageStep_L", aud.transform,
+                new Vector3(midX - stageW * 0.5f + 0.5f, fy + 0.12f, stageZ + 1.65f), new Vector3(1.1f, 0.24f, 0.45f), _mats.WoodBrown);
+            MeshHelper.CreateBox("StageStep_R", aud.transform,
+                new Vector3(midX + stageW * 0.5f - 0.5f, fy + 0.12f, stageZ + 1.65f), new Vector3(1.1f, 0.24f, 0.45f), _mats.WoodBrown);
+
+            // 2. Rich garnet velvet stage drapery covering front stage wall (photo 46)
+            MeshHelper.CreateBox("StageDrapery_Back", aud.transform,
+                new Vector3(midX, fy + _clearHeight * 0.5f, zStart + 0.12f),
+                new Vector3(stageW + 1.2f, _clearHeight - 0.08f, 0.08f), _mats.VelvetRedCurtain);
+
+            // 3. Large projection screen centered high on back wall (photo 46)
+            MeshHelper.CreateBox("ScreenHousing", aud.transform,
+                new Vector3(midX, fy + _clearHeight - 0.12f, zStart + 0.24f),
+                new Vector3(5.2f, 0.15f, 0.15f), _mats.AluminumMetal, false);
+            MeshHelper.CreateBox("ProjectionScreen", aud.transform,
+                new Vector3(midX, fy + _clearHeight - 1.45f, zStart + 0.24f),
+                new Vector3(4.8f, 2.50f, 0.02f), _mats.DeskWhite, false);
+
+            BuildVideoProjector(aud.transform, new Vector3(midX, fy + _clearHeight - 0.45f, zStart + 4.8f));
+
+            // 4. Executive presidium table on stage with chairs (photo 46)
+            MeshHelper.CreateBox("PresidiumTable", aud.transform,
+                new Vector3(midX + 1.2f, fy + 0.42f + 0.38f, stageZ - 0.2f),
+                new Vector3(4.6f, 0.74f, 0.85f), _mats.DarkWoodDoor);
+
+            for (int ch = 0; ch < 4; ch++)
+            {
+                float cx = midX - 0.6f + ch * 1.15f;
+                MeshHelper.CreateBox($"PresidiumChair_Seat_{ch}", aud.transform,
+                    new Vector3(cx, fy + 0.42f + 0.42f, stageZ - 0.85f), new Vector3(0.52f, 0.08f, 0.50f), _mats.RoyalBlue, false);
+                MeshHelper.CreateBox($"PresidiumChair_Back_{ch}", aud.transform,
+                    new Vector3(cx, fy + 0.42f + 0.72f, stageZ - 1.08f), new Vector3(0.52f, 0.55f, 0.08f), _mats.RoyalBlue, false);
+            }
+
+            // 5. Speaker podium / lectern with gooseneck microphone (photo 46)
             GameObject podium = MeshHelper.CreateBox("Podium", aud.transform,
-                new Vector3(midX, fy + 0.42f + 0.55f, zStart + 2.2f),
-                new Vector3(0.70f, 1.10f, 0.55f), _mats.DarkWoodDoor);
+                new Vector3(midX - 2.8f, fy + 0.42f + 0.55f, stageZ + 0.6f),
+                new Vector3(0.72f, 1.10f, 0.58f), _mats.DarkWoodDoor);
             MeshHelper.CreateCylinder("Microphone", podium.transform,
                 new Vector3(0f, 0.62f, 0.15f), new Vector3(0.02f, 0.22f, 0.02f), _mats.DarkMetal, false);
+            MeshHelper.CreateBox("FicctSeal", podium.transform,
+                new Vector3(0f, 0.15f, 0.30f), new Vector3(0.28f, 0.28f, 0.02f), _mats.BronzePlaque, false);
 
-            // Ceremonial flags on pedestals: Bolivia (Left) and Santa Cruz (Right) (photo 46)
-            BuildCeremonialFlag(aud.transform, new Vector3(midX - 1.8f, fy + 0.42f, zStart + 1.5f), true);
-            BuildCeremonialFlag(aud.transform, new Vector3(midX + 1.8f, fy + 0.42f, zStart + 1.5f), false);
+            // 6. Ceremonial flags on golden pedestals: Bolivia (Left) and Santa Cruz / UAGRM (Right) (photo 46)
+            BuildCeremonialFlag(aud.transform, new Vector3(midX - 4.8f, fy + 0.42f, stageZ - 0.4f), true);
+            BuildCeremonialFlag(aud.transform, new Vector3(midX + 4.8f, fy + 0.42f, stageZ - 0.4f), false);
 
-            // Large projection screen hanging over stage center (photo 46)
-            MeshHelper.CreateBox("ScreenHousing", aud.transform,
-                new Vector3(midX, fy + _clearHeight - 0.15f, zStart + 0.6f),
-                new Vector3(3.8f, 0.15f, 0.15f), _mats.AluminumMetal, false);
-            MeshHelper.CreateBox("ProjectionScreen", aud.transform,
-                new Vector3(midX, fy + _clearHeight - 1.25f, zStart + 0.6f),
-                new Vector3(3.5f, 2.10f, 0.02f), _mats.DeskWhite, false);
+            // 7. Side acoustic curtains on lateral facade window planes (navy blue)
+            MeshHelper.CreateBox("SideDrapery_L", aud.transform,
+                new Vector3(minX + 0.12f, fy + _clearHeight * 0.5f, (zStart + zEnd) * 0.5f),
+                new Vector3(0.08f, _clearHeight - 0.12f, Mathf.Abs(zEnd - zStart) - 1.2f), _mats.RoyalBlue);
+            MeshHelper.CreateBox("SideDrapery_R", aud.transform,
+                new Vector3(maxX - 0.12f, fy + _clearHeight * 0.5f, (zStart + zEnd) * 0.5f),
+                new Vector3(0.08f, _clearHeight - 0.12f, Mathf.Abs(zEnd - zStart) - 1.2f), _mats.RoyalBlue);
 
-            BuildVideoProjector(aud.transform, new Vector3(midX, fy + _clearHeight - 0.55f, zStart + 5.5f));
-
-            // Audience seating: 4 rows of auditorium seats
-            for (int r = 0; r < 4; r++)
+            // 8. Audience seating: 6 rows of 8 upholstered blue auditorium armchairs with 1.8m central aisle (48 seats)
+            for (int r = 0; r < 6; r++)
             {
-                float rz = zStart + 5.2f + r * 1.35f;
-                for (int c = 0; c < 5; c++)
+                float rz = zStart + 4.2f + r * 0.95f;
+                // Left seating bank (4 seats)
+                for (int c = 0; c < 4; c++)
                 {
-                    float cx = minX + 1.2f + c * 1.15f;
-                    MeshHelper.CreateBox($"AudSeat_{r}_{c}", aud.transform,
-                        new Vector3(cx, fy + 0.38f, rz), new Vector3(0.55f, 0.45f, 0.45f), _mats.RoyalBlue, true);
-                    MeshHelper.CreateBox($"AudBack_{r}_{c}", aud.transform,
-                        new Vector3(cx, fy + 0.68f, rz + 0.22f), new Vector3(0.55f, 0.45f, 0.08f), _mats.RoyalBlue, true);
+                    float cx = midX - 4.2f + c * 0.85f;
+                    MeshHelper.CreateBox($"AudSeat_L_{r}_{c}", aud.transform,
+                        new Vector3(cx, fy + 0.38f, rz), new Vector3(0.55f, 0.42f, 0.45f), _mats.RoyalBlue, true);
+                    MeshHelper.CreateBox($"AudBack_L_{r}_{c}", aud.transform,
+                        new Vector3(cx, fy + 0.68f, rz - 0.20f), new Vector3(0.55f, 0.45f, 0.08f), _mats.RoyalBlue, true);
+                }
+                // Right seating bank (4 seats)
+                for (int c = 0; c < 4; c++)
+                {
+                    float cx = midX + 1.6f + c * 0.85f;
+                    MeshHelper.CreateBox($"AudSeat_R_{r}_{c}", aud.transform,
+                        new Vector3(cx, fy + 0.38f, rz), new Vector3(0.55f, 0.42f, 0.45f), _mats.RoyalBlue, true);
+                    MeshHelper.CreateBox($"AudBack_R_{r}_{c}", aud.transform,
+                        new Vector3(cx, fy + 0.68f, rz - 0.20f), new Vector3(0.55f, 0.45f, 0.08f), _mats.RoyalBlue, true);
                 }
             }
 
-            InteriorLightingHelper.AddCeilingLight(aud.transform, new Vector3(midX, fy + _clearHeight - 0.03f, zStart + 3.0f), _mats.FluorescentGlow, true);
-            InteriorLightingHelper.AddCeilingLight(aud.transform, new Vector3(midX, fy + _clearHeight - 0.03f, zEnd - 2.5f), _mats.FluorescentGlow, false);
+            // 9. Ceiling lighting grid with subtle horror flicker
+            InteriorLightingHelper.AddCeilingLight(aud.transform, new Vector3(midX - 3.5f, fy + _clearHeight - 0.03f, zStart + 2.4f), _mats.FluorescentGlow, true, false);
+            InteriorLightingHelper.AddCeilingLight(aud.transform, new Vector3(midX + 3.5f, fy + _clearHeight - 0.03f, zStart + 2.4f), _mats.FluorescentGlow, true, true);
+            InteriorLightingHelper.AddCeilingLight(aud.transform, new Vector3(midX - 3.5f, fy + _clearHeight - 0.03f, zStart + 6.2f), _mats.FluorescentGlow, true, true);
+            InteriorLightingHelper.AddCeilingLight(aud.transform, new Vector3(midX + 3.5f, fy + _clearHeight - 0.03f, zStart + 6.2f), _mats.FluorescentGlow, true, false);
 
-            // Transverse structural concrete beams across auditorium ceiling (photo 46)
-            for (int b = 3; b <= 11; b++)
-            {
-                float bz = b * BuildingSpec.BayLength;
-                if (bz > zStart + 1.2f && bz < zEnd - 1.2f)
-                {
-                    MeshHelper.CreateBox($"AudTransverseBeam_{b}", aud.transform,
-                        new Vector3(midX, fy + _clearHeight - 0.15f, bz),
-                        new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.30f, 0.32f), _mats.WhiteConcrete);
-                }
-            }
-
-            // Perimeter baseboard on front and rear partitions
-            MeshHelper.CreateBox("AudBaseboard_Front", aud.transform,
-                new Vector3(midX, fy + 0.04f, zStart + 0.08f),
-                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
+            // Perimeter baseboard
             MeshHelper.CreateBox("AudBaseboard_Rear", aud.transform,
                 new Vector3(midX, fy + 0.04f, zEnd - 0.08f),
-                new Vector3(Mathf.Abs(maxX - minX) - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
+                new Vector3(hallWidth - 0.10f, 0.08f, 0.02f), _mats.PorticoGray);
         }
 
         public void BuildCeremonialFlag(Transform parent, Vector3 basePos, bool isBolivia)

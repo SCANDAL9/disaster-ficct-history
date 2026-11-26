@@ -51,7 +51,10 @@ namespace FicctModulo236.Editor
             RenderShot(cam, "render_01_facade_front_right.png", new Vector3(25f, 3.8f, -14f), new Vector3(0f, 9.5f, 15f), 1280, 800);
 
             // 2. Front portico & entrance (corresponds to real photo 02)
-            RenderShot(cam, "render_02_front_portico_balcony.png", new Vector3(0f, 2.0f, -11.5f), new Vector3(0f, 6.2f, 2f), 1000, 1200);
+            RenderShot(cam, "render_02_front_portico_balcony.png", new Vector3(0f, 2.0f, -14.0f), new Vector3(0f, 6.2f, 0f), 1000, 1200);
+
+            // 2b. Floor 1 expanded balcony interior: study stations, wooden benches, columns, circuit mural (corresponds to real photos 15, 16)
+            RenderShot(cam, "render_02b_balcony_floor1_interior.png", new Vector3(-6.2f, 3.7f + 1.6f, -1.8f), new Vector3(2.5f, 3.7f + 1.4f, 1.8f), 1280, 800);
 
             // 3. Covered walkway looking down canopy towards street (corresponds to real photo 54)
             RenderShot(cam, "render_03_plaza_walkway_canopy.png", new Vector3(-20.5f, 1.7f, 32f), new Vector3(-20.5f, 1.6f, -12f), 1280, 800);
@@ -90,8 +93,11 @@ namespace FicctModulo236.Editor
             // 12. Standard classroom whiteboard, projector, blue arm-desks, AC, curtains (corresponds to real photos 08, 09, 10, 44)
             RenderShot(cam, "render_12_classroom_whiteboard_desks.png", new Vector3(-4.5f, 3.7f + 1.6f, 30.5f), new Vector3(-5.5f, 3.7f + 1.6f, 22.0f), 1280, 800);
 
-            // 13. Auditorium stage, podium, projection screen, flags (corresponds to real photo 46)
-            RenderShot(cam, "render_13_auditorium_stage_flags.png", new Vector3(5.5f, 3.7f + 1.6f, 30.5f), new Vector3(5.5f, 3.7f + 1.6f, 22.0f), 1280, 800);
+            // 13. Auditorium stage, podium, projection screen, flags in Floor 4 (corresponds to real photo 46)
+            RenderShot(cam, "render_13_auditorium_stage_flags.png", new Vector3(0.0f, 14.8f + 1.65f, 4.6f), new Vector3(0.0f, 14.8f + 1.25f, -2.6f), 1280, 800);
+
+            // 13b. Auditorium 3/4 view: presidential table, lectern, flags, seating (corresponds to real photo 46)
+            RenderShot(cam, "render_13b_auditorium_closeup_stage.png", new Vector3(4.2f, 14.8f + 1.60f, 1.2f), new Vector3(-2.0f, 14.8f + 1.15f, -2.6f), 1280, 800);
 
             // 14. Floor 4 computer lab with PC workstations, monitors, blue chairs (corresponds to real photos 47, 48, 49, 52)
             RenderShot(cam, "render_14_computer_lab_floor4.png", new Vector3(-3.2f, 14.8f + 1.6f, 20.5f), new Vector3(-7.5f, 14.8f + 1.4f, 12.0f), 1280, 800);

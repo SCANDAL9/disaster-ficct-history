@@ -92,7 +92,8 @@ namespace FicctModulo236.Architecture
 
             if (floor == 1)
             {
-                // Floor 1: Glazed portal connecting to open front balcony
+                // Floor 1: Expanded Balcony 1:1 with photos 15 and 16 (depth = 7.6m from FrontZMin = -3.8m to CoreStartZ = 3.8m)
+                // Glazed portal connecting lobby to open front balcony at Z = 3.8m
                 MeshHelper.CreateBox("FrontWall_L", lobby.transform,
                     new Vector3(-5.8f, fy + clearHeight * 0.5f, frontZ),
                     new Vector3(7.2f, clearHeight, 0.16f), mats.ClearGlass);
@@ -108,12 +109,46 @@ namespace FicctModulo236.Architecture
                 MeshHelper.CreateBox("BalconyGlassDoor", balcDoorPivot.transform,
                     new Vector3(1.12f, 1.15f, 0f), new Vector3(2.20f, 2.30f, 0.06f), mats.ClearGlass);
 
+                // Circuit/electronic board mural next to doors on inner solid wall (photo 16)
+                MeshHelper.CreateBox("CircuitMural_L", lobby.transform,
+                    new Vector3(-7.2f, fy + 1.8f, frontZ - 0.10f),
+                    new Vector3(3.2f, 2.4f, 0.04f), mats.MuralFront);
+                MeshHelper.CreateBox("CircuitMural_R", lobby.transform,
+                    new Vector3(7.2f, fy + 1.8f, frontZ - 0.10f),
+                    new Vector3(3.2f, 2.4f, 0.04f), mats.MuralFront);
+
+                // Intermediate structural square columns at Z = 0 (photos 15, 16)
+                MeshHelper.CreateBox("BalconyColumn_L", lobby.transform,
+                    new Vector3(-BuildingSpec.PorticoColumnX, fy + clearHeight * 0.5f, 0f),
+                    new Vector3(0.55f, clearHeight, 0.55f), mats.WhiteConcrete);
+                MeshHelper.CreateBox("BalconyColumn_R", lobby.transform,
+                    new Vector3(BuildingSpec.PorticoColumnX, fy + clearHeight * 0.5f, 0f),
+                    new Vector3(0.55f, clearHeight, 0.55f), mats.WhiteConcrete);
+
+                // Study stations with laptops and benches (photos 15, 16)
+                BuildBalconyStudyStation(lobby.transform, new Vector3(-5.2f, fy, 0.2f), mats);
+                BuildBalconyStudyStation(lobby.transform, new Vector3(5.2f, fy, 0.2f), mats);
+
+                // Double row of sturdy wooden benches with metal legs (photos 15, 16)
+                // Front row along balcony railing
+                _facilities.BuildStudentBench(lobby.transform, new Vector3(-5.5f, fy, -2.2f), 0f);
+                _facilities.BuildStudentBench(lobby.transform, new Vector3(-1.8f, fy, -2.2f), 0f);
+                _facilities.BuildStudentBench(lobby.transform, new Vector3(1.8f, fy, -2.2f), 0f);
+                _facilities.BuildStudentBench(lobby.transform, new Vector3(5.5f, fy, -2.2f), 0f);
+
+                // Mid row near columns
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(-4.5f, fy, 2.2f), 0f);
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(4.5f, fy, 2.2f), 0f);
             }
+            else if (floor == 4)
+            {
+                // Floor 4: Gran Auditorio FICCT (Photos 46 & User Floor 4 Capture)
+                // Spanning full width (X = -9.45 .. +9.45) from FrontZMin (-3.8m) to stair/elevator core (Z = 5.8m) (~181 m²)
+                BuildFloor4Auditorium(lobby.transform, fy, clearHeight, mats);
+            }
             else
             {
-                // Floors 2, 3, 4: Open study/lounge overlook area connecting directly to front facade windows
+                // Floors 2 & 3: Open study/lounge overlook area connecting directly to front facade windows
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(-3.2f, fy, 2.2f), 0f);
                 _facilities.BuildStudentBench(lobby.transform, new Vector3(3.2f, fy, 2.2f), 0f);
 
@@ -123,7 +158,88 @@ namespace FicctModulo236.Architecture
                     new Vector3(3.2f, fy + 0.52f, 0.90f), new Vector3(5.4f, 1.05f, 0.08f), mats.AluminumMetal, true);
             }
 
-            InteriorLightingHelper.AddCeilingLight(lobby.transform, new Vector3(0f, fy + clearHeight - 0.03f, 7.2f), mats.FluorescentGlow, true);
+            InteriorLightingHelper.AddCeilingLight(lobby.transform, new Vector3(0f, fy + clearHeight - 0.03f, 7.2f), mats.FluorescentGlow, true, true);
+        }
+
+        private void BuildFloor4Auditorium(Transform parent, float fy, float clearHeight, MaterialLibrary mats)
+        {
+            GameObject audGroup = MeshHelper.CreateGroup("Auditorio_FICCT_Piso4", parent);
+
+            float minX = -BuildingSpec.OuterWindowPlaneX; // -9.45m
+            float maxX = BuildingSpec.OuterWindowPlaneX;   // +9.45m
+            float zStart = BuildingSpec.FrontZMin;         // -3.8m
+            float zEnd = BuildingSpec.MainStairMinZ;       // 5.8m (~181 m² total)
+
+            // Acoustic rear dividing wall at Z = 5.8m separating auditorium from circulation lobby
+            // Left segment
+            MeshHelper.CreateBox("AuditoriumRearWall_L", audGroup.transform,
+                new Vector3(-5.4f, fy + clearHeight * 0.5f, zEnd),
+                new Vector3(8.1f, clearHeight, 0.22f), mats.WarmWall);
+
+            // Right segment
+            MeshHelper.CreateBox("AuditoriumRearWall_R", audGroup.transform,
+                new Vector3(5.4f, fy + clearHeight * 0.5f, zEnd),
+                new Vector3(8.1f, clearHeight, 0.22f), mats.WarmWall);
+
+            // Wall header above double entrance doors
+            MeshHelper.CreateBox("AuditoriumRearWall_Header", audGroup.transform,
+                new Vector3(0f, fy + 2.85f, zEnd),
+                new Vector3(2.7f, clearHeight - 2.50f, 0.22f), mats.WarmWall);
+
+            // Double entrance doors frame & doors
+            MeshHelper.CreateBox("AuditoriumDoorFrame_L", audGroup.transform,
+                new Vector3(-1.25f, fy + 1.25f, zEnd), new Vector3(0.08f, 2.50f, 0.16f), mats.DarkWoodDoor);
+            MeshHelper.CreateBox("AuditoriumDoorFrame_R", audGroup.transform,
+                new Vector3(1.25f, fy + 1.25f, zEnd), new Vector3(0.08f, 2.50f, 0.16f), mats.DarkWoodDoor);
+            MeshHelper.CreateBox("AuditoriumDoorFrame_Top", audGroup.transform,
+                new Vector3(0f, fy + 2.46f, zEnd), new Vector3(2.58f, 0.08f, 0.16f), mats.DarkWoodDoor);
+
+            GameObject doorPivotL = MeshHelper.CreateGroup("AuditoriumDoorPivot_L", audGroup.transform, new Vector3(-1.20f, fy, zEnd));
+            doorPivotL.AddComponent<DoorHingeAnchor>().openAngle = -85f;
+            MeshHelper.CreateBox("DoorLeaf_L", doorPivotL.transform,
+                new Vector3(0.58f, 1.18f, 0f), new Vector3(1.16f, 2.36f, 0.06f), mats.DarkWoodDoor);
+
+            GameObject doorPivotR = MeshHelper.CreateGroup("AuditoriumDoorPivot_R", audGroup.transform, new Vector3(1.20f, fy, zEnd));
+            doorPivotR.AddComponent<DoorHingeAnchor>().openAngle = 85f;
+            MeshHelper.CreateBox("DoorLeaf_R", doorPivotR.transform,
+                new Vector3(-0.58f, 1.18f, 0f), new Vector3(1.16f, 2.36f, 0.06f), mats.DarkWoodDoor);
+
+            // Institutional sign above entrance facing the floor 4 lobby
+            MeshHelper.CreateTextSign("Sign_Auditorio_Piso4", audGroup.transform,
+                new Vector3(0f, fy + 2.75f, zEnd + 0.13f), Vector3.zero,
+                "AUDITORIO FICCT", mats, new Color(0.12f, 0.18f, 0.32f), new Color(0.95f, 0.78f, 0.28f), 2.2f, 0.42f);
+
+            // Construct rich detailed auditorium interior (~181 m²) (photo 46)
+            _rooms.BuildGrandAuditoriumInterior(audGroup.transform, fy, minX, maxX, zStart, zEnd);
+        }
+
+        private void BuildBalconyStudyStation(Transform parent, Vector3 center, MaterialLibrary mats)
+        {
+            GameObject station = MeshHelper.CreateGroup("BalconyStudyStation", parent, center);
+            MeshHelper.CreateBox("TableTop", station.transform,
+                new Vector3(0f, 0.74f, 0f), new Vector3(2.4f, 0.06f, 1.0f), mats.DeskWhite);
+            MeshHelper.CreateBox("Leg_FL", station.transform,
+                new Vector3(-1.12f, 0.36f, -0.42f), new Vector3(0.06f, 0.72f, 0.06f), mats.AluminumMetal, false);
+            MeshHelper.CreateBox("Leg_FR", station.transform,
+                new Vector3(1.12f, 0.36f, -0.42f), new Vector3(0.06f, 0.72f, 0.06f), mats.AluminumMetal, false);
+            MeshHelper.CreateBox("Leg_BL", station.transform,
+                new Vector3(-1.12f, 0.36f, 0.42f), new Vector3(0.06f, 0.72f, 0.06f), mats.AluminumMetal, false);
+            MeshHelper.CreateBox("Leg_BR", station.transform,
+                new Vector3(1.12f, 0.36f, 0.42f), new Vector3(0.06f, 0.72f, 0.06f), mats.AluminumMetal, false);
+
+            // Student laptops
+            MeshHelper.CreateBox("Laptop1_Base", station.transform,
+                new Vector3(-0.55f, 0.78f, 0f), new Vector3(0.32f, 0.02f, 0.24f), mats.DarkMetal, false);
+            MeshHelper.CreateBox("Laptop1_Screen", station.transform,
+                new Vector3(-0.55f, 0.88f, -0.10f), new Vector3(0.32f, 0.20f, 0.02f), mats.DarkMetal, false);
+
+            MeshHelper.CreateBox("Laptop2_Base", station.transform,
+                new Vector3(0.55f, 0.78f, 0f), new Vector3(0.32f, 0.02f, 0.24f), mats.AluminumMetal, false);
+            MeshHelper.CreateBox("Laptop2_Screen", station.transform,
+                new Vector3(0.55f, 0.88f, 0.10f), new Vector3(0.32f, 0.20f, 0.02f), mats.AluminumMetal, false);
+
+            _facilities.BuildStudentBench(station.transform, new Vector3(0f, 0f, -0.92f), 0f);
+            _facilities.BuildStudentBench(station.transform, new Vector3(0f, 0f, 0.92f), 180f);
         }
 
         private void BuildCorridor(Transform parent, int floor, float fy, float clearHeight, MaterialLibrary mats)
@@ -333,10 +449,6 @@ namespace FicctModulo236.Architecture
                     _rooms.BuildWoodenTableClassroomInterior(room.transform, fy, innerMinX, innerMaxX, zStart, zEnd, leftSide);
                 else
                     _rooms.BuildComputerLabInterior(room.transform, fy, innerMinX, innerMaxX, zStart, zEnd, leftSide);
-            }
-            else if (floor == 1 && !leftSide && roomIndex == 1)
-            {
-                _rooms.BuildAuditoriumInterior(room.transform, fy, innerMinX, innerMaxX, zStart, zEnd);
             }
             else
             {

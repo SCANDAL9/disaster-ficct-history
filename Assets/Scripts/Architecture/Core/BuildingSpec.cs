@@ -30,7 +30,9 @@ namespace FicctModulo236.Architecture
         public const float BuildingLength = BayCount * BayLength;      // 49.4m
 
         // Functional Z zones
-        public const float BalconyDepthZ = 3.8f;                       // Bay 0 (front porch / balcony)
+        public const float FrontExtensionZ = 3.8f;                     // Front structural bay extension (-3.8m .. 0.0m) for expanded balcony and auditorium
+        public const float FrontZMin = -FrontExtensionZ;              // -3.8m
+        public const float BalconyDepthZ = 7.6f;                       // Front bays (-3.8m .. 3.8m = 2 full structural bays)
         public const float CoreStartZ = 3.8f;                          // Bays 1..2 (elevators + main stairs)
         public const float CoreEndZ = 11.4f;
         public const float ClassZoneStartZ = 11.4f;                    // Bays 3..11 (3 rooms per side)
