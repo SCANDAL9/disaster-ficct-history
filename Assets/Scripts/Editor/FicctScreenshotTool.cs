@@ -142,6 +142,19 @@ namespace FicctModulo236.Editor
             // 22. Parking lot fleet: Parked cars, SUVs, motorcycle, handicap bay, yellow wheel stops, and east canopy
             RenderShot(cam, "render_22_vehicle_parking_fleet.png", new Vector3(8.5f, 1.85f, 2.0f), new Vector3(13.6f, 1.1f, 25.0f), 1280, 800);
 
+            // --- DETAILED VEGETATION & BOTANICAL SHOTS ---
+            // 23. Royal Palm tree, crownshaft & fronds close-up (Photo 34, 66)
+            RenderShot(cam, "render_23_vegetation_royal_palms_closeup.png", new Vector3(-15.5f, 2.2f, 8.0f), new Vector3(-18.5f, 7.5f, 10.0f), 1280, 800);
+
+            // 24. Raised planter detail: Dark compost soil bed, Sansevieria sword plants, ferns, trunk base
+            RenderShot(cam, "render_24_vegetation_planter_soil_ferns.png", new Vector3(-16.8f, 1.1f, 8.8f), new Vector3(-18.5f, 0.25f, 10.0f), 1280, 800);
+
+            // 25. Walkway garden hedges and border shrubs (Photos 53, 54)
+            RenderShot(cam, "render_25_vegetation_walkway_hedges_canopy.png", new Vector3(18.5f, 1.2f, 22.0f), new Vector3(18.2f, 0.8f, 8.0f), 1280, 800);
+
+            // 26. Campus shade tree buttress, organic canopy and lawn tufts (Photos 66, 67)
+            RenderShot(cam, "render_26_vegetation_shade_trees_lawn.png", new Vector3(-12.0f, 1.8f, -6.0f), new Vector3(-20.0f, 3.8f, 3.0f), 1280, 800);
+
             Object.DestroyImmediate(camObj);
             if (playerObj != null) playerObj.SetActive(true);
             if (playerCam != null) playerCam.SetActive(true);
