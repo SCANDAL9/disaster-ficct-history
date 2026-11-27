@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using FicctModulo236.Architecture;
+using FicctModulo236.Interaction.UI;
 
 namespace FicctModulo236.Interaction
 {
@@ -43,6 +44,8 @@ namespace FicctModulo236.Interaction
         private Button[] _tabButtons;
         private Image[] _tabButtonImgs;
         private Text[] _tabButtonTexts;
+        private Image _tabUnderline;
+        private readonly float[] _tabYPositions = { 140f, 80f, 20f, -40f };
         private int _currentTab = 0;
 
         // Tab 0: Texturas y Shaders
@@ -66,17 +69,20 @@ namespace FicctModulo236.Interaction
         private GameObject _tab1Group;
         private Button[] _qualityBtns;
         private Image[] _qualityBtnImgs;
+        private Text[] _qualityBtnTexts;
         private Button _fullscreenBtn;
         private Text _fullscreenBtnText;
         private Button _vsyncBtn;
         private Text _vsyncBtnText;
         private Button[] _fovBtns;
         private Image[] _fovBtnImgs;
+        private Text[] _fovBtnTexts;
 
         // Tab 2: Audio y Sonido
         private GameObject _tab2Group;
         private Button[] _volumeBtns;
         private Image[] _volumeBtnImgs;
+        private Text[] _volumeBtnTexts;
         private Text _volumeStatusText;
 
         // Tab 3: Controles y Atajos
@@ -122,6 +128,8 @@ namespace FicctModulo236.Interaction
         public void OpenSettingsMenu()
         {
             EnsureUI();
+            if (_infoPanel != null) _infoPanel.gameObject.SetActive(false);
+            if (_promptPanel != null) _promptPanel.gameObject.SetActive(false);
             if (_modalDimmer != null) _modalDimmer.gameObject.SetActive(true);
             if (_optionsPanel != null) _optionsPanel.gameObject.SetActive(true);
 
@@ -140,6 +148,7 @@ namespace FicctModulo236.Interaction
         {
             if (_modalDimmer != null) _modalDimmer.gameObject.SetActive(false);
             if (_optionsPanel != null) _optionsPanel.gameObject.SetActive(false);
+            if (_infoPanel != null) _infoPanel.gameObject.SetActive(true);
 
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.Locked;
@@ -197,12 +206,13 @@ namespace FicctModulo236.Interaction
                 new Vector2(0f, 1f),
                 new Vector2(0f, 1f),
                 new Vector2(18f, -18f),
-                new Vector2(InfoPanelWidth, 44f),
-                new Color(0.06f, 0.08f, 0.11f, 0.80f));
+                new Vector2(InfoPanelWidth, 42f),
+                new Color(0.04f, 0.06f, 0.09f, 0.85f),
+                CanvasHUDBuilder.GetRoundedPanelSprite());
 
             var layout = _infoPanel.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(16, 16, 10, 10);
-            layout.spacing = 8f;
+            layout.padding = new RectOffset(16, 16, 8, 8);
+            layout.spacing = 6f;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
@@ -219,7 +229,7 @@ namespace FicctModulo236.Interaction
                 new Vector2(1f, 1f),
                 Vector2.zero,
                 Vector2.zero,
-                16,
+                14,
                 TextAnchor.MiddleLeft,
                 Color.white);
             _headerText.supportRichText = true;
@@ -229,7 +239,8 @@ namespace FicctModulo236.Interaction
             var dividerGo = new GameObject("HeaderDivider", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             dividerGo.transform.SetParent(_infoPanel.transform, false);
             _divider = dividerGo.GetComponent<Image>();
-            _divider.color = new Color(1f, 1f, 1f, 0.14f);
+            _divider.sprite = CanvasHUDBuilder.GetGradientLineSprite();
+            _divider.color = new Color(0.25f, 0.32f, 0.44f, 0.5f);
             _divider.raycastTarget = false;
             var dividerLayout = dividerGo.GetComponent<LayoutElement>();
             dividerLayout.minHeight = 1f;
@@ -242,13 +253,13 @@ namespace FicctModulo236.Interaction
                 new Vector2(1f, 1f),
                 Vector2.zero,
                 Vector2.zero,
-                14,
+                13,
                 TextAnchor.UpperLeft,
-                new Color(0.88f, 0.91f, 0.96f, 1f));
+                new Color(0.85f, 0.89f, 0.95f, 1f));
             _helpText.supportRichText = true;
             _helpText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _helpText.verticalOverflow = VerticalWrapMode.Overflow;
-            _helpText.lineSpacing = 1.32f;
+            _helpText.lineSpacing = 1.30f;
             _helpText.text = HelpControlsText;
         }
 
@@ -260,18 +271,19 @@ namespace FicctModulo236.Interaction
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 1f),
-                new Vector2(0f, -26f),
-                new Vector2(420f, 38f),
-                new Color(0.06f, 0.08f, 0.11f, 0.82f));
+                new Vector2(0f, -30f),
+                new Vector2(440f, 38f),
+                new Color(0.04f, 0.06f, 0.09f, 0.88f),
+                CanvasHUDBuilder.GetPillSprite());
 
             _promptText = CanvasHUDBuilder.CreateText(
                 _promptPanel.transform,
                 "PromptText",
                 Vector2.zero,
                 Vector2.one,
-                new Vector2(10f, 4f),
-                new Vector2(-10f, -4f),
-                17,
+                new Vector2(12f, 4f),
+                new Vector2(-12f, -4f),
+                16,
                 TextAnchor.MiddleCenter,
                 Color.white);
 
@@ -280,7 +292,7 @@ namespace FicctModulo236.Interaction
 
         private void BuildSettingsModal()
         {
-            // 1. Fullscreen Raycast-Blocking Dimmer
+            // 1. Semi-transparent game-dimming backdrop (preserving paused game view per Spec 10.1)
             _modalDimmer = CanvasHUDBuilder.CreatePanel(
                 _canvas.transform,
                 "ModalDimmer",
@@ -289,10 +301,23 @@ namespace FicctModulo236.Interaction
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero,
-                new Color(0.02f, 0.04f, 0.07f, 0.88f));
+                FicctUITheme.ScreenBackdropDim);
             _modalDimmer.raycastTarget = true;
 
-            // 2. Centered Modal Window (Named "OptionsPanel" for 100% seam-test compatibility)
+            // Subtle atmospheric vignette
+            var vignette = CanvasHUDBuilder.CreatePanel(
+                _modalDimmer.transform,
+                "AtmosphericVignette",
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero,
+                new Color(0f, 0f, 0f, 0.40f),
+                CanvasHUDBuilder.GetVignetteSprite());
+            vignette.raycastTarget = false;
+
+            // 2. OptionsPanel Container - Window size 1040x660 centered (transparent structural host)
             _optionsPanel = CanvasHUDBuilder.CreatePanel(
                 _canvas.transform,
                 "OptionsPanel",
@@ -300,70 +325,92 @@ namespace FicctModulo236.Interaction
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
-                new Vector2(920f, 600f),
-                new Color(0.07f, 0.09f, 0.13f, 0.98f));
+                FicctUITheme.MenuWindowSize,
+                Color.clear);
             _optionsPanel.raycastTarget = true;
 
-            // Top Cyan Accent Strip
-            CreateDialogPanel(_optionsPanel.transform, "TopAccentStrip", new Vector2(0f, 298f), new Vector2(920f, 4f), new Color(0.01f, 0.52f, 0.78f, 1f));
+            // 3. Left Navigation Rail (Sidebar)
+            var sidebar = CreateDialogPanel(
+                _optionsPanel.transform,
+                "SidebarPanel",
+                new Vector2(-380f, 0f),
+                new Vector2(260f, 620f),
+                Color.white,
+                false,
+                CanvasHUDBuilder.GetGrungePanelSprite());
 
-            // Window Header
-            _optionsTitle = CreateLabel(_optionsPanel.transform, "OptionsTitle", new Vector2(-420f, 264f), new Vector2(500f, 32f), "<b>CONFIGURACIÓN Y PAUSA</b>", 20, TextAnchor.MiddleLeft, Color.white);
-            _optionsSubtitle = CreateLabel(_optionsPanel.transform, "OptionsSubtitle", new Vector2(-420f, 238f), new Vector2(600f, 22f), "Módulo 236 FICCT · Universidad Autónoma Gabriel René Moreno", 12, TextAnchor.MiddleLeft, new Color(0.58f, 0.64f, 0.72f, 1f));
+            // Sidebar Header
+            CreateLabel(sidebar.transform, "SidebarTitle", new Vector2(0f, 250f), new Vector2(240f, 64f), "<b>PAUSA</b>", 56, TextAnchor.MiddleCenter, Color.white);
 
-            // Close button [✕]
-            _closeBtn = CreateDialogButton(_optionsPanel.transform, "CloseBtn", new Vector2(425f, 256f), new Vector2(34f, 34f), "✕", new Color(0.20f, 0.24f, 0.32f, 0.95f), CloseSettingsMenu, 16);
+            var sideSep1 = CreateDialogPanel(sidebar.transform, "SideSep1", new Vector2(0f, 210f), new Vector2(220f, 2f), FicctUITheme.AccentPrimary);
+            sideSep1.sprite = CanvasHUDBuilder.GetGradientLineSprite();
 
-            // Divider below header
-            CreateDialogPanel(_optionsPanel.transform, "HeaderDivider", new Vector2(0f, 218f), new Vector2(860f, 1f), new Color(0.20f, 0.25f, 0.35f, 0.8f));
-
-            // Tabs Navigation Bar (4 tabs)
+            // Vertical Tab Navigation Buttons
             _tabButtons = new Button[4];
             _tabButtonImgs = new Image[4];
             _tabButtonTexts = new Text[4];
 
-            string[] tabLabels = { "1. Gráficos y Texturas", "2. Pantalla y Calidad", "3. Audio y Sonido", "4. Controles y Atajos" };
-            float[] tabXPositions = { -327f, -109f, 109f, 327f };
+            string[] tabLabels = {
+                "<b>Gráficos</b>",
+                "<b>Pantalla</b>",
+                "<b>Audio</b>",
+                "<b>Controles</b>"
+            };
 
             for (int i = 0; i < 4; i++)
             {
                 int tabIdx = i;
                 _tabButtons[i] = CreateDialogButton(
-                    _optionsPanel.transform,
+                    sidebar.transform,
                     $"TabBtn_{i}",
-                    new Vector2(tabXPositions[i], 190f),
-                    new Vector2(210f, 36f),
+                    new Vector2(0f, _tabYPositions[i]),
+                    new Vector2(236f, 50f),
                     tabLabels[i],
-                    new Color(0.12f, 0.16f, 0.23f, 0.90f),
+                    Color.white,
                     () => SelectTab(tabIdx),
-                    12);
+                    18,
+                    CanvasHUDBuilder.GetGrungeIdleButtonSprite());
                 _tabButtonImgs[i] = _tabButtons[i].GetComponent<Image>();
                 _tabButtonTexts[i] = _tabButtons[i].GetComponentInChildren<Text>();
+                _tabButtonTexts[i].alignment = TextAnchor.MiddleCenter;
+                var rtTxt = _tabButtonTexts[i].rectTransform;
+                rtTxt.offsetMin = Vector2.zero;
+                rtTxt.offsetMax = Vector2.zero;
             }
 
-            // Divider below tabs
-            CreateDialogPanel(_optionsPanel.transform, "TabsDivider", new Vector2(0f, 164f), new Vector2(860f, 1f), new Color(0.20f, 0.25f, 0.35f, 0.8f));
+            // Tab Indicator hidden as whole button highlights in crimson
+            _tabUnderline = null;
 
-            // Build Tab 0: Texturas y Shaders (Contains Opt1_ActualBtn and Opt2_PbrBtn as direct children of _optionsPanel)
+            var sideSep2 = CreateDialogPanel(sidebar.transform, "SideSep2", new Vector2(0f, -95f), new Vector2(220f, 2f), new Color(0.25f, 0.32f, 0.42f, 0.5f));
+            sideSep2.sprite = CanvasHUDBuilder.GetGradientLineSprite();
+
+            // Resume & Quit Actions in Sidebar
+            _resumeBtn = CreateDialogButton(sidebar.transform, "ResumeBtn", new Vector2(0f, -145f), new Vector2(236f, 50f), "<b>Reanudar</b>", Color.white, CloseSettingsMenu, 18, CanvasHUDBuilder.GetGrungeIdleButtonSprite());
+            _quitBtn = CreateDialogButton(sidebar.transform, "QuitBtn", new Vector2(0f, -205f), new Vector2(236f, 46f), "<b>Salir al Menú</b>", Color.white, QuitApplication, 16, CanvasHUDBuilder.GetGrungeIdleButtonSprite());
+
+            _closeBtn = _resumeBtn;
+
+            // 4. Right Content Panel Area
+            var rightPanel = CreateDialogPanel(
+                _optionsPanel.transform,
+                "RightContentPanel",
+                new Vector2(140f, 0f),
+                new Vector2(740f, 620f),
+                Color.white,
+                false,
+                CanvasHUDBuilder.GetGrungeCardSprite());
+
+            // Right Panel Header
+            CreateLabel(rightPanel.transform, "ContentHeader", new Vector2(0f, 260f), new Vector2(670f, 26f), "<b>PREFERENCIAS DE JUEGO</b>", FicctUITheme.FontSizeSection, TextAnchor.MiddleLeft, new Color(0.92f, 0.92f, 0.95f, 1f));
+            var contentSep = CreateDialogPanel(rightPanel.transform, "ContentSep", new Vector2(0f, 238f), new Vector2(670f, 2f), FicctUITheme.AccentPrimary);
+            contentSep.sprite = CanvasHUDBuilder.GetGradientLineSprite();
+
+            // Build Tab groups
             BuildTab0Textures();
-
-            // Build Tab 1: Pantalla y Calidad
             BuildTab1Display();
-
-            // Build Tab 2: Audio y Sonido
             BuildTab2Audio();
-
-            // Build Tab 3: Controles y Atajos
             BuildTab3Controls();
 
-            // Footer Divider
-            CreateDialogPanel(_optionsPanel.transform, "FooterDivider", new Vector2(0f, -230f), new Vector2(860f, 1f), new Color(0.20f, 0.25f, 0.35f, 0.8f));
-
-            // Footer Action Buttons
-            _resumeBtn = CreateDialogButton(_optionsPanel.transform, "ResumeBtn", new Vector2(-140f, -262f), new Vector2(360f, 44f), "<b>▶ REANUDAR PARTIDA (ESC)</b>", new Color(0.01f, 0.52f, 0.78f, 0.95f), CloseSettingsMenu, 14);
-            _quitBtn = CreateDialogButton(_optionsPanel.transform, "QuitBtn", new Vector2(240f, -262f), new Vector2(240f, 44f), "<b>✕ SALIR AL ESCRITORIO</b>", new Color(0.86f, 0.15f, 0.15f, 0.95f), QuitApplication, 13);
-
-            // Initially inactive until triggered
             SelectTab(0);
             _modalDimmer.gameObject.SetActive(false);
             _optionsPanel.gameObject.SetActive(false);
@@ -376,52 +423,68 @@ namespace FicctModulo236.Interaction
             var rtGroup = _tab0Group.GetComponent<RectTransform>();
             rtGroup.anchorMin = new Vector2(0.5f, 0.5f);
             rtGroup.anchorMax = new Vector2(0.5f, 0.5f);
-            rtGroup.sizeDelta = new Vector2(860f, 380f);
-            rtGroup.anchoredPosition = new Vector2(0f, -30f);
+            rtGroup.sizeDelta = new Vector2(700f, 500f);
+            rtGroup.anchoredPosition = new Vector2(130f, -30f);
 
-            CreateLabel(_tab0Group.transform, "Sec1Title", new Vector2(-420f, 135f), new Vector2(500f, 24f), "<b>PERFIL DE MATERIALES DEL CAMPUS</b>", 14, TextAnchor.MiddleLeft, new Color(0.22f, 0.74f, 0.97f, 1f));
-            CreateLabel(_tab0Group.transform, "Sec1Desc", new Vector2(-420f, 110f), new Vector2(840f, 20f), "Selecciona el motor de texturas y materiales para el edificio de 5 plantas y exteriores:", 12, TextAnchor.MiddleLeft, new Color(0.70f, 0.76f, 0.84f, 1f));
+            // Row 1: Profile Header & Status
+            CreateLabel(_tab0Group.transform, "Sec1Title", new Vector2(-180f, 205f), new Vector2(300f, 24f), "<b>PERFIL GRÁFICO</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
+            
+            var statusPanel = CreateDialogPanel(_tab0Group.transform, "ThemeStatusPanel", new Vector2(175f, 205f), new Vector2(310f, 28f), FicctUITheme.ControlIdle, false, CanvasHUDBuilder.GetPillSprite());
+            _themeStatusText = CreateLabel(statusPanel.transform, "ThemeStatusText", Vector2.zero, new Vector2(300f, 24f), "Perfil: <b>Calidad Visual</b>", FicctUITheme.FontSizeValue, TextAnchor.MiddleCenter, FicctUITheme.TextAccent);
 
             // CRITICAL: Opt1_ActualBtn and Opt2_PbrBtn are direct children of _optionsPanel for seam-test compatibility!
             _opt1Btn = CreateDialogButton(
                 _optionsPanel.transform,
                 "Opt1_ActualBtn",
-                new Vector2(-215f, 45f),
-                new Vector2(410f, 62f),
-                "<b>1. Procedural Original (Optimizado)</b>\n<size=11>Materiales matemáticos livianos generados en runtime</size>",
-                new Color(0.01f, 0.52f, 0.78f, 0.95f),
+                new Vector2(-35f, 115f),
+                new Vector2(325f, 82f),
+                "<b>MODO RENDIMIENTO</b>\n" +
+                "<size=12><color=#D1D5DB>Texturas Procedurales · Mayor tasa de FPS</color></size>",
+                FicctUITheme.ControlActive,
                 () => SwitchTheme(TextureThemeProfile.ProceduralOriginal),
-                13);
+                14,
+                CanvasHUDBuilder.GetRoundedButtonSprite());
             _opt1BtnImg = _opt1Btn.GetComponent<Image>();
             _opt1BtnText = _opt1Btn.GetComponentInChildren<Text>();
 
             _opt2Btn = CreateDialogButton(
                 _optionsPanel.transform,
                 "Opt2_PbrBtn",
-                new Vector2(215f, 45f),
-                new Vector2(410f, 62f),
-                "<b>2. PBR Open-Source CC0 (Realista)</b>\n<size=11>Texturas fotogramétricas con Albedo, Normal y Roughness</size>",
-                new Color(0.12f, 0.16f, 0.23f, 0.90f),
+                new Vector2(295f, 115f),
+                new Vector2(325f, 82f),
+                "<b>MODO CALIDAD VISUAL</b>\n" +
+                "<size=12><color=#D1D5DB>Materiales PBR CC0 · Alta fidelidad gráfica</color></size>",
+                FicctUITheme.ControlIdle,
                 () => SwitchTheme(TextureThemeProfile.PbrOpenSource),
-                13);
+                14,
+                CanvasHUDBuilder.GetRoundedButtonSprite());
             _opt2BtnImg = _opt2Btn.GetComponent<Image>();
             _opt2BtnText = _opt2Btn.GetComponentInChildren<Text>();
 
-            // Active Theme Status Banner
-            var statusPanel = CreateDialogPanel(_tab0Group.transform, "ThemeStatusPanel", new Vector2(0f, -15f), new Vector2(840f, 34f), new Color(0.04f, 0.06f, 0.09f, 0.9f));
-            _themeStatusText = CreateLabel(statusPanel.transform, "ThemeStatusText", Vector2.zero, new Vector2(820f, 28f), "Perfil Activo: <b>Procedural Original</b>   ·   Atajo en juego: [Tecla T]", 12, TextAnchor.MiddleCenter, new Color(0.85f, 0.90f, 0.98f, 1f));
+            // Row 2: Secondary Controls
+            CreateLabel(_tab0Group.transform, "Sec2Title", new Vector2(-180f, 40f), new Vector2(300f, 24f), "<b>ILUMINACIÓN Y CÁMARA</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
 
-            // Lighting & Extra Options
-            CreateLabel(_tab0Group.transform, "Sec2Title", new Vector2(-420f, -65f), new Vector2(500f, 24f), "<b>ILUMINACIÓN Y SOMBRAS</b>", 14, TextAnchor.MiddleLeft, new Color(0.22f, 0.74f, 0.97f, 1f));
-
-            _flashlightBtn = CreateDialogButton(_tab0Group.transform, "FlashlightBtn", new Vector2(-215f, -115f), new Vector2(410f, 46f), "Linterna del Jugador [F]: APAGADA", new Color(0.12f, 0.16f, 0.23f, 0.90f), ToggleFlashlight, 12);
+            _flashlightBtn = CreateDialogButton(_tab0Group.transform, "FlashlightBtn", new Vector2(-225f, -10f), new Vector2(215f, 42f), "Linterna [F]: <b>APAGADA</b>", FicctUITheme.ControlIdle, ToggleFlashlight, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
             _flashlightBtnText = _flashlightBtn.GetComponentInChildren<Text>();
 
-            _shadowsBtn = CreateDialogButton(_tab0Group.transform, "ShadowsBtn", new Vector2(215f, -115f), new Vector2(410f, 46f), "Calidad de Sombras: ALTA", new Color(0.12f, 0.16f, 0.23f, 0.90f), CycleShadows, 12);
+            _shadowsBtn = CreateDialogButton(_tab0Group.transform, "ShadowsBtn", new Vector2(0f, -10f), new Vector2(215f, 42f), "Sombras: <b>ALTA</b>", FicctUITheme.ControlIdle, CycleShadows, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
             _shadowsBtnText = _shadowsBtn.GetComponentInChildren<Text>();
 
-            _camModeBtn = CreateDialogButton(_tab0Group.transform, "CamModeBtn", new Vector2(0f, -172f), new Vector2(840f, 40f), "Modo de Vista [V]: PRIMERA PERSONA", new Color(0.12f, 0.16f, 0.23f, 0.90f), ToggleViewMode, 12);
+            _camModeBtn = CreateDialogButton(_tab0Group.transform, "CamModeBtn", new Vector2(225f, -10f), new Vector2(215f, 42f), "Cámara [V]: <b>1RA PERS.</b>", FicctUITheme.ControlIdle, ToggleViewMode, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
             _camModeBtnText = _camModeBtn.GetComponentInChildren<Text>();
+
+            // Note Card (Concise help)
+            var notePanel = CreateDialogPanel(_tab0Group.transform, "NotePanel", new Vector2(0f, -120f), new Vector2(665f, 75f), new Color(0.04f, 0.06f, 0.09f, 0.70f), false, CanvasHUDBuilder.GetGrungeCardSprite());
+            CreateLabel(
+                notePanel.transform,
+                "NoteText",
+                Vector2.zero,
+                new Vector2(640f, 65f),
+                "• Pulsa <b>[T]</b> en cualquier momento del juego para alternar el perfil gráfico en tiempo real.\n" +
+                "• Pulsa <b>[V]</b> para alternar libremente entre vista en primera y tercera persona.",
+                FicctUITheme.FontSizeCaption,
+                TextAnchor.MiddleLeft,
+                FicctUITheme.TextSecondary);
         }
 
         private void BuildTab1Display()
@@ -431,15 +494,17 @@ namespace FicctModulo236.Interaction
             var rtGroup = _tab1Group.GetComponent<RectTransform>();
             rtGroup.anchorMin = new Vector2(0.5f, 0.5f);
             rtGroup.anchorMax = new Vector2(0.5f, 0.5f);
-            rtGroup.sizeDelta = new Vector2(860f, 380f);
-            rtGroup.anchoredPosition = new Vector2(0f, -30f);
+            rtGroup.sizeDelta = new Vector2(700f, 500f);
+            rtGroup.anchoredPosition = new Vector2(130f, -30f);
 
-            CreateLabel(_tab1Group.transform, "SecQualityTitle", new Vector2(-420f, 135f), new Vector2(500f, 24f), "<b>NIVEL DE CALIDAD GENERAL DE UNITY</b>", 14, TextAnchor.MiddleLeft, new Color(0.22f, 0.74f, 0.97f, 1f));
+            // Quality
+            CreateLabel(_tab1Group.transform, "SecQualityTitle", new Vector2(-180f, 210f), new Vector2(300f, 24f), "<b>PREAJUSTE DE CALIDAD</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
 
             _qualityBtns = new Button[4];
             _qualityBtnImgs = new Image[4];
-            string[] qNames = { "1. Bajo", "2. Medio", "3. Alto", "4. Ultra" };
-            float[] qX = { -324f, -108f, 108f, 324f };
+            _qualityBtnTexts = new Text[4];
+            string[] qNames = { "Bajo", "Medio", "Alto", "Ultra" };
+            float[] qX = { -245f, -80f, 85f, 250f };
 
             for (int i = 0; i < 4; i++)
             {
@@ -447,30 +512,26 @@ namespace FicctModulo236.Interaction
                 _qualityBtns[i] = CreateDialogButton(
                     _tab1Group.transform,
                     $"QualityBtn_{i}",
-                    new Vector2(qX[i], 85f),
-                    new Vector2(200f, 48f),
+                    new Vector2(qX[i], 165f),
+                    new Vector2(155f, 38f),
                     qNames[i],
-                    new Color(0.12f, 0.16f, 0.23f, 0.90f),
+                    FicctUITheme.ControlIdle,
                     () => SetQualityLevel(qIdx),
-                    12);
+                    FicctUITheme.FontSizeButton,
+                    CanvasHUDBuilder.GetRoundedButtonSprite());
                 _qualityBtnImgs[i] = _qualityBtns[i].GetComponent<Image>();
+                _qualityBtnTexts[i] = _qualityBtns[i].GetComponentInChildren<Text>();
             }
 
-            CreateLabel(_tab1Group.transform, "SecScreenTitle", new Vector2(-420f, 30f), new Vector2(500f, 24f), "<b>PANTALLA Y RENDIMIENTO</b>", 14, TextAnchor.MiddleLeft, new Color(0.22f, 0.74f, 0.97f, 1f));
-
-            _fullscreenBtn = CreateDialogButton(_tab1Group.transform, "FullscreenBtn", new Vector2(-215f, -25f), new Vector2(410f, 46f), "Pantalla Completa: ACTIVADA", new Color(0.12f, 0.16f, 0.23f, 0.90f), ToggleFullscreen, 12);
-            _fullscreenBtnText = _fullscreenBtn.GetComponentInChildren<Text>();
-
-            _vsyncBtn = CreateDialogButton(_tab1Group.transform, "VsyncBtn", new Vector2(215f, -25f), new Vector2(410f, 46f), "V-Sync (Sincronización): ACTIVADO", new Color(0.12f, 0.16f, 0.23f, 0.90f), ToggleVsync, 12);
-            _vsyncBtnText = _vsyncBtn.GetComponentInChildren<Text>();
-
-            CreateLabel(_tab1Group.transform, "SecFovTitle", new Vector2(-420f, -85f), new Vector2(500f, 24f), "<b>CAMPO DE VISIÓN DE LA CÁMARA (FOV)</b>", 14, TextAnchor.MiddleLeft, new Color(0.22f, 0.74f, 0.97f, 1f));
+            // FOV
+            CreateLabel(_tab1Group.transform, "SecFovTitle", new Vector2(-180f, 105f), new Vector2(300f, 24f), "<b>CAMPO VISUAL (FOV)</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
 
             _fovBtns = new Button[3];
             _fovBtnImgs = new Image[3];
+            _fovBtnTexts = new Text[3];
             float[] fovValues = { 65f, 75f, 85f };
             string[] fovLabels = { "Estándar (65°)", "Recomendado (75°)", "Amplio (85°)" };
-            float[] fovX = { -280f, 0f, 280f };
+            float[] fovX = { -220f, 0f, 220f };
 
             for (int i = 0; i < 3; i++)
             {
@@ -478,14 +539,29 @@ namespace FicctModulo236.Interaction
                 _fovBtns[i] = CreateDialogButton(
                     _tab1Group.transform,
                     $"FovBtn_{i}",
-                    new Vector2(fovX[i], -135f),
-                    new Vector2(260f, 44f),
+                    new Vector2(fovX[i], 60f),
+                    new Vector2(210f, 38f),
                     fovLabels[i],
-                    new Color(0.12f, 0.16f, 0.23f, 0.90f),
+                    FicctUITheme.ControlIdle,
                     () => SetFov(fov),
-                    12);
+                    FicctUITheme.FontSizeButton,
+                    CanvasHUDBuilder.GetRoundedButtonSprite());
                 _fovBtnImgs[i] = _fovBtns[i].GetComponent<Image>();
+                _fovBtnTexts[i] = _fovBtns[i].GetComponentInChildren<Text>();
             }
+
+            // Screen & V-Sync
+            CreateLabel(_tab1Group.transform, "SecScreenTitle", new Vector2(-180f, 0f), new Vector2(300f, 24f), "<b>PANTALLA Y FRECUENCIA</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
+
+            _fullscreenBtn = CreateDialogButton(_tab1Group.transform, "FullscreenBtn", new Vector2(-165f, -42f), new Vector2(325f, 40f), "Pantalla Completa: <b>SÍ</b>", FicctUITheme.ControlIdle, ToggleFullscreen, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
+            _fullscreenBtnText = _fullscreenBtn.GetComponentInChildren<Text>();
+
+            _vsyncBtn = CreateDialogButton(_tab1Group.transform, "VsyncBtn", new Vector2(165f, -42f), new Vector2(325f, 40f), "V-Sync (60 Hz): <b>ACTIVADO</b>", FicctUITheme.ControlIdle, ToggleVsync, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
+            _vsyncBtnText = _vsyncBtn.GetComponentInChildren<Text>();
+
+            // Note
+            var screenNote = CreateDialogPanel(_tab1Group.transform, "ScreenNote", new Vector2(0f, -125f), new Vector2(665f, 65f), new Color(0.04f, 0.06f, 0.09f, 0.70f), false, CanvasHUDBuilder.GetRoundedPanelSprite());
+            CreateLabel(screenNote.transform, "ScreenNoteText", Vector2.zero, new Vector2(640f, 55f), "Los ajustes de renderizado y sincronización vertical se aplican inmediatamente al motor gráfico.", FicctUITheme.FontSizeCaption, TextAnchor.MiddleLeft, FicctUITheme.TextSecondary);
         }
 
         private void BuildTab2Audio()
@@ -495,16 +571,20 @@ namespace FicctModulo236.Interaction
             var rtGroup = _tab2Group.GetComponent<RectTransform>();
             rtGroup.anchorMin = new Vector2(0.5f, 0.5f);
             rtGroup.anchorMax = new Vector2(0.5f, 0.5f);
-            rtGroup.sizeDelta = new Vector2(860f, 380f);
-            rtGroup.anchoredPosition = new Vector2(0f, -30f);
+            rtGroup.sizeDelta = new Vector2(700f, 500f);
+            rtGroup.anchoredPosition = new Vector2(130f, -30f);
 
-            CreateLabel(_tab2Group.transform, "SecVolTitle", new Vector2(-420f, 135f), new Vector2(500f, 24f), "<b>VOLUMEN MAESTRO GENERAL</b>", 14, TextAnchor.MiddleLeft, new Color(0.22f, 0.74f, 0.97f, 1f));
+            CreateLabel(_tab2Group.transform, "SecVolTitle", new Vector2(-180f, 210f), new Vector2(300f, 24f), "<b>VOLUMEN MAESTRO</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
+
+            var volStatusPanel = CreateDialogPanel(_tab2Group.transform, "VolStatusPanel", new Vector2(160f, 210f), new Vector2(340f, 28f), FicctUITheme.ControlIdle, false, CanvasHUDBuilder.GetPillSprite());
+            _volumeStatusText = CreateLabel(volStatusPanel.transform, "VolStatusText", Vector2.zero, new Vector2(330f, 24f), "Nivel: <b>100%</b>", FicctUITheme.FontSizeValue, TextAnchor.MiddleCenter, FicctUITheme.TextAccent);
 
             _volumeBtns = new Button[5];
             _volumeBtnImgs = new Image[5];
+            _volumeBtnTexts = new Text[5];
             float[] volValues = { 0f, 0.25f, 0.50f, 0.75f, 1f };
-            string[] volLabels = { "Silencio (0%)", "25%", "50%", "75%", "100% Máx" };
-            float[] volX = { -336f, -168f, 0f, 168f, 336f };
+            string[] volLabels = { "Silencio (0%)", "25%", "50%", "75%", "100%" };
+            float[] volX = { -265f, -132f, 0f, 132f, 265f };
 
             for (int i = 0; i < 5; i++)
             {
@@ -512,32 +592,30 @@ namespace FicctModulo236.Interaction
                 _volumeBtns[i] = CreateDialogButton(
                     _tab2Group.transform,
                     $"VolBtn_{i}",
-                    new Vector2(volX[i], 85f),
-                    new Vector2(155f, 48f),
+                    new Vector2(volX[i], 155f),
+                    new Vector2(125f, 38f),
                     volLabels[i],
-                    new Color(0.12f, 0.16f, 0.23f, 0.90f),
+                    FicctUITheme.ControlIdle,
                     () => SetVolume(vol),
-                    12);
+                    FicctUITheme.FontSizeButton,
+                    CanvasHUDBuilder.GetRoundedButtonSprite());
                 _volumeBtnImgs[i] = _volumeBtns[i].GetComponent<Image>();
+                _volumeBtnTexts[i] = _volumeBtns[i].GetComponentInChildren<Text>();
             }
 
-            var volStatusPanel = CreateDialogPanel(_tab2Group.transform, "VolStatusPanel", new Vector2(0f, 20f), new Vector2(840f, 36f), new Color(0.04f, 0.06f, 0.09f, 0.9f));
-            _volumeStatusText = CreateLabel(volStatusPanel.transform, "VolStatusText", Vector2.zero, new Vector2(820f, 28f), "Nivel de Audio Maestro: <b>100%</b>", 12, TextAnchor.MiddleCenter, new Color(0.85f, 0.90f, 0.98f, 1f));
+            CreateLabel(_tab2Group.transform, "SecAudioEnvTitle", new Vector2(-180f, 65f), new Vector2(300f, 24f), "<b>AMBIENTACIÓN ESPACIAL</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
 
-            CreateLabel(_tab2Group.transform, "SecAudioInfoTitle", new Vector2(-420f, -40f), new Vector2(500f, 24f), "<b>DETALLES DE AMBIENTE Y EFECTOS</b>", 14, TextAnchor.MiddleLeft, new Color(0.22f, 0.74f, 0.97f, 1f));
-
-            var infoPanel = CreateDialogPanel(_tab2Group.transform, "AudioInfoBox", new Vector2(0f, -120f), new Vector2(840f, 110f), new Color(0.04f, 0.06f, 0.09f, 0.85f));
+            var audioInfoPanel = CreateDialogPanel(_tab2Group.transform, "AudioInfoPanel", new Vector2(0f, -25f), new Vector2(665f, 110f), new Color(0.04f, 0.06f, 0.09f, 0.70f), false, CanvasHUDBuilder.GetGrungeCardSprite());
             CreateLabel(
-                infoPanel.transform,
+                audioInfoPanel.transform,
                 "AudioInfoText",
                 Vector2.zero,
-                new Vector2(800f, 96f),
-                "• <b>Efectos de Pasos:</b> Audio procedural sincronizado con el ciclo de marcha y tipo de suelo (cerámica, pasto, asfalto).\n" +
-                "• <b>Acústica de Salas:</b> Reverberación y oclusión en auditorios, aulas y pasillos cerrados.\n" +
-                "• <b>Interactuables:</b> Interruptores eléctricos de iluminación, apertura de puertas de vaivén y botoneras de ascensor.",
-                12,
+                new Vector2(640f, 100f),
+                "• <b>Audio Diegético 3D:</b> Acústica posicional con cálculo dinámico de oclusión y reverberación según el recinto (aulas, pasillos y áreas exteriores).\n" +
+                "• <b>Auriculares recomendados:</b> Permiten percibir la dirección precisa de pasos, sonidos ambientales y anomalías sonoras.",
+                FicctUITheme.FontSizeCaption,
                 TextAnchor.MiddleLeft,
-                new Color(0.70f, 0.76f, 0.84f, 1f));
+                FicctUITheme.TextSecondary);
         }
 
         private void BuildTab3Controls()
@@ -547,33 +625,33 @@ namespace FicctModulo236.Interaction
             var rtGroup = _tab3Group.GetComponent<RectTransform>();
             rtGroup.anchorMin = new Vector2(0.5f, 0.5f);
             rtGroup.anchorMax = new Vector2(0.5f, 0.5f);
-            rtGroup.sizeDelta = new Vector2(860f, 380f);
-            rtGroup.anchoredPosition = new Vector2(0f, -30f);
+            rtGroup.sizeDelta = new Vector2(700f, 500f);
+            rtGroup.anchoredPosition = new Vector2(130f, -30f);
 
-            CreateLabel(_tab3Group.transform, "SecCtrlTitle", new Vector2(-420f, 135f), new Vector2(500f, 24f), "<b>MAPA COMPLETO DE CONTROLES Y ATAJOS</b>", 14, TextAnchor.MiddleLeft, new Color(0.22f, 0.74f, 0.97f, 1f));
+            CreateLabel(_tab3Group.transform, "SecCtrlTitle", new Vector2(-180f, 220f), new Vector2(300f, 24f), "<b>CONTROLES Y ATAJOS</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
 
-            var tablePanel = CreateDialogPanel(_tab3Group.transform, "ControlsTablePanel", new Vector2(0f, -25f), new Vector2(840f, 280f), new Color(0.04f, 0.06f, 0.09f, 0.92f));
+            var tablePanel = CreateDialogPanel(_tab3Group.transform, "ControlsTablePanel", new Vector2(0f, 25f), new Vector2(665f, 330f), new Color(0.04f, 0.06f, 0.09f, 0.70f), false, CanvasHUDBuilder.GetGrungeCardSprite());
 
             string colLeft =
-                "<color=#38BDF8><b>LOCOMOCIÓN Y CÁMARA</b></color>\n\n" +
-                "• <b>Desplazamiento:</b> WASD  /  Stick Izquierdo\n" +
-                "• <b>Correr / Sprint:</b> Shift Izquierdo  /  L1\n" +
-                "• <b>Saltar:</b> Barra Espaciadora  /  Botón Cruz\n" +
-                "• <b>Agacharse:</b> Tecla C  /  Ctrl  /  Botón Círculo\n" +
-                "• <b>Mirar / Cámara:</b> Ratón  /  Stick Derecho\n" +
-                "• <b>Alternar Vista:</b> Tecla V  /  R1 (1ra y 3ra persona)";
+                "<color=#EF4444><b>LOCOMOCIÓN Y CÁMARA</b></color>\n\n" +
+                "• <b>[ W ][ A ][ S ][ D ]</b>  Desplazamiento\n" +
+                "• <b>[ SHIFT ]</b>  Correr / Sprint\n" +
+                "• <b>[ ESPACIO ]</b>  Saltar obstáculos\n" +
+                "• <b>[ C ] / [ CTRL ]</b>  Agacharse\n" +
+                "• <b>[ RATÓN ]</b>  Mirar y rotar cámara\n" +
+                "• <b>[ V ]</b>  Alternar 1ra / 3ra persona";
 
             string colRight =
-                "<color=#38BDF8><b>INTERACCIÓN Y ATAJOS</b></color>\n\n" +
-                "• <b>Interactuar:</b> Tecla E  /  Botón Cuadrado\n" +
-                "• <b>Linterna:</b> Tecla F  /  Botón Triángulo\n" +
-                "• <b>Pausa / Opciones:</b> Tecla ESC  /  Botón Start\n" +
-                "• <b>Alternar Texturas:</b> Tecla T (Procedural / PBR)\n" +
-                "• <b>Teletransporte rápido:</b> Teclas 0 a 4 (P0..4), 5 (Ext)\n" +
-                "• <b>Ayuda en HUD:</b> Tecla H (Mostrar / Ocultar)";
+                "<color=#EF4444><b>ACCIONES Y SISTEMA</b></color>\n\n" +
+                "• <b>[ E ]</b>  Interactuar (puertas, interruptores)\n" +
+                "• <b>[ F ]</b>  Encender / Apagar linterna\n" +
+                "• <b>[ T ]</b>  Alternar perfil gráfico en juego\n" +
+                "• <b>[ ESC ]</b>  Pausa / Menú de preferencias\n" +
+                "• <b>[ Q / E / TAB ]</b>  Ciclado rápido de pestañas\n" +
+                "• <b>[ H ]</b>  Mostrar / Ocultar guía en HUD";
 
-            CreateLabel(tablePanel.transform, "ColLeft", new Vector2(-210f, 0f), new Vector2(380f, 240f), colLeft, 13, TextAnchor.UpperLeft, new Color(0.85f, 0.90f, 0.98f, 1f));
-            CreateLabel(tablePanel.transform, "ColRight", new Vector2(210f, 0f), new Vector2(380f, 240f), colRight, 13, TextAnchor.UpperLeft, new Color(0.85f, 0.90f, 0.98f, 1f));
+            CreateLabel(tablePanel.transform, "ColLeft", new Vector2(-160f, 0f), new Vector2(300f, 290f), colLeft, 12, TextAnchor.UpperLeft, FicctUITheme.TextPrimary);
+            CreateLabel(tablePanel.transform, "ColRight", new Vector2(160f, 0f), new Vector2(300f, 290f), colRight, 12, TextAnchor.UpperLeft, FicctUITheme.TextPrimary);
         }
 
         public void SelectTab(int tabIndex)
@@ -589,17 +667,25 @@ namespace FicctModulo236.Interaction
             if (_tab2Group != null) _tab2Group.SetActive(_currentTab == 2);
             if (_tab3Group != null) _tab3Group.SetActive(_currentTab == 3);
 
-            Color activeBg = new Color(0.01f, 0.52f, 0.78f, 0.95f);
-            Color inactiveBg = new Color(0.12f, 0.16f, 0.23f, 0.90f);
-            Color activeText = Color.white;
-            Color inactiveText = new Color(0.60f, 0.67f, 0.77f, 1f);
+            if (_tabUnderline != null)
+            {
+                var rt = _tabUnderline.rectTransform;
+                rt.anchoredPosition = new Vector2(-104f, _tabYPositions[_currentTab]);
+            }
+
+            Color activeText = FicctUITheme.TextPrimary;
+            Color inactiveText = FicctUITheme.TextPrimary;
 
             for (int i = 0; i < 4; i++)
             {
                 if (_tabButtonImgs != null && _tabButtonImgs[i] != null)
-                    _tabButtonImgs[i].color = (i == _currentTab) ? activeBg : inactiveBg;
+                {
+                    bool isCurrent = (i == _currentTab);
+                    _tabButtonImgs[i].sprite = isCurrent ? CanvasHUDBuilder.GetGrungeActiveButtonSprite() : CanvasHUDBuilder.GetGrungeIdleButtonSprite();
+                    _tabButtonImgs[i].color = Color.white;
+                }
                 if (_tabButtonTexts != null && _tabButtonTexts[i] != null)
-                    _tabButtonTexts[i].color = (i == _currentTab) ? activeText : inactiveText;
+                    _tabButtonTexts[i].color = Color.white;
             }
 
             UpdateAllSettingsVisuals();
@@ -613,13 +699,13 @@ namespace FicctModulo236.Interaction
             if (_flashlightBtnText != null && _controller != null)
             {
                 bool flOn = _controller.IsFlashlightOn;
-                _flashlightBtnText.text = flOn ? "Linterna del Jugador [F]: <color=#4ADE80><b>ENCENDIDA</b></color>" : "Linterna del Jugador [F]: <b>APAGADA</b>";
+                _flashlightBtnText.text = flOn ? "Linterna del Jugador [F]: <color=#EF4444><b>ENCENDIDA</b></color>" : "Linterna del Jugador [F]: <b>APAGADA</b>";
             }
 
             // Shadows
             if (_shadowsBtnText != null)
             {
-                string sName = QualitySettings.shadows == ShadowQuality.All ? "<color=#4ADE80>ALTA (SUAVES)</color>" : (QualitySettings.shadows == ShadowQuality.HardOnly ? "MEDIA (DURAS)" : "DESACTIVADA");
+                string sName = QualitySettings.shadows == ShadowQuality.All ? "<color=#EF4444>ALTA (SUAVES)</color>" : (QualitySettings.shadows == ShadowQuality.HardOnly ? "MEDIA (DURAS)" : "DESACTIVADA");
                 _shadowsBtnText.text = $"Calidad de Sombras: <b>{sName}</b>";
             }
 
@@ -632,15 +718,21 @@ namespace FicctModulo236.Interaction
 
             // Quality Presets
             int currentQuality = QualitySettings.GetQualityLevel();
-            Color activeBtnBg = new Color(0.01f, 0.52f, 0.78f, 0.95f);
-            Color inactiveBtnBg = new Color(0.12f, 0.16f, 0.23f, 0.90f);
 
             if (_qualityBtnImgs != null)
             {
                 for (int i = 0; i < _qualityBtnImgs.Length; i++)
                 {
                     if (_qualityBtnImgs[i] != null)
-                        _qualityBtnImgs[i].color = (i == currentQuality) ? activeBtnBg : inactiveBtnBg;
+                    {
+                        bool isQ = (i == currentQuality);
+                        _qualityBtnImgs[i].sprite = isQ ? CanvasHUDBuilder.GetGrungeActiveButtonSprite() : CanvasHUDBuilder.GetGrungeIdleButtonSprite();
+                        _qualityBtnImgs[i].color = Color.white;
+                    }
+                    if (_qualityBtnTexts != null && _qualityBtnTexts[i] != null)
+                    {
+                        _qualityBtnTexts[i].color = Color.white;
+                    }
                 }
             }
 
@@ -648,7 +740,7 @@ namespace FicctModulo236.Interaction
             if (_fullscreenBtnText != null)
             {
                 _fullscreenBtnText.text = Screen.fullScreen
-                    ? "Pantalla Completa: <color=#4ADE80><b>ACTIVADA</b></color>"
+                    ? "Pantalla Completa: <color=#EF4444><b>ACTIVADA</b></color>"
                     : "Pantalla Completa: <b>EN VENTANA</b>";
             }
 
@@ -657,7 +749,7 @@ namespace FicctModulo236.Interaction
             {
                 bool vsyncOn = QualitySettings.vSyncCount > 0;
                 _vsyncBtnText.text = vsyncOn
-                    ? "V-Sync: <color=#4ADE80><b>ACTIVADO (60 FPS)</b></color>"
+                    ? "V-Sync: <color=#EF4444><b>ACTIVADO (60 FPS)</b></color>"
                     : "V-Sync: <b>DESACTIVADO</b>";
             }
 
@@ -670,7 +762,15 @@ namespace FicctModulo236.Interaction
                 for (int i = 0; i < _fovBtnImgs.Length; i++)
                 {
                     if (_fovBtnImgs[i] != null)
-                        _fovBtnImgs[i].color = Mathf.Abs(currentFov - fovValues[i]) < 2f ? activeBtnBg : inactiveBtnBg;
+                    {
+                        bool isF = Mathf.Abs(currentFov - fovValues[i]) < 2f;
+                        _fovBtnImgs[i].sprite = isF ? CanvasHUDBuilder.GetGrungeActiveButtonSprite() : CanvasHUDBuilder.GetGrungeIdleButtonSprite();
+                        _fovBtnImgs[i].color = Color.white;
+                    }
+                    if (_fovBtnTexts != null && _fovBtnTexts[i] != null)
+                    {
+                        _fovBtnTexts[i].color = Color.white;
+                    }
                 }
             }
 
@@ -682,7 +782,15 @@ namespace FicctModulo236.Interaction
                 for (int i = 0; i < _volumeBtnImgs.Length; i++)
                 {
                     if (_volumeBtnImgs[i] != null)
-                        _volumeBtnImgs[i].color = Mathf.Abs(vol - volValues[i]) < 0.10f ? activeBtnBg : inactiveBtnBg;
+                    {
+                        bool isV = Mathf.Abs(vol - volValues[i]) < 0.10f;
+                        _volumeBtnImgs[i].sprite = isV ? CanvasHUDBuilder.GetGrungeActiveButtonSprite() : CanvasHUDBuilder.GetGrungeIdleButtonSprite();
+                        _volumeBtnImgs[i].color = Color.white;
+                    }
+                    if (_volumeBtnTexts != null && _volumeBtnTexts[i] != null)
+                    {
+                        _volumeBtnTexts[i].color = Color.white;
+                    }
                 }
             }
 
@@ -698,25 +806,25 @@ namespace FicctModulo236.Interaction
             if (_opt1BtnImg == null || _opt2BtnImg == null) return;
             var current = CurrentTextureTheme;
 
-            Color activeBg = new Color(0.01f, 0.52f, 0.78f, 0.95f);
-            Color inactiveBg = new Color(0.12f, 0.16f, 0.23f, 0.90f);
-            Color activeText = Color.white;
-            Color inactiveText = new Color(0.70f, 0.76f, 0.84f, 1f);
+            Color activeText = FicctUITheme.TextPrimary;
+            Color inactiveText = FicctUITheme.TextSecondary;
 
             bool isOpt1 = current == TextureThemeProfile.ProceduralOriginal;
-            _opt1BtnImg.color = isOpt1 ? activeBg : inactiveBg;
-            if (_opt1BtnText != null) _opt1BtnText.color = isOpt1 ? activeText : inactiveText;
+            _opt1BtnImg.sprite = isOpt1 ? CanvasHUDBuilder.GetGrungeActiveButtonSprite() : CanvasHUDBuilder.GetGrungeIdleButtonSprite();
+            _opt1BtnImg.color = Color.white;
+            if (_opt1BtnText != null) _opt1BtnText.color = Color.white;
 
             bool isOpt2 = current == TextureThemeProfile.PbrOpenSource;
-            _opt2BtnImg.color = isOpt2 ? activeBg : inactiveBg;
-            if (_opt2BtnText != null) _opt2BtnText.color = isOpt2 ? activeText : inactiveText;
+            _opt2BtnImg.sprite = isOpt2 ? CanvasHUDBuilder.GetGrungeActiveButtonSprite() : CanvasHUDBuilder.GetGrungeIdleButtonSprite();
+            _opt2BtnImg.color = Color.white;
+            if (_opt2BtnText != null) _opt2BtnText.color = Color.white;
 
             if (_themeStatusText != null)
             {
                 string themeName = isOpt2
-                    ? "<color=#38BDF8>Texturas PBR CC0 Fotogramétricas</color>"
-                    : "<color=#38BDF8>Texturas Procedurales Matemáticas</color>";
-                _themeStatusText.text = $"Perfil Activo: <b>{themeName}</b>   ·   Atajo en juego: [Tecla T]";
+                    ? "<color=#EF4444>Calidad Visual (PBR)</color>"
+                    : "<color=#EF4444>Rendimiento (Procedural)</color>";
+                _themeStatusText.text = $"Perfil Activo: <b>{themeName}</b>";
             }
         }
 
@@ -849,6 +957,35 @@ namespace FicctModulo236.Interaction
 
             if (!active) return;
 
+            // When settings menu is open, suppress in-game HUD widgets and only handle tab shortcuts
+            if (IsSettingsOpen)
+            {
+                if (_infoPanel != null && _infoPanel.gameObject.activeSelf)
+                    _infoPanel.gameObject.SetActive(false);
+                if (_promptPanel != null && _promptPanel.gameObject.activeSelf)
+                    _promptPanel.gameObject.SetActive(false);
+
+                if (Input.GetKeyDown(KeyCode.Q))
+                {
+                    SelectTab((_currentTab + 3) % 4);
+                }
+                else if (Input.GetKeyDown(KeyCode.E))
+                {
+                    SelectTab((_currentTab + 1) % 4);
+                }
+                else if (Input.GetKeyDown(KeyCode.Tab))
+                {
+                    if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                        SelectTab((_currentTab + 3) % 4);
+                    else
+                        SelectTab((_currentTab + 1) % 4);
+                }
+                return;
+            }
+
+            if (_infoPanel != null && !_infoPanel.gameObject.activeSelf)
+                _infoPanel.gameObject.SetActive(true);
+
             // In-game floor & mode info
             int currentFloor = Mathf.Clamp(Mathf.FloorToInt((transform.position.y + 0.5f) / BuildingSpec.FloorHeight), 0, 4);
             string floorLabel = currentFloor == 0 ? "Planta Baja (0)" : $"Piso {currentFloor}";
@@ -913,19 +1050,54 @@ namespace FicctModulo236.Interaction
             txt.fontStyle = style;
             txt.supportRichText = true;
             txt.raycastTarget = false;
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            if (txt.font != null && !string.IsNullOrEmpty(text))
+            {
+                txt.font.RequestCharactersInTexture(text, fontSize, style);
+            }
+
+            if (fontSize >= 24)
+            {
+                var outline = go.AddComponent<Outline>();
+                outline.effectColor = new Color(0.01f, 0.01f, 0.01f, 0.98f);
+                outline.effectDistance = new Vector2(2.0f, -2.0f);
+
+                var shadow = go.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.98f);
+                shadow.effectDistance = new Vector2(2.0f, -5.5f);
+            }
+            else if (fontSize >= 14)
+            {
+                var outline = go.AddComponent<Outline>();
+                outline.effectColor = new Color(0.01f, 0.01f, 0.01f, 0.98f);
+                outline.effectDistance = new Vector2(1.2f, -1.2f);
+
+                var shadow = go.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
+                shadow.effectDistance = new Vector2(1.8f, -2.5f);
+            }
+            else
+            {
+                var shadow = go.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.90f);
+                shadow.effectDistance = new Vector2(1.0f, -1.0f);
+            }
+
             return txt;
         }
 
-        private Button CreateDialogButton(Transform parent, string name, Vector2 pos, Vector2 size, string label, Color bg, Action onClick, int fontSize = 13)
+        private Button CreateDialogButton(Transform parent, string name, Vector2 pos, Vector2 size, string label, Color bg, Action onClick, int fontSize = 13, Sprite sprite = null)
         {
-            var btn = CanvasHUDBuilder.CreateButton(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size, bg, label, fontSize);
+            Color effectiveBg = (bg == FicctUITheme.ControlIdle || bg == default(Color)) ? Color.white : bg;
+            var btn = CanvasHUDBuilder.CreateButton(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size, effectiveBg, label, fontSize, sprite ?? CanvasHUDBuilder.GetGrungeIdleButtonSprite());
             if (onClick != null) btn.onClick.AddListener(() => onClick());
             return btn;
         }
 
-        private Image CreateDialogPanel(Transform parent, string name, Vector2 pos, Vector2 size, Color color, bool raycast = false)
+        private Image CreateDialogPanel(Transform parent, string name, Vector2 pos, Vector2 size, Color color, bool raycast = false, Sprite sprite = null)
         {
-            var img = CanvasHUDBuilder.CreatePanel(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size, color);
+            var img = CanvasHUDBuilder.CreatePanel(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size, color, sprite ?? CanvasHUDBuilder.GetRoundedPanelSprite());
             img.raycastTarget = raycast;
             return img;
         }
