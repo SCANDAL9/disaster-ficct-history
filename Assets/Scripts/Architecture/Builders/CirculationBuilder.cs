@@ -254,16 +254,6 @@ namespace FicctModulo236.Architecture
                 new Vector3(laneW - 0.06f, 0.24f, flightHyp),
                 new Vector3(-flightAngle, -90f, 0f), _mats.WhiteConcrete);
 
-            // Concrete stringer beams (zancas macizas de hormigón) along Flight 1 edges
-            MeshHelper.CreateSlopedPanel("Flight1_OuterStringer", group.transform,
-                new Vector3(runMidX, baseY + BuildingSpec.FloorHeight * 0.25f + 0.04f, minZ + 0.08f),
-                new Vector3(0.14f, 0.36f, flightHyp),
-                new Vector3(-flightAngle, -90f, 0f), _mats.WhiteConcrete);
-            MeshHelper.CreateSlopedPanel("Flight1_InnerStringer", group.transform,
-                new Vector3(runMidX, baseY + BuildingSpec.FloorHeight * 0.25f + 0.04f, midZ - 0.08f),
-                new Vector3(0.14f, 0.36f, flightHyp),
-                new Vector3(-flightAngle, -90f, 0f), _mats.WhiteConcrete);
-
             for (int s = 0; s < stepsPerFlight; s++)
             {
                 float sy = baseY + (s + 0.5f) * stepRise;
@@ -287,16 +277,6 @@ namespace FicctModulo236.Architecture
                 new Vector3(laneW - 0.06f, 0.24f, flightHyp),
                 new Vector3(flightAngle, -90f, 0f), _mats.WhiteConcrete);
 
-            // Concrete stringer beams (zancas macizas de hormigón) along Flight 2 edges
-            MeshHelper.CreateSlopedPanel("Flight2_InnerStringer", group.transform,
-                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f + 0.04f, midZ + 0.08f),
-                new Vector3(0.14f, 0.36f, flightHyp),
-                new Vector3(flightAngle, -90f, 0f), _mats.WhiteConcrete);
-            MeshHelper.CreateSlopedPanel("Flight2_OuterStringer", group.transform,
-                new Vector3(runMidX, midY + BuildingSpec.FloorHeight * 0.25f + 0.04f, maxZ - 0.08f),
-                new Vector3(0.14f, 0.36f, flightHyp),
-                new Vector3(flightAngle, -90f, 0f), _mats.WhiteConcrete);
-
             for (int s = 0; s < stepsPerFlight; s++)
             {
                 float sy = midY + (s + 0.5f) * stepRise;
@@ -318,7 +298,10 @@ namespace FicctModulo236.Architecture
                 float py1 = Mathf.Lerp(baseY, midY, t) + 0.48f;
                 float py2 = Mathf.Lerp(topY, midY, t) + 0.48f;
                 MeshHelper.CreateBox($"PostC1_{p}", group.transform, new Vector3(px, py1, midZ), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
-                MeshHelper.CreateBox($"PostC2_{p}", group.transform, new Vector3(px, py2, midZ), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
+                if (p > 0)
+                {
+                    MeshHelper.CreateBox($"PostC2_{p}", group.transform, new Vector3(px, py2, midZ), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
+                }
                 MeshHelper.CreateBox($"PostF1_{p}", group.transform, new Vector3(px, py1, minZ + 0.06f), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
                 MeshHelper.CreateBox($"PostR2_{p}", group.transform, new Vector3(px, py2, maxZ - 0.06f), new Vector3(0.05f, 0.96f, 0.05f), _mats.AluminumMetal, false);
             }

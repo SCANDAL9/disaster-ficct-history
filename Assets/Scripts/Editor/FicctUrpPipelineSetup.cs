@@ -335,10 +335,10 @@ namespace FicctModulo236.Editor
             vignette.smoothness.Override(0.45f);
 
             var colorAdj = GetOrAddVolumeComponent<ColorAdjustments>(profile);
-            colorAdj.postExposure.Override(-0.1f);
-            colorAdj.contrast.Override(15f);
-            colorAdj.saturation.Override(-20f);
-            colorAdj.colorFilter.Override(new Color(0.88f, 0.94f, 0.92f));
+            colorAdj.postExposure.Override(0.20f);
+            colorAdj.contrast.Override(8f);
+            colorAdj.saturation.Override(-5f);
+            colorAdj.colorFilter.Override(new Color(0.94f, 0.96f, 0.98f));
 
             var grain = GetOrAddVolumeComponent<FilmGrain>(profile);
             grain.type.Override(FilmGrainLookup.Thin1);

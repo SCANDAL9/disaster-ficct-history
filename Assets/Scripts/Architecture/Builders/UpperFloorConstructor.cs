@@ -29,10 +29,13 @@ namespace FicctModulo236.Architecture
             float clearHeight = plan.ClearHeight;
             int floor = plan.FloorIndex;
 
-            // 1. 2D Architectural Layout Plates and Blueprint Labels
+            // 1. 2D Architectural Layout Plates and Blueprint Labels (Exclude vertical shafts so stairwells & elevator shafts remain open)
             GameObject layout2D = MeshHelper.CreateGroup($"UpperFloor_Layout_2D_F{floor}", parent);
             foreach (var zone in plan.Zones)
             {
+                if (zone.Id.Contains("Escaleras") || zone.Id.Contains("Ascensores"))
+                    continue;
+
                 GameObject zoneGroup = MeshHelper.CreateGroup(zone.Id, layout2D.transform);
                 BuildZonePlateAndLabel(zoneGroup.transform, zone, fy, mats);
             }

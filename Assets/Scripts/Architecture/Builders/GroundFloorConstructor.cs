@@ -24,11 +24,14 @@ namespace FicctModulo236.Architecture
             GameObject pbLayout = MeshHelper.CreateGroup("PlantaBaja_Layout_2D", parent);
             float fy = plan.ElevationY;
 
-            // 1. Build discrete Zone Groups, 2D Floor Plates, and Blueprint Labels
+            // 1. Build discrete Zone Groups, 2D Floor Plates, and Blueprint Labels (Exclude vertical shafts)
             foreach (var zone in plan.Zones)
             {
                 GameObject zoneGroup = MeshHelper.CreateGroup(zone.Id, pbLayout.transform);
-                BuildZonePlateAndLabel(zoneGroup.transform, zone, fy, mats);
+                if (!zone.Id.Contains("Escaleras") && !zone.Id.Contains("Ascensores"))
+                {
+                    BuildZonePlateAndLabel(zoneGroup.transform, zone, fy, mats);
+                }
 
                 // Build specialized interior systems inside their designated zone container
                 BuildSpecializedZoneInterior(zoneGroup.transform, zone, fy);
