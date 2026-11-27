@@ -46,30 +46,51 @@ namespace FicctModulo236.Architecture
             float wingW = Mathf.Abs(maxX - minX);
             float wingMidX = (minX + maxX) * 0.5f;
 
-            // 1. Full perimeter ceramic wall tiling (white square ceramic tile from floor to ceiling, photo 22)
+            // 1. Full perimeter ceramic wall tiling (white square ceramic tile from floor to ceiling, photos 22, 23)
             // Front partition wall against adjacent classroom (Z = z0)
             MeshHelper.CreateBox("BathFrontWall", bath.transform,
                 new Vector3(wingMidX, fy + _clearHeight * 0.5f, z0 + 0.02f),
                 new Vector3(wingW, _clearHeight, 0.04f), _mats.BathroomTile);
 
-            // Rear exterior wall lining (Z = z1) positioned inside exterior wall (photo 22)
-            MeshHelper.CreateBox("BathRearWall", bath.transform,
-                new Vector3(wingMidX, fy + _clearHeight * 0.5f, z1 - 0.10f),
-                new Vector3(wingW, _clearHeight, 0.04f), _mats.BathroomTile);
+            // Rear exterior wall lining (Z = z1) framed around exterior jalousie window (photo 22)
+            float winCenterX = wingMidX;
+            float winW = 1.60f;
+            float winH = 1.40f;
+            float winBotY = fy + 1.35f;
+            float winTopY = winBotY + winH; // fy + 2.75f
+            float winCenterY = (winBotY + winTopY) * 0.5f;
+
+            // Wall below window
+            MeshHelper.CreateBox("BathRearWall_Bottom", bath.transform,
+                new Vector3(wingMidX, fy + 1.35f * 0.5f, z1 - 0.10f),
+                new Vector3(wingW, 1.35f, 0.04f), _mats.BathroomTile);
+            // Wall above window (header)
+            MeshHelper.CreateBox("BathRearWall_Top", bath.transform,
+                new Vector3(wingMidX, winTopY + (_clearHeight - 2.75f) * 0.5f, z1 - 0.10f),
+                new Vector3(wingW, _clearHeight - 2.75f, 0.04f), _mats.BathroomTile);
+            // Left jamb
+            float leftJambW = Mathf.Abs((winCenterX - winW * 0.5f) - minX);
+            MeshHelper.CreateBox("BathRearWall_Left", bath.transform,
+                new Vector3(minX + leftJambW * 0.5f, winCenterY, z1 - 0.10f),
+                new Vector3(leftJambW, winH, 0.04f), _mats.BathroomTile);
+            // Right jamb
+            float rightJambW = Mathf.Abs(maxX - (winCenterX + winW * 0.5f));
+            MeshHelper.CreateBox("BathRearWall_Right", bath.transform,
+                new Vector3(maxX - rightJambW * 0.5f, winCenterY, z1 - 0.10f),
+                new Vector3(rightJambW, winH, 0.04f), _mats.BathroomTile);
 
             // Exterior jalousie window at rear wall letting daylight into restroom (photo 22)
-            float winCenterX = wingMidX;
             MeshHelper.CreateBox("BathJalousieWindow", bath.transform,
-                new Vector3(winCenterX, fy + 2.05f, z1 - 0.125f),
-                new Vector3(1.60f, 1.40f, 0.03f), _mats.ClearGlass, false);
+                new Vector3(winCenterX, winCenterY, z1 - 0.11f),
+                new Vector3(winW, winH, 0.03f), _mats.ClearGlass, false);
             MeshHelper.CreateBox("BathJalousieFrame", bath.transform,
-                new Vector3(winCenterX, fy + 2.05f, z1 - 0.13f),
-                new Vector3(1.68f, 1.48f, 0.05f), _mats.AluminumMetal, false);
+                new Vector3(winCenterX, winCenterY, z1 - 0.10f),
+                new Vector3(winW + 0.08f, winH + 0.08f, 0.05f), _mats.AluminumMetal, false);
             for (int l = 0; l < 4; l++)
             {
                 MeshHelper.CreateBox($"BathJalousieLouver_{l}", bath.transform,
-                    new Vector3(winCenterX, fy + 1.50f + l * 0.35f, z1 - 0.135f),
-                    new Vector3(1.58f, 0.04f, 0.04f), _mats.AluminumMetal, false);
+                    new Vector3(winCenterX, winBotY + 0.18f + l * 0.32f, z1 - 0.105f),
+                    new Vector3(winW - 0.02f, 0.04f, 0.04f), _mats.AluminumMetal, false);
             }
 
             // Outer building side wall lining
@@ -95,42 +116,181 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("BathDoor", pivot.transform,
                 new Vector3(0f, 1.10f, doorHalfW), new Vector3(0.06f, 2.20f, doorHalfW * 2f), _mats.DarkWoodDoor);
 
-            // Floating speckled granite vanity counter along tiled corridor wall (photo 22)
-            float sinkX = wallX + dir * 0.42f;
-            float sinkZ = z0 + 3.65f;
-            float counterLen = 2.85f;
-            MeshHelper.CreateBox("GraniteVanityCounter", bath.transform,
-                new Vector3(sinkX, fy + 0.85f, sinkZ),
-                new Vector3(0.62f, 0.07f, counterLen), _mats.GraniteSpeckled);
+            // Sanitary baseboard tile along perimeter (0.10m height)
+            MeshHelper.CreateBox("SanitaryBaseboard_Outer", bath.transform,
+                new Vector3(outerWallX + dir * 0.02f, fy + 0.05f, (z0 + z1) * 0.5f),
+                new Vector3(0.02f, 0.10f, z1 - z0), _mats.TileFloor, false);
+            MeshHelper.CreateBox("SanitaryBaseboard_Rear", bath.transform,
+                new Vector3(wingMidX, fy + 0.05f, z1 - 0.11f),
+                new Vector3(wingW, 0.10f, 0.02f), _mats.TileFloor, false);
 
-            for (int b = 0; b < 3; b++)
+            // 2. Suspended Modular Drop Ceiling & Recessed Troffer Lights (Photos 22, 23)
+            float dropCeilingY = fy + 2.85f;
+            MeshHelper.CreateBox("BathDropCeiling", bath.transform,
+                new Vector3(wingMidX, dropCeilingY, (z0 + z1) * 0.5f),
+                new Vector3(wingW - 0.04f, 0.03f, (z1 - z0) - 0.12f), _mats.CeilingWhite, false);
+
+            // 3. Floating Polished Speckled Granite Vanity Counter along corridor wall (Photo 22)
+            float innerCorridorWallX = wallX + dir * (BuildingSpec.WallThickness * 0.5f);
+            float counterDepth = 0.66f;
+            float sinkX = innerCorridorWallX + dir * (counterDepth * 0.5f);
+            float sinkZ = z0 + 3.45f;
+            float counterLen = 2.90f;
+            float counterTopY = fy + 0.84f;
+
+            // Granite backsplash along tiled corridor wall behind counter (Photo 22)
+            MeshHelper.CreateBox("GraniteVanityBacksplash", bath.transform,
+                new Vector3(innerCorridorWallX + dir * 0.015f, counterTopY + 0.06f, sinkZ),
+                new Vector3(0.03f, 0.12f, counterLen), _mats.GraniteSpeckled, false);
+
+            // Master collider box for FicctSanityTest detection
+            var counterColliderObj = MeshHelper.CreateBox("GraniteVanityCounter", bath.transform,
+                new Vector3(sinkX, counterTopY, sinkZ),
+                new Vector3(counterDepth, 0.06f, counterLen), _mats.GraniteSpeckled, true);
+            // Hide the solid master renderer so the cutout geometry below is visible without z-fighting
+            var counterRend = counterColliderObj.GetComponent<MeshRenderer>();
+            if (counterRend != null) counterRend.enabled = false;
+
+            // Countertop segmented slabs creating cutouts for 3 undermount basins (Photo 22)
+            // Rear faucet deck strip along wall (runs full counter length)
+            MeshHelper.CreateBox("GraniteCounter_Deck", bath.transform,
+                new Vector3(innerCorridorWallX + dir * 0.07f, counterTopY, sinkZ),
+                new Vector3(0.14f, 0.06f, counterLen), _mats.GraniteSpeckled, false);
+
+            // Front edge deck strip (runs full counter length)
+            MeshHelper.CreateBox("GraniteCounter_FrontEdge", bath.transform,
+                new Vector3(innerCorridorWallX + dir * (counterDepth - 0.06f), counterTopY, sinkZ),
+                new Vector3(0.12f, 0.06f, counterLen), _mats.GraniteSpeckled, false);
+
+            // Granite bridges and end slabs between the 3 undermount basin cutouts
+            float bz0 = sinkZ - 0.88f;
+            float bz1 = sinkZ;
+            float bz2 = sinkZ + 0.88f;
+            float cutoutHalfZ = 0.26f;
+            float midBridgeWidth = counterDepth - 0.26f; // 0.40m between front and back strips
+
+            // Front end slab
+            float frontEndLen = (bz0 - cutoutHalfZ) - (sinkZ - counterLen * 0.5f);
+            MeshHelper.CreateBox("GraniteCounter_EndFront", bath.transform,
+                new Vector3(sinkX, counterTopY, sinkZ - counterLen * 0.5f + frontEndLen * 0.5f),
+                new Vector3(midBridgeWidth, 0.06f, frontEndLen), _mats.GraniteSpeckled, false);
+
+            // Bridge between basin 0 and basin 1
+            MeshHelper.CreateBox("GraniteCounter_Bridge01", bath.transform,
+                new Vector3(sinkX, counterTopY, (bz0 + bz1) * 0.5f),
+                new Vector3(midBridgeWidth, 0.06f, (bz1 - cutoutHalfZ) - (bz0 + cutoutHalfZ)), _mats.GraniteSpeckled, false);
+
+            // Bridge between basin 1 and basin 2
+            MeshHelper.CreateBox("GraniteCounter_Bridge12", bath.transform,
+                new Vector3(sinkX, counterTopY, (bz1 + bz2) * 0.5f),
+                new Vector3(midBridgeWidth, 0.06f, (bz2 - cutoutHalfZ) - (bz1 + cutoutHalfZ)), _mats.GraniteSpeckled, false);
+
+            // Rear end slab
+            float rearEndLen = (sinkZ + counterLen * 0.5f) - (bz2 + cutoutHalfZ);
+            MeshHelper.CreateBox("GraniteCounter_EndRear", bath.transform,
+                new Vector3(sinkX, counterTopY, sinkZ + counterLen * 0.5f - rearEndLen * 0.5f),
+                new Vector3(midBridgeWidth, 0.06f, rearEndLen), _mats.GraniteSpeckled, false);
+
+            // Substantial front stone apron / fascia drop (Photo 22: heavy monolithic profile)
+            MeshHelper.CreateBox("GraniteVanityFascia", bath.transform,
+                new Vector3(innerCorridorWallX + dir * (counterDepth - 0.02f), counterTopY - 0.06f, sinkZ),
+                new Vector3(0.04f, 0.12f, counterLen), _mats.GraniteSpeckled, false);
+
+            // End stone returns
+            MeshHelper.CreateBox("GraniteVanityReturn_Front", bath.transform,
+                new Vector3(sinkX, counterTopY - 0.06f, sinkZ - counterLen * 0.5f + 0.02f),
+                new Vector3(counterDepth, 0.12f, 0.04f), _mats.GraniteSpeckled, false);
+            MeshHelper.CreateBox("GraniteVanityReturn_Back", bath.transform,
+                new Vector3(sinkX, counterTopY - 0.06f, sinkZ + counterLen * 0.5f - 0.02f),
+                new Vector3(counterDepth, 0.12f, 0.04f), _mats.GraniteSpeckled, false);
+
+            // Under-counter cantilever steel support brackets
+            for (int k = 0; k < 3; k++)
             {
-                float bz = sinkZ - 0.90f + b * 0.90f;
-                MeshHelper.CreateBox($"PorcelainBasin_{b}", bath.transform,
-                    new Vector3(sinkX, fy + 0.87f, bz), new Vector3(0.38f, 0.04f, 0.48f), _mats.CeramicWhite, false);
-                MeshHelper.CreateCylinder($"Faucet_{b}", bath.transform,
-                    new Vector3(sinkX - dir * 0.18f, fy + 0.95f, bz), new Vector3(0.025f, 0.12f, 0.025f), _mats.AluminumMetal, false);
-                MeshHelper.CreateCylinder($"DrainPipe_{b}", bath.transform,
-                    new Vector3(sinkX, fy + 0.65f, bz), new Vector3(0.04f, 0.35f, 0.04f), _mats.DeskWhite, false);
-
-                // 3 individual aluminum-framed vertical mirrors above each basin (photo 22)
-                MeshHelper.CreateBox($"VanityMirror_{b}", bath.transform,
-                    new Vector3(wallX + dir * 0.11f, fy + 1.52f, bz),
-                    new Vector3(0.02f, 0.92f, 0.64f), _mats.Mirror, false);
-                MeshHelper.CreateBox($"MirrorFrame_{b}", bath.transform,
-                    new Vector3(wallX + dir * 0.105f, fy + 1.52f, bz),
-                    new Vector3(0.02f, 0.96f, 0.68f), _mats.AluminumMetal, false);
+                float bzk = sinkZ - counterLen * 0.5f + 0.35f + k * ((counterLen - 0.70f) * 0.5f);
+                MeshHelper.CreateBox($"VanityBracket_{k}", bath.transform,
+                    new Vector3(innerCorridorWallX + dir * (counterDepth * 0.45f), counterTopY - 0.14f, bzk),
+                    new Vector3(counterDepth * 0.85f, 0.04f, 0.04f), _mats.DarkMetal, false);
             }
 
-            // Floor drain strainer (photo 22)
+            // 3 Undermount White Vitreous China Oval Basins with Chrome Goosenecks & Mirrors (Photo 22)
+            for (int b = 0; b < 3; b++)
+            {
+                float bz = sinkZ - 0.88f + b * 0.88f;
+
+                // Oval basin porcelain rim seated flush into underside of granite countertop cutout
+                MeshHelper.CreateCylinder($"PorcelainBasin_{b}", bath.transform,
+                    new Vector3(sinkX, counterTopY - 0.035f, bz),
+                    new Vector3(0.40f, 0.015f, 0.50f), _mats.CeramicWhite, false);
+
+                // Recessed oval inner bowl cavity (vitreous china white, smoothly contoured)
+                MeshHelper.CreateCylinder($"BasinCavity_{b}", bath.transform,
+                    new Vector3(sinkX, counterTopY - 0.08f, bz),
+                    new Vector3(0.36f, 0.07f, 0.44f), _mats.CeramicWhite, false);
+
+                // Chrome pop-up drain strainer in bowl center
+                MeshHelper.CreateCylinder($"BasinDrain_{b}", bath.transform,
+                    new Vector3(sinkX, counterTopY - 0.115f, bz),
+                    new Vector3(0.08f, 0.012f, 0.08f), _mats.ChromeMetal, false);
+
+                // Modern chrome gooseneck lever faucet mounted on granite deck behind bowl
+                float faucetX = innerCorridorWallX + dir * 0.08f;
+                MeshHelper.CreateCylinder($"Faucet_{b}", bath.transform,
+                    new Vector3(faucetX, counterTopY + 0.04f, bz),
+                    new Vector3(0.04f, 0.04f, 0.04f), _mats.ChromeMetal, false);
+                MeshHelper.CreateCylinder($"FaucetStem_{b}", bath.transform,
+                    new Vector3(faucetX, counterTopY + 0.10f, bz),
+                    new Vector3(0.026f, 0.08f, 0.026f), _mats.ChromeMetal, false);
+                MeshHelper.CreateBox($"FaucetSpout_{b}", bath.transform,
+                    new Vector3(faucetX + dir * 0.07f, counterTopY + 0.15f, bz),
+                    new Vector3(0.14f, 0.022f, 0.026f), _mats.ChromeMetal, false);
+                MeshHelper.CreateCylinder($"FaucetNozzle_{b}", bath.transform,
+                    new Vector3(faucetX + dir * 0.13f, counterTopY + 0.125f, bz),
+                    new Vector3(0.022f, 0.035f, 0.022f), _mats.ChromeMetal, false);
+                MeshHelper.CreateBox($"FaucetLever_{b}", bath.transform,
+                    new Vector3(faucetX - dir * 0.015f, counterTopY + 0.165f, bz),
+                    new Vector3(0.06f, 0.012f, 0.022f), _mats.ChromeMetal, false);
+
+                // Exposed under-counter plumbing (Photo 22): White vertical tailpiece, curved P-trap siphon & wall connection
+                MeshHelper.CreateCylinder($"DrainPipe_{b}", bath.transform,
+                    new Vector3(sinkX, counterTopY - 0.20f, bz),
+                    new Vector3(0.038f, 0.10f, 0.038f), _mats.CeramicWhite, false);
+                // P-trap siphon curve hanging visibly below granite apron (apron ends at counterTopY - 0.12f)
+                MeshHelper.CreateCylinder($"DrainTrap_{b}", bath.transform,
+                    new Vector3(sinkX, counterTopY - 0.28f, bz),
+                    new Vector3(0.075f, 0.06f, 0.075f), _mats.CeramicWhite, false);
+                // Horizontal exit pipe going into tiled wall with chrome escutcheon
+                MeshHelper.CreateBox($"DrainWallPipe_{b}", bath.transform,
+                    new Vector3((sinkX + innerCorridorWallX) * 0.5f, counterTopY - 0.26f, bz),
+                    new Vector3(Mathf.Abs(sinkX - innerCorridorWallX), 0.035f, 0.035f), _mats.CeramicWhite, false);
+                MeshHelper.CreateCylinder($"DrainWallEscutcheon_{b}", bath.transform,
+                    new Vector3(innerCorridorWallX + dir * 0.02f, counterTopY - 0.26f, bz),
+                    new Vector3(0.08f, 0.015f, 0.08f), _mats.ChromeMetal, false);
+
+                // Individual tall vertical rectangular mirror aligned with washbasin (Photo 22)
+                float mirrorCenterY = fy + 1.62f;
+                MeshHelper.CreateBox($"MirrorFrame_{b}", bath.transform,
+                    new Vector3(innerCorridorWallX + dir * 0.015f, mirrorCenterY, bz),
+                    new Vector3(0.024f, 1.18f, 0.72f), _mats.AluminumMetal, false);
+                MeshHelper.CreateBox($"VanityMirror_{b}", bath.transform,
+                    new Vector3(innerCorridorWallX + dir * 0.018f, mirrorCenterY, bz),
+                    new Vector3(0.014f, 1.14f, 0.68f), _mats.Mirror, false);
+            }
+
+            // Floor drain strainer grate in circulation aisle (Photo 22)
             MeshHelper.CreateBox("FloorDrain", bath.transform,
-                new Vector3(sinkX + dir * 0.80f, fy + 0.005f, sinkZ + 1.20f),
-                new Vector3(0.18f, 0.01f, 0.18f), _mats.DarkMetal, false);
+                new Vector3(sinkX + dir * 0.85f, fy + 0.005f, sinkZ + 0.80f),
+                new Vector3(0.24f, 0.01f, 0.24f), _mats.DarkMetal, false);
+
+            // Sunlight floor illumination patch streaming from rear window (Photo 22)
+            MeshHelper.CreateBox("SunlightPatch", bath.transform,
+                new Vector3(sinkX + dir * 0.90f, fy + 0.003f, sinkZ + 1.80f),
+                new Vector3(1.20f, 0.002f, 1.40f), _mats.FluorescentGlow, false);
 
             // Local reflection probe so vanity mirrors reflect the tiled bathroom interior
             GameObject probeGo = new GameObject("BathroomReflectionProbe");
             probeGo.transform.SetParent(bath.transform, false);
-            probeGo.transform.localPosition = new Vector3(wallX + dir * 1.40f, fy + 1.55f, sinkZ);
+            probeGo.transform.localPosition = new Vector3(innerCorridorWallX + dir * 1.50f, fy + 1.55f, sinkZ);
             var probe = probeGo.AddComponent<ReflectionProbe>();
             probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
             probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.OnAwake;
@@ -139,64 +299,290 @@ namespace FicctModulo236.Architecture
             probe.size = new Vector3(4.5f, 3.6f, 5.5f);
             probe.intensity = 1.0f;
 
-            // Wall-mounted ceramic urinals past the vanity along the same tiled wall with ceramic privacy dividers (Men's left wing only, photo 22)
+            // 4. Wall-Mounted Ceramic Urinals past vanity counter along same tiled wall (Men's left wing only, Photo 22)
             if (isMens)
             {
-                float urinalX = wallX + dir * 0.28f;
+                float urinalX = innerCorridorWallX + dir * 0.20f;
+                float divX = innerCorridorWallX + dir * 0.22f;
                 for (int u = 0; u < 3; u++)
                 {
-                    float uz = sinkZ + counterLen * 0.5f + 0.48f + u * 0.72f;
-                    MeshHelper.CreateBox($"UrinalBody_{u}", bath.transform,
-                        new Vector3(urinalX, fy + 0.72f, uz), new Vector3(0.32f, 0.58f, 0.34f), _mats.CeramicWhite, true);
-                    MeshHelper.CreateCylinder($"UrinalPipe_{u}", bath.transform,
-                        new Vector3(urinalX, fy + 1.12f, uz), new Vector3(0.025f, 0.18f, 0.025f), _mats.AluminumMetal, false);
+                    float uz = sinkZ + counterLen * 0.5f + 0.55f + u * 0.78f;
 
-                    // Privacy dividers flanking urinals (photo 22)
+                    // Urinal porcelain backplate
+                    MeshHelper.CreateBox($"UrinalBack_{u}", bath.transform,
+                        new Vector3(innerCorridorWallX + dir * 0.03f, fy + 0.80f, uz),
+                        new Vector3(0.04f, 0.72f, 0.38f), _mats.CeramicWhite, false);
+
+                    // Urinal main contoured catchment basin (with BoxCollider for tests)
+                    MeshHelper.CreateBox($"UrinalBody_{u}", bath.transform,
+                        new Vector3(urinalX, fy + 0.65f, uz),
+                        new Vector3(0.30f, 0.46f, 0.36f), _mats.CeramicWhite, true);
+
+                    // Inner bowl cavity
+                    MeshHelper.CreateBox($"UrinalCavity_{u}", bath.transform,
+                        new Vector3(urinalX, fy + 0.68f, uz),
+                        new Vector3(0.24f, 0.38f, 0.28f), _mats.CeramicWhite, false);
+                    MeshHelper.CreateCylinder($"UrinalDrain_{u}", bath.transform,
+                        new Vector3(urinalX, fy + 0.48f, uz),
+                        new Vector3(0.06f, 0.015f, 0.06f), _mats.DarkMetal, false);
+
+                    // Top chrome flushometer valve: pipe, valve body, actuator lever
+                    MeshHelper.CreateCylinder($"UrinalPipe_{u}", bath.transform,
+                        new Vector3(innerCorridorWallX + dir * 0.12f, fy + 1.15f, uz),
+                        new Vector3(0.024f, 0.26f, 0.024f), _mats.ChromeMetal, false);
+                    MeshHelper.CreateCylinder($"UrinalValve_{u}", bath.transform,
+                        new Vector3(innerCorridorWallX + dir * 0.12f, fy + 1.25f, uz),
+                        new Vector3(0.06f, 0.08f, 0.06f), _mats.ChromeMetal, false);
+                    MeshHelper.CreateBox($"UrinalHandle_{u}", bath.transform,
+                        new Vector3(innerCorridorWallX + dir * 0.08f, fy + 1.25f, uz),
+                        new Vector3(0.08f, 0.018f, 0.018f), _mats.ChromeMetal, false);
+
+                    // Ceramic privacy dividers flanking urinals (Photo 22)
                     MeshHelper.CreateBox($"UrinalDiv_{u}", bath.transform,
-                        new Vector3(urinalX + dir * 0.08f, fy + 0.85f, uz + 0.36f),
-                        new Vector3(0.40f, 0.72f, 0.04f), _mats.CeramicWhite, true);
+                        new Vector3(divX, fy + 0.86f, uz + 0.39f),
+                        new Vector3(0.42f, 0.88f, 0.035f), _mats.CeramicWhite, true);
+                    // Stainless steel wall mounting standoff brackets
+                    MeshHelper.CreateCylinder($"UrinalDivBracketA_{u}", bath.transform,
+                        new Vector3(innerCorridorWallX + dir * 0.03f, fy + 0.65f, uz + 0.39f),
+                        new Vector3(0.03f, 0.06f, 0.03f), _mats.ChromeMetal, false);
+                    MeshHelper.CreateCylinder($"UrinalDivBracketB_{u}", bath.transform,
+                        new Vector3(innerCorridorWallX + dir * 0.03f, fy + 1.05f, uz + 0.39f),
+                        new Vector3(0.03f, 0.06f, 0.03f), _mats.ChromeMetal, false);
                 }
-                // Initial privacy divider before first urinal
+
+                // Initial ceramic privacy divider before first urinal
                 MeshHelper.CreateBox("UrinalDiv_Front", bath.transform,
-                    new Vector3(urinalX + dir * 0.08f, fy + 0.85f, sinkZ + counterLen * 0.5f + 0.12f),
-                    new Vector3(0.40f, 0.72f, 0.04f), _mats.CeramicWhite, true);
+                    new Vector3(divX, fy + 0.86f, sinkZ + counterLen * 0.5f + 0.16f),
+                    new Vector3(0.42f, 0.88f, 0.035f), _mats.CeramicWhite, true);
             }
 
-            // Raised white laminated toilet cubicles with aluminum frames along outer wall (photos 23, 26)
-            // Women's bathroom has more cubicles (5) due to no urinals; Men's has 3 cubicles + 3 urinals
+            // 5. Elevated White Toilet Cubicles with Aluminum Framing, Headrail & Sanitary Fixtures (Photos 23, 26)
+            float innerOuterWallX = leftSide ? minX + 0.04f : maxX - 0.04f;
+            float cubInDir = leftSide ? 1.0f : -1.0f;
             int cubicleCount = isMens ? 3 : 5;
-            float cubicleSpacing = isMens ? 1.45f : 0.95f;
-            float cubicleDepth = isMens ? 1.50f : 1.35f;
-            float outerX = leftSide ? minX + 0.85f : maxX - 0.85f;
-            float doorX = outerX - dir * 0.75f;
+            float cubicleSpacing = isMens ? 1.25f : 0.95f;
+            float cubicleDepth = isMens ? 1.45f : 1.40f;
+            float outerX = innerOuterWallX + cubInDir * (cubicleDepth * 0.5f);
+            float doorX = innerOuterWallX + cubInDir * cubicleDepth;
+            float zStart = z0 + 1.60f;
+            float footClearance = 0.15f; // 15cm floor clearance as seen in Photo 23
+            float panelHeight = 1.90f;
+            float headrailY = fy + footClearance + panelHeight;
+
+            // Continuous top aluminum stabilizing headrail connecting all cubicle tops (Photo 23)
+            float totalCubicleRun = cubicleCount * cubicleSpacing;
+            MeshHelper.CreateBox("CubicleHeadrail", bath.transform,
+                new Vector3(doorX, headrailY, zStart + totalCubicleRun * 0.5f),
+                new Vector3(0.06f, 0.06f, totalCubicleRun + 0.08f), _mats.AluminumMetal, false);
 
             for (int c = 0; c < cubicleCount; c++)
             {
-                float cz = z0 + 1.80f + c * cubicleSpacing;
+                float cz0 = zStart + c * cubicleSpacing;
+                float cz1 = cz0 + cubicleSpacing;
+                float czMid = (cz0 + cz1) * 0.5f;
+
+                // Partition dividing panel (elevated 0.15m off floor, photo 23)
                 MeshHelper.CreateBox($"CubicleDiv_{c}", bath.transform,
-                    new Vector3(outerX, fy + 1.12f, cz + cubicleSpacing * 0.5f),
-                    new Vector3(cubicleDepth, 1.90f, 0.04f), _mats.Whiteboard, true);
+                    new Vector3(outerX, fy + footClearance + panelHeight * 0.5f, cz1),
+                    new Vector3(cubicleDepth, panelHeight, 0.035f), _mats.Whiteboard, true);
+
+                // Aluminum edge channel trims on divider panel
+                MeshHelper.CreateBox($"CubicleDivTrimTop_{c}", bath.transform,
+                    new Vector3(outerX, fy + footClearance + panelHeight, cz1),
+                    new Vector3(cubicleDepth, 0.025f, 0.045f), _mats.AluminumMetal, false);
+                MeshHelper.CreateBox($"CubicleDivTrimBot_{c}", bath.transform,
+                    new Vector3(outerX, fy + footClearance, cz1),
+                    new Vector3(cubicleDepth, 0.025f, 0.045f), _mats.AluminumMetal, false);
+
+                // Elevated stainless steel support post leg (Photo 23)
+                MeshHelper.CreateCylinder($"CubicleLeg_{c}", bath.transform,
+                    new Vector3(doorX, fy + footClearance * 0.5f, cz1),
+                    new Vector3(0.045f, footClearance, 0.045f), _mats.ChromeMetal, false);
+                MeshHelper.CreateCylinder($"CubicleFootCollar_{c}", bath.transform,
+                    new Vector3(doorX, fy + 0.025f, cz1),
+                    new Vector3(0.08f, 0.035f, 0.08f), _mats.AluminumMetal, false);
+
+                // Full-height vertical aluminum pilaster post
                 MeshHelper.CreateBox($"CubiclePost_{c}", bath.transform,
-                    new Vector3(doorX, fy + 1.05f, cz + cubicleSpacing * 0.5f),
-                    new Vector3(0.06f, 2.10f, 0.06f), _mats.AluminumMetal, false);
-                MeshHelper.CreateBox($"CubicleDoor_{c}", bath.transform,
-                    new Vector3(doorX, fy + 1.10f, cz + 0.06f),
-                    new Vector3(0.04f, 1.85f, Mathf.Min(0.85f, cubicleSpacing - 0.08f)), _mats.Whiteboard, true);
+                    new Vector3(doorX, fy + (footClearance + panelHeight) * 0.5f, cz1),
+                    new Vector3(0.06f, footClearance + panelHeight, 0.06f), _mats.AluminumMetal, false);
 
-                // Upper aluminum ventilation louver above cubicle on tiled wall (photo 23)
+                // Swinging cubicle door with aluminum trim, mid-rail divide & occupancy latch (Photo 23)
+                float doorW = cubicleSpacing - 0.08f;
+                bool isOpen = (c == 0); // Leave first cubicle open to reveal interior (Photo 23, 26)
+
+                if (isOpen)
+                {
+                    // Ajar door hinged at cz1 post swinging inside cubicle at 72 degrees (Photos 23, 26)
+                    float openAngle = leftSide ? 72f : -72f;
+                    GameObject doorPivot = MeshHelper.CreateGroup($"CubicleDoorPivot_{c}", bath.transform,
+                        new Vector3(doorX, fy + footClearance, cz1 - 0.04f));
+                    doorPivot.transform.localRotation = Quaternion.Euler(0f, openAngle, 0f);
+
+                    MeshHelper.CreateBox($"CubicleDoor_{c}", doorPivot.transform,
+                        new Vector3(0f, panelHeight * 0.5f, -doorW * 0.5f),
+                        new Vector3(0.035f, panelHeight - 0.05f, doorW), _mats.Whiteboard, true);
+                    // Aluminum perimeter channel
+                    MeshHelper.CreateBox($"CubicleDoorFrame_{c}", doorPivot.transform,
+                        new Vector3(0f, panelHeight * 0.5f, -doorW * 0.5f),
+                        new Vector3(0.04f, panelHeight, doorW + 0.02f), _mats.AluminumMetal, false);
+                    // Horizontal mid-rail aluminum accent (Photos 23, 26)
+                    MeshHelper.CreateBox($"CubicleDoorMidRail_{c}", doorPivot.transform,
+                        new Vector3(0f, panelHeight * 0.50f, -doorW * 0.5f),
+                        new Vector3(0.045f, 0.03f, doorW), _mats.AluminumMetal, false);
+                    // Turn-latch knob handle
+                    MeshHelper.CreateCylinder($"CubicleDoorLatch_{c}", doorPivot.transform,
+                        new Vector3(0f, panelHeight * 0.50f, -doorW + 0.06f),
+                        new Vector3(0.05f, 0.06f, 0.05f), _mats.ChromeMetal, false);
+                }
+                else
+                {
+                    // Closed cubicle door
+                    MeshHelper.CreateBox($"CubicleDoor_{c}", bath.transform,
+                        new Vector3(doorX, fy + footClearance + (panelHeight - 0.05f) * 0.5f, czMid),
+                        new Vector3(0.035f, panelHeight - 0.05f, doorW), _mats.Whiteboard, true);
+                    // Aluminum perimeter channel
+                    MeshHelper.CreateBox($"CubicleDoorFrame_{c}", bath.transform,
+                        new Vector3(doorX, fy + footClearance + panelHeight * 0.5f, czMid),
+                        new Vector3(0.04f, panelHeight, doorW + 0.02f), _mats.AluminumMetal, false);
+                    // Horizontal mid-rail accent (Photo 23)
+                    MeshHelper.CreateBox($"CubicleDoorMidRail_{c}", bath.transform,
+                        new Vector3(doorX, fy + footClearance + panelHeight * 0.50f, czMid),
+                        new Vector3(0.045f, 0.03f, doorW), _mats.AluminumMetal, false);
+                    // Exterior occupancy indicator latch (Photo 23: circular status disc & handle)
+                    MeshHelper.CreateCylinder($"CubicleDoorLatch_{c}", bath.transform,
+                        new Vector3(doorX + cubInDir * 0.025f, fy + footClearance + panelHeight * 0.50f, cz1 - 0.10f),
+                        new Vector3(0.05f, 0.025f, 0.05f), _mats.ChromeMetal, false);
+                }
+
+                // Upper aluminum ventilation register above cubicle on tiled wall (Photo 23)
                 MeshHelper.CreateBox($"CubicleVent_{c}", bath.transform,
-                    new Vector3(outerWallX, fy + 2.70f, cz + cubicleSpacing * 0.5f),
-                    new Vector3(0.05f, 0.38f, 0.65f), _mats.AluminumMetal, false);
+                    new Vector3(innerOuterWallX + cubInDir * 0.02f, fy + 2.55f, czMid),
+                    new Vector3(0.04f, 0.36f, 0.60f), _mats.AluminumMetal, false);
+                for (int vl = 0; vl < 3; vl++)
+                {
+                    MeshHelper.CreateBox($"CubicleVentBlade_{c}_{vl}", bath.transform,
+                        new Vector3(innerOuterWallX + cubInDir * 0.035f, fy + 2.45f + vl * 0.10f, czMid),
+                        new Vector3(0.025f, 0.02f, 0.55f), _mats.AluminumMetal, false);
+                }
 
-                // Flush-valve white ceramic toilet bowl (photo 26)
-                MeshHelper.CreateBox($"ToiletBowl_{c}", bath.transform,
-                    new Vector3(outerX + dir * 0.42f, fy + 0.22f, cz), new Vector3(0.45f, 0.42f, 0.36f), _mats.CeramicWhite, true);
+                // Modern Commercial White Vitreous China Toilet Fixture & Fittings (Photo 26)
+                float toiletX = innerOuterWallX + cubInDir * 0.46f;
+                // Flared porcelain pedestal base foot at floor (waisted pedestal)
+                MeshHelper.CreateCylinder($"ToiletPedestal_{c}", bath.transform,
+                    new Vector3(toiletX, fy + 0.04f, czMid),
+                    new Vector3(0.26f, 0.04f, 0.32f), _mats.CeramicWhite, false);
+                // Narrow waist neck connecting foot to bowl
+                MeshHelper.CreateCylinder($"ToiletWaist_{c}", bath.transform,
+                    new Vector3(toiletX, fy + 0.16f, czMid),
+                    new Vector3(0.18f, 0.10f, 0.22f), _mats.CeramicWhite, false);
+                // Bowl flare widening upward
+                MeshHelper.CreateCylinder($"ToiletBowlBase_{c}", bath.transform,
+                    new Vector3(toiletX, fy + 0.28f, czMid),
+                    new Vector3(0.30f, 0.08f, 0.38f), _mats.CeramicWhite, false);
+                // Sculpted oval ceramic bowl rim (with BoxCollider for tests)
+                MeshHelper.CreateCylinder($"ToiletBowl_{c}", bath.transform,
+                    new Vector3(toiletX, fy + 0.38f, czMid),
+                    new Vector3(0.36f, 0.06f, 0.48f), _mats.CeramicWhite, true);
+                // Inner bowl cavity (smooth white vitreous china porcelain)
+                MeshHelper.CreateCylinder($"ToiletCavity_{c}", bath.transform,
+                    new Vector3(toiletX, fy + 0.36f, czMid),
+                    new Vector3(0.26f, 0.04f, 0.36f), _mats.CeramicWhite, false);
+                // Water surface at bottom of bowl well
+                MeshHelper.CreateCylinder($"ToiletWater_{c}", bath.transform,
+                    new Vector3(toiletX, fy + 0.33f, czMid),
+                    new Vector3(0.20f, 0.008f, 0.26f), _mats.ClearGlass, false);
+                // Dual rear hinge mounting bolt caps (white ceramic plugs)
+                MeshHelper.CreateCylinder($"ToiletHingeA_{c}", bath.transform,
+                    new Vector3(toiletX - cubInDir * 0.15f, fy + 0.415f, czMid - 0.08f),
+                    new Vector3(0.04f, 0.015f, 0.04f), _mats.CeramicWhite, false);
+                MeshHelper.CreateCylinder($"ToiletHingeB_{c}", bath.transform,
+                    new Vector3(toiletX - cubInDir * 0.15f, fy + 0.415f, czMid + 0.08f),
+                    new Vector3(0.04f, 0.015f, 0.04f), _mats.CeramicWhite, false);
+
+                // Rear water supply pipe entering wall with chrome escutcheon (Photo 26)
                 MeshHelper.CreateCylinder($"ToiletFlushPipe_{c}", bath.transform,
-                    new Vector3(outerX + dir * 0.68f, fy + 0.55f, cz), new Vector3(0.03f, 0.30f, 0.03f), _mats.AluminumMetal, false);
+                    new Vector3(innerOuterWallX + cubInDir * 0.11f, fy + 0.36f, czMid),
+                    new Vector3(0.032f, 0.11f, 0.032f), _mats.ChromeMetal, false);
+                MeshHelper.CreateCylinder($"ToiletEscutcheon_{c}", bath.transform,
+                    new Vector3(innerOuterWallX + cubInDir * 0.02f, fy + 0.36f, czMid),
+                    new Vector3(0.08f, 0.015f, 0.08f), _mats.ChromeMetal, false);
+
+                // Chrome dual-flush wall actuator plate on tiled back wall (Photo 26)
+                MeshHelper.CreateBox($"FlushPlate_{c}", bath.transform,
+                    new Vector3(innerOuterWallX + cubInDir * 0.015f, fy + 1.05f, czMid),
+                    new Vector3(0.015f, 0.16f, 0.22f), _mats.ChromeMetal, false);
+                MeshHelper.CreateBox($"FlushButtonA_{c}", bath.transform,
+                    new Vector3(innerOuterWallX + cubInDir * 0.022f, fy + 1.05f, czMid - 0.045f),
+                    new Vector3(0.012f, 0.08f, 0.06f), _mats.AluminumMetal, false);
+                MeshHelper.CreateBox($"FlushButtonB_{c}", bath.transform,
+                    new Vector3(innerOuterWallX + cubInDir * 0.022f, fy + 1.05f, czMid + 0.045f),
+                    new Vector3(0.012f, 0.08f, 0.08f), _mats.AluminumMetal, false);
+
+                // Stainless steel toilet paper dispenser mounted on divider panel (Photo 26)
+                MeshHelper.CreateBox($"PaperDispenser_{c}", bath.transform,
+                    new Vector3(toiletX, fy + 0.70f, cz1 - 0.03f),
+                    new Vector3(0.14f, 0.16f, 0.08f), _mats.ChromeMetal, false);
             }
 
-            InteriorLightingHelper.AddCeilingLight(bath.transform, new Vector3(sinkX, fy + _clearHeight - 0.03f, sinkZ), _mats.FluorescentGlow, true);
-            InteriorLightingHelper.AddCeilingLight(bath.transform, new Vector3(wingMidX, fy + _clearHeight - 0.03f, (z0 + z1) * 0.5f), _mats.FluorescentGlow, false);
+            // Initial front divider panel closing the cubicle bank at zStart
+            MeshHelper.CreateBox("CubicleDiv_Front", bath.transform,
+                new Vector3(outerX, fy + footClearance + panelHeight * 0.5f, zStart),
+                new Vector3(cubicleDepth, panelHeight, 0.035f), _mats.Whiteboard, true);
+            MeshHelper.CreateBox("CubiclePost_Front", bath.transform,
+                new Vector3(doorX, fy + (footClearance + panelHeight) * 0.5f, zStart),
+                new Vector3(0.06f, footClearance + panelHeight, 0.06f), _mats.AluminumMetal, false);
+            MeshHelper.CreateCylinder("CubicleLeg_Front", bath.transform,
+                new Vector3(doorX, fy + footClearance * 0.5f, zStart),
+                new Vector3(0.045f, footClearance, 0.045f), _mats.ChromeMetal, false);
+
+            // 6. Professional Institutional Drop-Ceiling Lighting (Photos 22, 23)
+            // Recessed 60x120cm troffers along vanity aisle and cubicle aisle
+            float aisleX = (doorX + sinkX) * 0.5f;
+            Vector3[] trofferPositions = new Vector3[]
+            {
+                new Vector3(sinkX, dropCeilingY - 0.015f, sinkZ - 0.60f),
+                new Vector3(sinkX, dropCeilingY - 0.015f, sinkZ + 1.50f),
+                new Vector3(aisleX, dropCeilingY - 0.015f, zStart + 0.90f),
+                new Vector3(aisleX, dropCeilingY - 0.015f, zStart + 3.20f)
+            };
+
+            for (int t = 0; t < trofferPositions.Length; t++)
+            {
+                Vector3 tpos = trofferPositions[t];
+                MeshHelper.CreateBox($"TrofferFrame_{t}", bath.transform,
+                    tpos, new Vector3(0.66f, 0.02f, 1.26f), _mats.AluminumMetal, false);
+                MeshHelper.CreateBox($"TrofferDiffuser_{t}", bath.transform,
+                    tpos - new Vector3(0f, 0.005f, 0f), new Vector3(0.60f, 0.01f, 1.20f), _mats.FluorescentGlow, false);
+            }
+
+            // Balanced neutral-white point lights providing bright, even illumination (4500K)
+            AddRestroomLight(bath.transform, new Vector3(aisleX, fy + 2.05f, sinkZ - 0.40f), 1.35f, 14f);
+            AddRestroomLight(bath.transform, new Vector3(aisleX, fy + 2.05f, sinkZ + 1.80f), 1.35f, 14f);
+            AddRestroomLight(bath.transform, new Vector3(aisleX, fy + 1.35f, (z0 + z1) * 0.5f), 1.00f, 14f);
+            AddRestroomLight(bath.transform, new Vector3(doorX + cubInDir * 0.45f, fy + 1.50f, zStart + 0.80f), 0.85f, 8f);
+
+            // Soft daylight fill from rear louvered window
+            var dayLightObj = new GameObject("RestroomDaylightFill");
+            dayLightObj.transform.SetParent(bath.transform, false);
+            dayLightObj.transform.localPosition = new Vector3(winCenterX, fy + 1.80f, z1 - 0.60f);
+            var dayLight = dayLightObj.AddComponent<Light>();
+            dayLight.type = LightType.Point;
+            dayLight.color = new Color(1.0f, 0.98f, 0.90f);
+            dayLight.intensity = 2.2f;
+            dayLight.range = 16f;
+        }
+
+        private static void AddRestroomLight(Transform parent, Vector3 localPos, float intensity = 0.65f, float range = 10f)
+        {
+            var lightObj = new GameObject("RestroomCeilingLight");
+            lightObj.transform.SetParent(parent, false);
+            lightObj.transform.localPosition = localPos;
+            var light = lightObj.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(0.95f, 0.97f, 1.0f); // Clean 4500K neutral white
+            light.intensity = intensity;
+            light.range = range;
         }
 
         public void BuildStudentServiceCounter(Transform parent, float fy, float minX, float maxX, float zStart, float zEnd)

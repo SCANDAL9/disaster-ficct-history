@@ -125,7 +125,7 @@ namespace FicctModulo236.Architecture
             // Left: Men's Restroom on all upper floors
             zones.Add(new ZonePlanData(
                 $"F{TargetFloor}_Rear_Bano_Varones",
-                $"BAÑO VARONES P{TargetFloor}",
+                "",
                 -wallLimitX, -BuildingSpec.CorridorHalfWidth, rearZ0, rearZ1,
                 m => m.BathroomTile,
                 isOpenExterior: false
@@ -136,7 +136,7 @@ namespace FicctModulo236.Architecture
             {
                 zones.Add(new ZonePlanData(
                     $"F{TargetFloor}_Rear_Bano_Damas",
-                    $"BAÑO DAMAS P{TargetFloor}",
+                    "",
                     BuildingSpec.CorridorHalfWidth, wallLimitX, rearZ0, rearZ1,
                     m => m.BathroomTile,
                     isOpenExterior: false

@@ -230,6 +230,43 @@ namespace FicctModulo236.Architecture
             return tex;
         }
 
+        public Texture2D GetMirrorTexture()
+        {
+            const string key = "Tex_BathroomMirror";
+            if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
+
+            const int size = 256;
+            var tex = ProceduralCanvas2D.NewTex(key, size, size);
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (float)y / size;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (float)x / size;
+                    // Soft diagonal reflection gradient resembling indoor architectural lighting
+                    float diag = (nx * 0.45f + ny * 0.55f);
+                    float sheen = Mathf.Sin(diag * Mathf.PI * 1.5f) * 0.08f;
+                    bool isBorder = x <= 2 || x >= size - 3 || y <= 2 || y >= size - 3;
+                    Color c;
+                    if (isBorder)
+                    {
+                        c = new Color(0.70f, 0.76f, 0.82f);
+                    }
+                    else
+                    {
+                        float baseVal = 0.88f + sheen;
+                        c = new Color(baseVal * 0.94f, baseVal * 0.98f, baseVal * 1.02f);
+                    }
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            _textures[key] = tex;
+            return tex;
+        }
+
         public Texture2D GetElevatorInteriorTexture()
         {
             const string key = "Tex_ElevatorInterior";

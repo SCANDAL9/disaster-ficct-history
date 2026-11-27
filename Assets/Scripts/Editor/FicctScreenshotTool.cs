@@ -117,8 +117,17 @@ namespace FicctModulo236.Editor
             // 17. Elevator lobby with dual doors, call panel, interior cab (corresponds to real photos 21, 30, 40, 43)
             RenderShot(cam, "render_17_elevator_lobby_and_cab.png", new Vector3(-0.40f, 1.60f, 8.55f), new Vector3(3.45f, 1.60f, 8.55f), 1280, 800);
 
-            // 18. Restroom with granite vanity counter, washbasins, urinals, cubicles (corresponds to real photos 22, 23, 26)
-            RenderShot(cam, "render_18_restroom_granite_urinals.png", new Vector3(-4.20f, 3.70f + 1.55f, 43.20f), new Vector3(-2.40f, 3.70f + 1.25f, 48.50f), 1280, 800);
+            // 18. Restroom with granite vanity counter, washbasins, urinals (corresponds to real photo 22)
+            RenderShot(cam, "render_18_restroom_granite_urinals.png", new Vector3(-3.40f, 3.70f + 1.35f, 42.80f), new Vector3(-1.95f, 3.70f + 0.95f, 47.00f), 1280, 800);
+
+            // 18b. Restroom cubicles partition bank, aluminum posts, doors, elevated legs (corresponds to real photo 23)
+            RenderShot(cam, "render_18b_restroom_cubicles_partitions.png", new Vector3(-4.80f, 3.70f + 1.45f, 42.20f), new Vector3(-7.90f, 3.70f + 1.30f, 47.00f), 1280, 800);
+
+            // 18c. Restroom cubicle interior: white porcelain toilet, flush plate, paper dispenser (corresponds to real photo 26)
+            RenderShot(cam, "render_18c_restroom_cubicle_toilet_interior.png", new Vector3(-6.55f, 3.70f + 1.40f, 43.95f), new Vector3(-8.90f, 3.70f + 0.36f, 44.025f), 1280, 800);
+
+            // 18d. Women's Restroom right wing overview: 5 cubicles, vanity counter, zero urinals
+            RenderShot(cam, "render_18d_womens_restroom_overview.png", new Vector3(3.20f, 3.70f + 1.45f, 43.20f), new Vector3(1.90f, 3.70f + 1.05f, 47.80f), 1280, 800);
 
             // --- DETAILED USABLE VEHICLES SHOTS ---
             // 19. Detailed SUV close-up: Bumper, grille, headlights, alloy wheels, windshield & cabin

@@ -44,7 +44,7 @@ namespace FicctModulo236.Architecture
         public Material BathroomTile => GetOrCreateTextured("BathroomTile",
             Textures.GetPorcelainTileTexture(), new Vector2(4f, 4f), 0.38f, 0.02f);
 
-        public Material AluminumMetal => GetOrCreate("AluminumMetal", new Color(0.72f, 0.74f, 0.76f), 0.62f, 0.72f);
+        public Material AluminumMetal => GetOrCreate("AluminumMetal", new Color(0.82f, 0.84f, 0.86f), 0.65f, 0.35f);
         public Material DarkMetal => GetOrCreate("DarkMetal", new Color(0.16f, 0.17f, 0.19f), 0.48f, 0.68f);
         public Material WoodBrown => GetOrCreate("WoodBrown", new Color(0.36f, 0.21f, 0.12f), 0.35f, 0.0f);
         public Material DarkWoodDoor => GetOrCreate("DarkWoodDoor", new Color(0.28f, 0.16f, 0.10f), 0.32f, 0.0f);
@@ -164,9 +164,28 @@ namespace FicctModulo236.Architecture
             Textures.GetMuralTexture(), Vector2.one, 0.20f, 0.0f);
 
         public Material ClearGlass => GetTransparent("ClearGlass", new Color(0.56f, 0.72f, 0.82f, 0.38f), 0.88f);
-        public Material Mirror => GetOrCreate("Mirror", new Color(0.90f, 0.94f, 0.98f), 0.95f, 0.45f);
+        public Material ChromeMetal => GetOrCreate("ChromeMetal", new Color(0.92f, 0.94f, 0.96f), 0.88f, 0.45f);
+        public Material Mirror
+        {
+            get
+            {
+                if (_cache.TryGetValue("Mirror", out Material existing))
+                    return existing;
+                var mat = new Material(_opaqueShader) { name = "Mirror" };
+                var tex = Textures.GetMirrorTexture();
+                SetColor(mat, new Color(0.94f, 0.97f, 1.0f));
+                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+                SetSurfaceParams(mat, 0.96f, 0.20f);
+                mat.EnableKeyword("_EMISSION");
+                if (mat.HasProperty("_EmissionColor"))
+                    mat.SetColor("_EmissionColor", new Color(0.42f, 0.46f, 0.50f));
+                _cache["Mirror"] = mat;
+                return mat;
+            }
+        }
         public Material GreenGlass => GetTransparent("GreenGlass", new Color(0.32f, 0.58f, 0.52f, 0.52f), 0.86f);
-        public Material FluorescentGlow => GetEmissive("FluorescentGlow", Color.white, new Color(0.95f, 0.98f, 1.0f) * 1.4f);
+        public Material FluorescentGlow => GetEmissive("FluorescentGlow", new Color(0.98f, 0.99f, 1.0f), new Color(1.0f, 1.0f, 0.98f) * 2.2f);
 
         public Material GetSignMaterial(string text, Color bg, Color fg)
         {
