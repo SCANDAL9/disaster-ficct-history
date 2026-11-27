@@ -38,6 +38,21 @@ namespace FicctModulo236.Interaction
         public string ActivePrompt => _interaction != null ? _interaction.ActivePrompt : "";
         public PlayerLocomotion Locomotion => _locomotion;
         public PlayerViewController ViewController => _view;
+        public PlayerHUD HUD => _hud;
+
+        public bool IsFlashlightOn => _flashlight != null && _flashlight.enabled;
+
+        public void ToggleFlashlight()
+        {
+            if (_flashlight != null)
+                _flashlight.enabled = !_flashlight.enabled;
+        }
+
+        public void SetFlashlight(bool on)
+        {
+            if (_flashlight != null)
+                _flashlight.enabled = on;
+        }
 
         public void SetInputProvider(IPlayerInputProvider provider) => _inputProvider = provider;
 
@@ -126,12 +141,26 @@ namespace FicctModulo236.Interaction
         {
             PlayerInputState input = _inputProvider != null ? _inputProvider.GetPlayerInput() : default;
 
-            // 1. View & Cursor Lock
-            if (input.ToggleCursorLock && _view != null)
+            // 1. Pause & Settings Menu Toggle (ESC / Gamepad Start)
+            if (input.ToggleCursorLock)
             {
-                _view.ToggleCursorLock();
+                if (_hud != null)
+                {
+                    _hud.ToggleSettingsMenu();
+                }
+                else if (_view != null)
+                {
+                    _view.ToggleCursorLock();
+                }
             }
-            else if (_view != null && !_view.CursorLocked && input.CaptureCursor)
+
+            // Suppress gameplay inputs when Settings / Pause Menu is active
+            if (_hud != null && _hud.IsSettingsOpen)
+            {
+                return;
+            }
+
+            if (_view != null && !_view.CursorLocked && input.CaptureCursor)
             {
                 _view.SetCursorLock(true);
             }
@@ -172,8 +201,8 @@ namespace FicctModulo236.Interaction
                 _view.TogglePerspective();
             }
 
-            if (input.ToggleFlashlight && _flashlight != null)
-                _flashlight.enabled = !_flashlight.enabled;
+            if (input.ToggleFlashlight)
+                ToggleFlashlight();
 
             if (input.ToggleHelp && _hud != null)
                 _hud.ToggleHelp();
