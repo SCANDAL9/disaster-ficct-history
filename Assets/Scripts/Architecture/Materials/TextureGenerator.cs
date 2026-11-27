@@ -318,6 +318,244 @@ namespace FicctModulo236.Architecture
             return tex;
         }
 
+        public Texture2D GetGrassTexture()
+        {
+            const string key = "Tex_GrassLawn";
+            if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
+
+            const int size = 256;
+            var tex = ProceduralCanvas2D.NewTex(key, size, size);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    // Patchy macro lawn variation
+                    float patch = Mathf.Sin(x * 0.04f) * Mathf.Cos(y * 0.04f) * 0.12f;
+                    float patch2 = Mathf.Sin(x * 0.09f + y * 0.07f) * 0.08f;
+
+                    // Micro grass blades (fine angled streaks)
+                    int bladeSeed = (x * 47 + (y * 3) * 89);
+                    float bladeNoise = ProceduralCanvas2D.Hash01(bladeSeed) * 0.16f;
+
+                    // Fine speckle
+                    float speckle = (ProceduralCanvas2D.Hash01(x * 19 + y * 31) - 0.5f) * 0.06f;
+
+                    float tone = Mathf.Clamp01(0.48f + patch + patch2 + bladeNoise + speckle);
+
+                    // Blend between lush green, golden-green tip, and dark understory shadow
+                    Color c = Color.Lerp(
+                        new Color(0.12f, 0.24f, 0.08f), // Deep shadow
+                        new Color(0.24f, 0.46f, 0.16f), // Lush lawn body
+                        tone);
+
+                    if (tone > 0.65f)
+                    {
+                        c = Color.Lerp(c, new Color(0.38f, 0.54f, 0.20f), (tone - 0.65f) * 2f); // Warm sunlit blades
+                    }
+
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            _textures[key] = tex;
+            return tex;
+        }
+
+        public Texture2D GetFoliageTexture()
+        {
+            const string key = "Tex_OrganicFoliage";
+            if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
+
+            const int size = 256;
+            var tex = ProceduralCanvas2D.NewTex(key, size, size);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    // Leaf cell pattern (approx 16x16 px cells)
+                    int cx = x / 16;
+                    int cy = y / 16;
+                    int lx = x % 16 - 8;
+                    int ly = y % 16 - 8;
+                    float cellDist = Mathf.Sqrt(lx * lx + ly * ly) / 8f;
+
+                    float leafHash = ProceduralCanvas2D.Hash01(cx * 53 + cy * 79);
+                    float leafGrain = (ProceduralCanvas2D.Hash01(x * 23 + y * 41) - 0.5f) * 0.08f;
+
+                    float shade = Mathf.Clamp01(1.0f - cellDist * 0.45f + leafGrain);
+
+                    Color baseCol = Color.Lerp(
+                        new Color(0.10f, 0.24f, 0.08f), // Deep shadow
+                        new Color(0.20f, 0.42f, 0.14f), // Mid foliage
+                        shade);
+
+                    // Sunlit highlights on leaf centers
+                    if (leafHash > 0.55f && cellDist < 0.6f)
+                    {
+                        baseCol = Color.Lerp(baseCol, new Color(0.32f, 0.56f, 0.22f), 0.35f);
+                    }
+
+                    tex.SetPixel(x, y, baseCol);
+                }
+            }
+
+            tex.Apply();
+            _textures[key] = tex;
+            return tex;
+        }
+
+        public Texture2D GetPalmBarkTexture()
+        {
+            const string key = "Tex_PalmBarkRings";
+            if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
+
+            const int w = 128;
+            const int h = 256;
+            var tex = ProceduralCanvas2D.NewTex(key, w, h);
+
+            int ringSpacing = 28;
+
+            for (int y = 0; y < h; y++)
+            {
+                int localY = y % ringSpacing;
+                float ringFactor = Mathf.Clamp01((float)localY / ringSpacing);
+
+                // Horizontal ring groove at boundary
+                bool isRingGroove = localY <= 2 || localY >= ringSpacing - 1;
+
+                for (int x = 0; x < w; x++)
+                {
+                    float verticalGrain = (ProceduralCanvas2D.Hash01(x * 17) - 0.5f) * 0.05f;
+                    float speckle = (ProceduralCanvas2D.Hash01(x * 37 + y * 71) - 0.5f) * 0.04f;
+
+                    // Light brownish-grey concrete/bark tone of Roystonea oleracea
+                    Color c;
+                    if (isRingGroove)
+                    {
+                        c = new Color(0.24f, 0.22f, 0.18f); // Dark leaf scar groove
+                    }
+                    else
+                    {
+                        float v = 0.42f + ringFactor * 0.08f + verticalGrain + speckle;
+                        c = new Color(v * 0.95f, v * 0.88f, v * 0.78f);
+                    }
+
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            _textures[key] = tex;
+            return tex;
+        }
+
+        public Texture2D GetCrownshaftTexture()
+        {
+            const string key = "Tex_PalmCrownshaft";
+            if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
+
+            const int w = 128;
+            const int h = 256;
+            var tex = ProceduralCanvas2D.NewTex(key, w, h);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    // Fine vertical fibrous sheen
+                    float fiber = Mathf.Sin(x * 0.5f) * 0.04f;
+                    float speckle = (ProceduralCanvas2D.Hash01(x * 11 + y * 23) - 0.5f) * 0.02f;
+
+                    // Smooth emerald green with slight yellow-green longitudinal gradient
+                    float v = 0.85f + fiber + speckle;
+                    Color c = new Color(0.12f * v, 0.38f * v, 0.14f * v);
+
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            _textures[key] = tex;
+            return tex;
+        }
+
+        public Texture2D GetPalmFrondTexture()
+        {
+            const string key = "Tex_PalmFrondRibs";
+            if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
+
+            const int w = 128;
+            const int h = 256;
+            var tex = ProceduralCanvas2D.NewTex(key, w, h);
+
+            int midX = w / 2;
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    int distFromMid = Mathf.Abs(x - midX);
+
+                    // Central rachis (spine)
+                    if (distFromMid <= 2)
+                    {
+                        tex.SetPixel(x, y, new Color(0.48f, 0.52f, 0.22f)); // Pale yellow-green spine
+                    }
+                    else
+                    {
+                        // Angled leaflet striations
+                        int angleRib = (distFromMid * 2 + y * 3) % 12;
+                        float ribShade = angleRib < 3 ? 0.72f : 1.0f;
+                        float speckle = (ProceduralCanvas2D.Hash01(x * 19 + y * 29) - 0.5f) * 0.04f;
+
+                        float g = (0.36f + speckle) * ribShade;
+                        tex.SetPixel(x, y, new Color(g * 0.45f, g, g * 0.25f));
+                    }
+                }
+            }
+
+            tex.Apply();
+            _textures[key] = tex;
+            return tex;
+        }
+
+        public Texture2D GetSoilBedTexture()
+        {
+            const string key = "Tex_SoilBed";
+            if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
+
+            const int size = 256;
+            var tex = ProceduralCanvas2D.NewTex(key, size, size);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float mulchGrain = ProceduralCanvas2D.Hash01(x * 37 + y * 61);
+                    float coarse = Mathf.Sin(x * 0.12f) * Mathf.Cos(y * 0.12f) * 0.06f;
+
+                    // Dark damp organic compost
+                    float lum = Mathf.Clamp01(0.12f + coarse + (mulchGrain - 0.5f) * 0.08f);
+
+                    Color c = new Color(lum * 1.2f, lum * 0.85f, lum * 0.55f);
+                    // Occasional dry peat moss speckle
+                    if (mulchGrain > 0.94f)
+                    {
+                        c = new Color(0.24f, 0.18f, 0.12f);
+                    }
+
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            _textures[key] = tex;
+            return tex;
+        }
+
         public Texture2D GetMuralTexture() => _signage.GetMuralTexture();
         public Texture2D GetBronzePlaqueTexture() => _signage.GetBronzePlaqueTexture();
         public Texture2D GetStudentTvTexture() => _signage.GetStudentTvTexture();

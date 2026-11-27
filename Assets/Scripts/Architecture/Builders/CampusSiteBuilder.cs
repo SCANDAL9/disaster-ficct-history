@@ -233,6 +233,12 @@ namespace FicctModulo236.Architecture
                 new Vector3(-26.0f, -0.10f, 32.0f), new Vector3(0.50f, 0.40f, 3.50f), _mats.LightGreyConcrete);
             MeshHelper.CreateBox("LowSeatCap_2", study.transform,
                 new Vector3(-26.0f, 0.12f, 32.0f), new Vector3(0.60f, 0.05f, 3.60f), _mats.StudyTableTerracotta);
+
+            // Tropical ornamental garden bushes along the west perimeter
+            _foliageBuilder.BuildGardenBush(study.transform, new Vector3(-26.0f, -0.27f, 14.5f), 0.75f, 0.85f, 1); // Variegated Croton
+            _foliageBuilder.BuildGardenBush(study.transform, new Vector3(-26.0f, -0.27f, 21.5f), 0.80f, 0.90f, 2); // Flowering Ixora
+            _foliageBuilder.BuildGardenBush(study.transform, new Vector3(-26.0f, -0.27f, 28.5f), 0.75f, 0.85f, 1); // Variegated Croton
+            _foliageBuilder.BuildGardenBush(study.transform, new Vector3(-26.0f, -0.27f, 35.5f), 0.80f, 0.90f, 2); // Flowering Ixora
         }
 
         /// <summary>
@@ -305,14 +311,56 @@ namespace FicctModulo236.Architecture
         {
             GameObject flora = MeshHelper.CreateGroup("TreesAndShade", parent);
 
-            _foliageBuilder.BuildCampusShadeTree(flora.transform, new Vector3(-8.5f, -0.3f, -13.5f), 5.5f, 2.2f);
-            _foliageBuilder.BuildCampusShadeTree(flora.transform, new Vector3(-19.5f, -0.3f, -5.5f), 5.2f, 2.1f);
-            _foliageBuilder.BuildCampusShadeTree(flora.transform, new Vector3(12.5f, -0.3f, -13.5f), 4.8f, 1.8f);
+            // Botanical Santa Cruz Shade Trees
+            Vector3[] shadeTreePositions =
+            {
+                new Vector3(-8.5f, -0.3f, -13.5f),
+                new Vector3(-19.5f, -0.3f, -5.5f),
+                new Vector3(12.5f, -0.3f, -13.5f),
+                new Vector3(23.5f, -0.3f, -2.0f),
+                new Vector3(23.5f, -0.3f, 18.0f),
+                new Vector3(23.5f, -0.3f, 38.0f)
+            };
+            float[] treeHeights = { 5.8f, 5.4f, 5.0f, 5.5f, 5.6f, 5.2f };
+            float[] crownRadii = { 2.4f, 2.2f, 2.0f, 2.2f, 2.3f, 2.1f };
 
-            // Trees along east roadway / walkway
-            _foliageBuilder.BuildCampusShadeTree(flora.transform, new Vector3(23.5f, -0.3f, -2.0f), 5.2f, 2.0f);
-            _foliageBuilder.BuildCampusShadeTree(flora.transform, new Vector3(23.5f, -0.3f, 18.0f), 5.4f, 2.1f);
-            _foliageBuilder.BuildCampusShadeTree(flora.transform, new Vector3(23.5f, -0.3f, 38.0f), 5.0f, 2.0f);
+            for (int t = 0; t < shadeTreePositions.Length; t++)
+            {
+                _foliageBuilder.BuildCampusShadeTree(flora.transform, shadeTreePositions[t], treeHeights[t], crownRadii[t]);
+                // Grass tuft cluster around tree buttress roots
+                for (int g = 0; g < 4; g++)
+                {
+                    float angle = g * 90f * Mathf.Deg2Rad;
+                    Vector3 tuftPos = shadeTreePositions[t] + new Vector3(Mathf.Cos(angle) * 0.95f, 0.02f, Mathf.Sin(angle) * 0.95f);
+                    _foliageBuilder.BuildGrassTuft(flora.transform, tuftPos, 1.1f);
+                }
+            }
+
+            // Manicured hedges along covered walkway canopy & East road boundary
+            _foliageBuilder.BuildGardenHedge(flora.transform,
+                new Vector3(22.0f, -0.26f, -4.5f), new Vector3(22.0f, -0.26f, 45.5f), 0.72f, 0.45f);
+
+            // Foundation hedge along Modulo 236 west corridor exterior
+            _foliageBuilder.BuildGardenHedge(flora.transform,
+                new Vector3(-8.8f, -0.26f, 8.0f), new Vector3(-8.8f, -0.26f, 48.0f), 0.65f, 0.40f);
+
+            // Ornamental garden shrubs on front entrance lawn (Photos 58, 64)
+            _foliageBuilder.BuildGardenBush(flora.transform, new Vector3(-4.5f, -0.3f, -11.5f), 0.85f, 1.05f, 1); // Variegated Croton
+            _foliageBuilder.BuildGardenBush(flora.transform, new Vector3(-12.5f, -0.3f, -11.5f), 0.90f, 1.10f, 2); // Flowering Ixora
+            _foliageBuilder.BuildGardenBush(flora.transform, new Vector3(8.5f, -0.3f, -11.5f), 0.85f, 1.05f, 1);  // Variegated Croton
+            _foliageBuilder.BuildGardenBush(flora.transform, new Vector3(15.5f, -0.3f, -11.5f), 0.95f, 1.15f, 2); // Flowering Bougainvillea
+
+            // West study plaza perimeter shrubs
+            _foliageBuilder.BuildGardenBush(flora.transform, new Vector3(-31.8f, -0.3f, 12.0f), 0.90f, 1.10f, 0); // Green Ficus
+            _foliageBuilder.BuildGardenBush(flora.transform, new Vector3(-31.8f, -0.3f, 24.0f), 0.85f, 1.00f, 1); // Croton
+            _foliageBuilder.BuildGardenBush(flora.transform, new Vector3(-31.8f, -0.3f, 36.0f), 0.90f, 1.10f, 2); // Ixora
+            _foliageBuilder.BuildGardenBush(flora.transform, new Vector3(-31.8f, -0.3f, 48.0f), 0.85f, 1.00f, 0); // Green Ficus
+
+            // 3D Grass borders along concrete curb lines to soften geometric edges
+            _foliageBuilder.BuildGrassBorder(flora.transform,
+                new Vector3(-24.0f, -0.26f, -11.8f), new Vector3(24.0f, -0.26f, -11.8f), 28, 0.22f);
+            _foliageBuilder.BuildGrassBorder(flora.transform,
+                new Vector3(-31.2f, -0.26f, 6.0f), new Vector3(-31.2f, -0.26f, 54.0f), 32, 0.25f);
 
             // Street lamps
             _propsBuilder.BuildStreetLamp(flora.transform, new Vector3(6.2f, -0.3f, -11.0f));

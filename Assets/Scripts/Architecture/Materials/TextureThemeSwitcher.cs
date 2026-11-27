@@ -66,7 +66,17 @@ namespace FicctModulo236.Architecture
             { "WoodBrown", new PbrDefinition { ResourcePath = "PBR/Wood_Dark", Tiling = new Vector2(2f, 2f) } },
             { "DarkWoodDoor", new PbrDefinition { ResourcePath = "PBR/Wood_Dark", Tiling = new Vector2(1f, 1f) } },
             { "CorrugatedRoof", new PbrDefinition { ResourcePath = "PBR/Metal_Roof", Tiling = new Vector2(18f, 12f) } },
-            { "CampusBlueRoof", new PbrDefinition { ResourcePath = "PBR/Metal_Roof", Tiling = new Vector2(12f, 4f), Tint = new Color(0.25f, 0.58f, 0.90f) } }
+            { "CampusBlueRoof", new PbrDefinition { ResourcePath = "PBR/Metal_Roof", Tiling = new Vector2(12f, 4f), Tint = new Color(0.25f, 0.58f, 0.90f) } },
+            { "GrassGreen", new PbrDefinition { ResourcePath = "PBR/Grass_Lawn", Tiling = new Vector2(24f, 24f) } },
+            { "FoliageGreen", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(4f, 4f) } },
+            { "FoliageDark", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(4f, 4f), Tint = new Color(0.65f, 0.80f, 0.60f) } },
+            { "PalmTrunk", new PbrDefinition { ResourcePath = "PBR/Palm_Bark", Tiling = new Vector2(1f, 8f) } },
+            { "TreeTrunk", new PbrDefinition { ResourcePath = "PBR/Palm_Bark", Tiling = new Vector2(1f, 4f), Tint = new Color(0.55f, 0.42f, 0.32f) } },
+            { "PalmCrownshaft", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(1f, 2f), Tint = new Color(0.20f, 0.60f, 0.22f) } },
+            { "PalmFrond", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(2f, 8f) } },
+            { "SoilBed", new PbrDefinition { ResourcePath = "PBR/Soil_Ground", Tiling = new Vector2(4f, 4f) } },
+            { "GardenBushVariegated", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(3f, 3f), Tint = new Color(0.85f, 0.95f, 0.45f) } },
+            { "GardenBushFlowering", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(3f, 3f), Tint = new Color(0.92f, 0.45f, 0.48f) } }
         };
 
         private void Awake()

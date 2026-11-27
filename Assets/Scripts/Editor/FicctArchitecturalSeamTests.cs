@@ -229,6 +229,8 @@ namespace FicctModulo236.Editor
                 cam.transform.forward = Vector3.forward;
                 targetObj.transform.position = new Vector3(0f, 0f, 2f);
 
+                Physics.SyncTransforms();
+
                 // Step 1: Update without interactTriggered -> Should detect target but NOT trigger Interact()
                 interaction.UpdateInteraction(cam, false, 0f, interactTriggered: false);
                 if (target.Interacted)
