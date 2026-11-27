@@ -155,6 +155,12 @@ namespace FicctModulo236.Editor
             // 26. Campus shade tree buttress, organic canopy and lawn tufts (Photos 66, 67)
             RenderShot(cam, "render_26_vegetation_shade_trees_lawn.png", new Vector3(-12.0f, 1.8f, -6.0f), new Vector3(-20.0f, 3.8f, 3.0f), 1280, 800);
 
+            // 27. West garden lawn: Mature shade trees, grass field with tufts & wildflowers, low seat walls (Photos 66, 67, 71)
+            RenderShot(cam, "render_27_vegetation_west_garden_lawn.png", new Vector3(-22.0f, 1.8f, 20.0f), new Vector3(-36.0f, 3.2f, 30.0f), 1280, 800);
+
+            // 28. Rear building corridor lawn strip: Raised grass strip, storm drains, and foundation hedge (Photo 68)
+            RenderShot(cam, "render_28_vegetation_rear_corridor_lawn.png", new Vector3(-10.25f, 1.6f, 10.0f), new Vector3(-10.25f, 0.4f, 28.0f), 1280, 800);
+
             Object.DestroyImmediate(camObj);
             if (playerObj != null) playerObj.SetActive(true);
             if (playerCam != null) playerCam.SetActive(true);

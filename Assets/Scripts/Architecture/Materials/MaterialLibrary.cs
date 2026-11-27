@@ -99,9 +99,16 @@ namespace FicctModulo236.Architecture
             Textures.GetFoliageTexture(),
             new Vector2(4f, 4f), 0.18f, 0.0f, new Color(0.60f, 0.75f, 0.55f));
 
+        public Material FoliageSunlit => GetOrCreateTextured("FoliageSunlit",
+            Textures.GetFoliageTexture(),
+            new Vector2(4f, 4f), 0.22f, 0.0f, new Color(1.15f, 1.25f, 0.78f));
+
         public Material TreeTrunk => GetOrCreateTextured("TreeTrunk",
-            Textures.GetPalmBarkTexture(),
-            new Vector2(1f, 4f), 0.10f, 0.0f, new Color(0.38f, 0.28f, 0.20f));
+            Textures.GetCraggyBarkTexture(),
+            new Vector2(1f, 3f), 0.08f, 0.0f);
+
+        public Material WildflowerWhite => GetOrCreate("WildflowerWhite", new Color(0.96f, 0.96f, 0.92f), 0.30f, 0.0f);
+        public Material WildflowerYellow => GetOrCreate("WildflowerYellow", new Color(0.98f, 0.88f, 0.20f), 0.30f, 0.0f);
 
         public Material PalmTrunk => GetOrCreateTextured("PalmTrunk",
             Textures.GetPalmBarkTexture(),

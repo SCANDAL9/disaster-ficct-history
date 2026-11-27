@@ -70,6 +70,7 @@ namespace FicctModulo236.Architecture
             { "GrassGreen", new PbrDefinition { ResourcePath = "PBR/Grass_Lawn", Tiling = new Vector2(24f, 24f) } },
             { "FoliageGreen", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(4f, 4f) } },
             { "FoliageDark", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(4f, 4f), Tint = new Color(0.65f, 0.80f, 0.60f) } },
+            { "FoliageSunlit", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(4f, 4f), Tint = new Color(1.15f, 1.25f, 0.78f) } },
             { "PalmTrunk", new PbrDefinition { ResourcePath = "PBR/Palm_Bark", Tiling = new Vector2(1f, 8f) } },
             { "TreeTrunk", new PbrDefinition { ResourcePath = "PBR/Palm_Bark", Tiling = new Vector2(1f, 4f), Tint = new Color(0.55f, 0.42f, 0.32f) } },
             { "PalmCrownshaft", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(1f, 2f), Tint = new Color(0.20f, 0.60f, 0.22f) } },

@@ -452,6 +452,51 @@ namespace FicctModulo236.Architecture
             return tex;
         }
 
+        /// <summary>
+        /// Generates craggy, furrowed vertical bark texture for campus shade trees (Ficus / Tajibo) (Photos 55, 71).
+        /// </summary>
+        public Texture2D GetCraggyBarkTexture()
+        {
+            const string key = "Tex_CraggyBarkFurrows";
+            if (_textures.TryGetValue(key, out Texture2D existing)) return existing;
+
+            const int w = 128;
+            const int h = 256;
+            var tex = ProceduralCanvas2D.NewTex(key, w, h);
+
+            for (int y = 0; y < h; y++)
+            {
+                float yNorm = (float)y / h;
+                for (int x = 0; x < w; x++)
+                {
+                    // Vertical furrow channels with wandering sin-wave displacement
+                    float furrowOffset = Mathf.Sin(yNorm * 28f + x * 0.12f) * 4.5f;
+                    float fx = (x + furrowOffset) % 24f;
+                    float furrowDepth = Mathf.Clamp01(Mathf.Abs(fx - 12f) / 12f);
+
+                    float grain = (ProceduralCanvas2D.Hash01(x * 31 + y * 13) - 0.5f) * 0.08f;
+                    float knotHash = ProceduralCanvas2D.Hash01((x / 16) * 41 + (y / 32) * 67);
+
+                    // Deep furrow groove vs weathered ridge wood
+                    Color ridge = new Color(0.36f, 0.28f, 0.20f); // Warm weathered bark
+                    Color fissure = new Color(0.16f, 0.12f, 0.08f); // Deep fissure shadow
+                    Color c = Color.Lerp(fissure, ridge, furrowDepth + grain);
+
+                    // Occasional lichen / moss patch
+                    if (knotHash > 0.88f && furrowDepth > 0.4f)
+                    {
+                        c = Color.Lerp(c, new Color(0.32f, 0.38f, 0.22f), 0.30f);
+                    }
+
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            _textures[key] = tex;
+            return tex;
+        }
+
         public Texture2D GetCrownshaftTexture()
         {
             const string key = "Tex_PalmCrownshaft";

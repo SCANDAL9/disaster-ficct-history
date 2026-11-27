@@ -221,82 +221,153 @@ namespace FicctModulo236.Architecture
         #region Campus Shade Trees
 
         /// <summary>
-        /// Botanical Santa Cruz campus shade tree (Ficus benjamina / Toborochi / Tajibo):
-        /// Flared root buttresses, multi-branching boughs, and hierarchical multi-tiered organic canopy.
+        /// Botanical Santa Cruz campus shade tree (Ficus benjamina / Toborochi / Tajibo) (Photos 55, 68, 71):
+        /// Flared root buttresses, craggy furrowed bark, multi-branching boughs, and hierarchical multi-tiered
+        /// organic canopy with leafy perimeter cards and 3-tier sunlight depth tones.
         /// </summary>
         public void BuildCampusShadeTree(Transform parent, Vector3 basePos, float height, float crownRadius)
         {
             GameObject tree = MeshHelper.CreateGroup("CampusShadeTree", parent, basePos);
-            float trunkH = height * 0.42f;
+            float trunkH = height * 0.44f;
 
-            // 1. Flared root buttresses at ground level
-            for (int r = 0; r < 4; r++)
+            // 1. Flared root buttresses at ground level (6 organic radiating root flares)
+            for (int r = 0; r < 6; r++)
             {
-                float rAngle = (r * 90f + 15f) * Mathf.Deg2Rad;
-                Vector3 rootDir = new Vector3(Mathf.Cos(rAngle) * 0.45f, 0.12f, Mathf.Sin(rAngle) * 0.45f);
-                MeshHelper.CreateBox($"Buttress_{r}", tree.transform,
-                    rootDir, new Vector3(0.18f, 0.24f, 0.45f), _mats.TreeTrunk, false);
+                float rAngle = (r * 60f + (r % 2) * 12f) * Mathf.Deg2Rad;
+                float rLen = 0.55f + (r % 3) * 0.15f;
+                Vector3 rootDir = new Vector3(Mathf.Cos(rAngle) * rLen * 0.5f, 0.10f, Mathf.Sin(rAngle) * rLen * 0.5f);
+                GameObject buttress = MeshHelper.CreateBox($"Buttress_{r}", tree.transform,
+                    rootDir, new Vector3(0.18f, 0.22f, rLen), _mats.TreeTrunk, false);
+                buttress.transform.localEulerAngles = new Vector3(-8f, rAngle * Mathf.Rad2Deg, 0f);
             }
 
-            // 2. Main trunk cylinder
-            MeshHelper.CreateCylinder("Trunk", tree.transform,
-                new Vector3(0f, trunkH * 0.5f, 0f), new Vector3(0.55f, trunkH * 0.5f, 0.55f), _mats.TreeTrunk);
+            // 2. Multi-segment gnarled trunk with natural taper and tilt
+            float segH = trunkH / 3f;
+            Vector3 p0 = Vector3.zero;
+            Vector3 p1 = new Vector3(0.04f, segH, 0.03f);
+            Vector3 p2 = new Vector3(-0.06f, segH * 2f, 0.05f);
+            Vector3 p3 = new Vector3(0.02f, trunkH, -0.02f);
 
-            // 3. Primary branching boughs (4 major structural limbs)
-            for (int b = 0; b < 4; b++)
+            MeshHelper.CreateCylinder("Trunk_Lower", tree.transform,
+                (p0 + p1) * 0.5f, new Vector3(0.68f, segH * 0.52f, 0.68f), _mats.TreeTrunk);
+            MeshHelper.CreateCylinder("Trunk_Mid", tree.transform,
+                (p1 + p2) * 0.5f, new Vector3(0.60f, segH * 0.52f, 0.60f), _mats.TreeTrunk);
+            MeshHelper.CreateCylinder("Trunk_Upper", tree.transform,
+                (p2 + p3) * 0.5f, new Vector3(0.52f, segH * 0.52f, 0.52f), _mats.TreeTrunk);
+
+            // 3. Primary branching boughs (5 major structural limbs radiating into canopy)
+            for (int b = 0; b < 5; b++)
             {
-                float bAngle = (b * 90f + b * 18f) * Mathf.Deg2Rad;
-                Vector3 bEnd = new Vector3(Mathf.Cos(bAngle) * crownRadius * 0.65f, trunkH + 1.2f, Mathf.Sin(bAngle) * crownRadius * 0.65f);
-                Vector3 bCenter = (new Vector3(0f, trunkH, 0f) + bEnd) * 0.5f;
+                float bAngle = (b * 72f + b * 15f) * Mathf.Deg2Rad;
+                float bDist = crownRadius * (0.60f + (b % 2) * 0.15f);
+                float bElev = trunkH + 0.85f + (b % 3) * 0.40f;
+                Vector3 bEnd = new Vector3(Mathf.Cos(bAngle) * bDist, bElev, Mathf.Sin(bAngle) * bDist);
+                Vector3 bCenter = (p3 + bEnd) * 0.5f;
 
+                float bLen = Vector3.Distance(p3, bEnd);
                 GameObject branch = MeshHelper.CreateCylinder($"Branch_{b}", tree.transform,
-                    bCenter, new Vector3(0.24f, 0.85f, 0.24f), _mats.TreeTrunk);
+                    bCenter, new Vector3(0.24f, bLen * 0.52f, 0.24f), _mats.TreeTrunk);
                 branch.transform.LookAt(tree.transform.position + bEnd);
 
                 // Secondary sub-branch extending further out into canopy
-                Vector3 subEnd = bEnd + new Vector3(Mathf.Cos(bAngle + 0.4f) * crownRadius * 0.35f, 0.8f, Mathf.Sin(bAngle + 0.4f) * crownRadius * 0.35f);
+                float subAngle = bAngle + ((b % 2 == 0) ? 0.35f : -0.35f);
+                Vector3 subEnd = bEnd + new Vector3(Mathf.Cos(subAngle) * crownRadius * 0.40f, 0.70f, Mathf.Sin(subAngle) * crownRadius * 0.40f);
                 Vector3 subCenter = (bEnd + subEnd) * 0.5f;
+                float subLen = Vector3.Distance(bEnd, subEnd);
+
                 GameObject subBranch = MeshHelper.CreateCylinder($"SubBranch_{b}", tree.transform,
-                    subCenter, new Vector3(0.14f, 0.55f, 0.14f), _mats.TreeTrunk);
+                    subCenter, new Vector3(0.14f, subLen * 0.52f, 0.14f), _mats.TreeTrunk);
                 subBranch.transform.LookAt(tree.transform.position + subEnd);
             }
 
-            // 4. Hierarchical multi-scale canopy puffs with natural leaf volume distribution
+            // 4. Hierarchical multi-scale canopy pods (28 organic leaf clusters with 3-tier lighting)
             Vector3[] canopyPuffs =
             {
-                // Central lower core
-                new Vector3(0f, trunkH + crownRadius * 0.65f, 0f),
-                // Outer ring lower/mid
-                new Vector3(crownRadius * 0.70f, trunkH + crownRadius * 0.45f, crownRadius * 0.30f),
-                new Vector3(-crownRadius * 0.65f, trunkH + crownRadius * 0.50f, -crownRadius * 0.35f),
-                new Vector3(0.30f, trunkH + crownRadius * 0.42f, crownRadius * 0.75f),
-                new Vector3(-0.35f, trunkH + crownRadius * 0.48f, -crownRadius * 0.70f),
-                // Mid-tier offset clusters
-                new Vector3(crownRadius * 0.45f, trunkH + crownRadius * 0.80f, -crownRadius * 0.40f),
-                new Vector3(-crownRadius * 0.40f, trunkH + crownRadius * 0.82f, crownRadius * 0.45f),
-                new Vector3(-crownRadius * 0.55f, trunkH + crownRadius * 0.75f, 0.10f),
-                new Vector3(crownRadius * 0.55f, trunkH + crownRadius * 0.72f, -0.15f),
-                // Upper crown dome
-                new Vector3(0.15f, trunkH + crownRadius * 1.10f, 0.10f),
-                new Vector3(-0.15f, trunkH + crownRadius * 1.05f, -0.12f),
-                new Vector3(0f, trunkH + crownRadius * 1.25f, 0f)
+                // Deep core pods (shadow base)
+                new Vector3(0f, trunkH + crownRadius * 0.45f, 0f),
+                new Vector3(crownRadius * 0.30f, trunkH + crownRadius * 0.40f, crownRadius * 0.25f),
+                new Vector3(-crownRadius * 0.28f, trunkH + crownRadius * 0.42f, -crownRadius * 0.22f),
+
+                // Lower perimeter spreading pods
+                new Vector3(crownRadius * 0.75f, trunkH + crownRadius * 0.50f, 0.10f),
+                new Vector3(-crownRadius * 0.72f, trunkH + crownRadius * 0.48f, -0.15f),
+                new Vector3(0.12f, trunkH + crownRadius * 0.52f, crownRadius * 0.78f),
+                new Vector3(-0.18f, trunkH + crownRadius * 0.46f, -crownRadius * 0.74f),
+                new Vector3(crownRadius * 0.55f, trunkH + crownRadius * 0.55f, crownRadius * 0.55f),
+                new Vector3(-crownRadius * 0.52f, trunkH + crownRadius * 0.52f, crownRadius * 0.52f),
+                new Vector3(crownRadius * 0.58f, trunkH + crownRadius * 0.50f, -crownRadius * 0.50f),
+                new Vector3(-crownRadius * 0.54f, trunkH + crownRadius * 0.48f, -crownRadius * 0.56f),
+
+                // Mid-tier volume clusters
+                new Vector3(0f, trunkH + crownRadius * 0.80f, 0f),
+                new Vector3(crownRadius * 0.45f, trunkH + crownRadius * 0.82f, crownRadius * 0.20f),
+                new Vector3(-crownRadius * 0.42f, trunkH + crownRadius * 0.85f, -crownRadius * 0.25f),
+                new Vector3(crownRadius * 0.20f, trunkH + crownRadius * 0.80f, -crownRadius * 0.45f),
+                new Vector3(-crownRadius * 0.22f, trunkH + crownRadius * 0.84f, crownRadius * 0.42f),
+                new Vector3(crownRadius * 0.52f, trunkH + crownRadius * 0.78f, -0.10f),
+                new Vector3(-crownRadius * 0.48f, trunkH + crownRadius * 0.80f, 0.12f),
+
+                // Upper crown dome (sunlit highlights)
+                new Vector3(crownRadius * 0.25f, trunkH + crownRadius * 1.05f, 0.15f),
+                new Vector3(-crownRadius * 0.22f, trunkH + crownRadius * 1.08f, -0.12f),
+                new Vector3(0.10f, trunkH + crownRadius * 1.12f, crownRadius * 0.28f),
+                new Vector3(-0.12f, trunkH + crownRadius * 1.10f, -crownRadius * 0.25f),
+                new Vector3(0f, trunkH + crownRadius * 1.28f, 0f),
+
+                // Outer asymmetric canopy extensions for organic silhouette
+                new Vector3(crownRadius * 0.82f, trunkH + crownRadius * 0.65f, crownRadius * 0.28f),
+                new Vector3(-crownRadius * 0.80f, trunkH + crownRadius * 0.68f, -crownRadius * 0.32f),
+                new Vector3(crownRadius * 0.25f, trunkH + crownRadius * 0.62f, -crownRadius * 0.82f),
+                new Vector3(-crownRadius * 0.30f, trunkH + crownRadius * 0.66f, crownRadius * 0.80f),
+                new Vector3(0f, trunkH + crownRadius * 1.18f, crownRadius * 0.18f)
             };
 
-            float[] scales = { 1.25f, 1.05f, 1.00f, 0.98f, 0.95f, 0.92f, 0.90f, 0.88f, 0.86f, 0.85f, 0.82f, 0.75f };
+            float[] podScales =
+            {
+                1.15f, 0.95f, 0.92f,
+                0.90f, 0.88f, 0.92f, 0.86f, 0.85f, 0.82f, 0.84f, 0.80f,
+                1.20f, 0.98f, 0.95f, 0.92f, 0.94f, 0.88f, 0.86f,
+                0.95f, 0.92f, 0.90f, 0.88f, 0.98f,
+                0.78f, 0.75f, 0.76f, 0.74f, 0.82f
+            };
 
             for (int i = 0; i < canopyPuffs.Length; i++)
             {
-                GameObject puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                puff.name = $"LeafCluster_{i}";
-                puff.transform.SetParent(tree.transform, false);
-                puff.transform.localPosition = canopyPuffs[i];
+                GameObject pod = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                pod.name = $"LeafPod_{i}";
+                pod.transform.SetParent(tree.transform, false);
+                pod.transform.localPosition = canopyPuffs[i];
 
-                float s = crownRadius * scales[i];
-                // Slightly flattened organic ellipsoid
-                puff.transform.localScale = new Vector3(s * 1.45f, s * 0.88f, s * 1.45f);
+                float s = crownRadius * podScales[i];
+                // Slightly flattened organic ellipsoid with randomized aspect ratio
+                float xStretch = s * (1.15f + ((i * 7) % 5) * 0.08f);
+                float ySquash = s * (0.72f + ((i * 11) % 4) * 0.06f);
+                float zStretch = s * (1.12f + ((i * 13) % 5) * 0.08f);
+                pod.transform.localScale = new Vector3(xStretch, ySquash, zStretch);
 
-                // Alternating tone creates depth and light-filtration
-                puff.GetComponent<MeshRenderer>().sharedMaterial = i % 2 == 0 ? _mats.FoliageGreen : _mats.FoliageDark;
+                // Organic rotation breaks up uniform spherical shading
+                pod.transform.localEulerAngles = new Vector3((i * 23) % 45, (i * 47) % 180, (i * 31) % 45);
+
+                // Material selection: Deep core (dark), Mid volume (lush green), Upper/sunlit (sunlit bright)
+                Material podMat;
+                if (i < 3)
+                    podMat = _mats.FoliageDark;
+                else if (i >= 18 && i <= 22)
+                    podMat = _mats.FoliageSunlit;
+                else
+                    podMat = (i % 3 == 0) ? _mats.FoliageDark : ((i % 3 == 1) ? _mats.FoliageGreen : _mats.FoliageSunlit);
+
+                pod.GetComponent<MeshRenderer>().sharedMaterial = podMat;
+
+                // 5. Leafy perimeter cards: Crossed quads around outer pods to break up smooth spherical silhouettes
+                if (i >= 3 && i % 2 == 0)
+                {
+                    GameObject cardGroup = MeshHelper.CreateGroup($"LeafCards_{i}", pod.transform, Vector3.zero);
+                    float cardS = 0.55f;
+                    MeshHelper.CreateBox("Card_A", cardGroup.transform,
+                        Vector3.zero, new Vector3(cardS * 1.8f, cardS * 0.04f, cardS * 1.8f), podMat, false);
+                    cardGroup.transform.localEulerAngles = new Vector3((i * 19) % 35, (i * 37) % 90, (i * 13) % 35);
+                }
             }
         }
 
@@ -377,28 +448,89 @@ namespace FicctModulo236.Architecture
 
         #endregion
 
-        #region 3D Grass Tufts
+        #region 3D Grass Tufts & Lawn Fields
 
         /// <summary>
-        /// Builds an organic 3D grass tuft clump composed of interlocking crossed blades.
-        /// Breaks up the harsh geometric boundary between concrete/brick paving and grass lawns.
+        /// Builds an organic 3D grass tuft clump composed of interlocking crossed blades with outward splay
+        /// and occasional tropical wildflower heads (dandelion yellow / clover white) (Photos 55, 68, 71).
         /// </summary>
-        public void BuildGrassTuft(Transform parent, Vector3 pos, float scale = 1.0f)
+        public void BuildGrassTuft(Transform parent, Vector3 pos, float scale = 1.0f, bool allowFlower = true)
         {
             GameObject tuft = MeshHelper.CreateGroup("GrassTuft", parent, pos);
 
             float bladeH = 0.22f * scale;
-            float bladeW = 0.20f * scale;
-            float bladeT = 0.015f * scale;
+            float bladeW = 0.18f * scale;
+            float bladeT = 0.012f * scale;
 
-            float[] bladeAngles = { 0f, 45f, 90f, 135f };
+            // 6 radial interlocking blade angles with outward splay
+            float[] bladeAngles = { 0f, 30f, 60f, 90f, 120f, 150f };
             for (int i = 0; i < bladeAngles.Length; i++)
             {
-                GameObject bladeGroup = MeshHelper.CreateGroup($"BladeGroup_{i}", tuft.transform, new Vector3(0f, bladeH * 0.5f, 0f));
-                bladeGroup.transform.localEulerAngles = new Vector3(0f, bladeAngles[i], (i % 2 == 0) ? 6f : -6f);
+                float splay = ((i % 2 == 0) ? 9f : -9f) + ((i % 3 == 0) ? 4f : -3f);
+                float hJitter = bladeH * (0.85f + (i % 3) * 0.12f);
+
+                GameObject bladeGroup = MeshHelper.CreateGroup($"BladeGroup_{i}", tuft.transform, new Vector3(0f, hJitter * 0.5f, 0f));
+                bladeGroup.transform.localEulerAngles = new Vector3(splay, bladeAngles[i], (i % 2 == 0) ? 5f : -5f);
 
                 MeshHelper.CreateBox($"Blade_{i}", bladeGroup.transform,
-                    Vector3.zero, new Vector3(bladeW, bladeH, bladeT), _mats.GrassGreen, false);
+                    Vector3.zero, new Vector3(bladeW, hJitter, bladeT), _mats.GrassGreen, false);
+            }
+
+            // Occasional tropical weed / wildflower head (clover white or tropical dandelion yellow)
+            if (allowFlower && (Mathf.Abs(pos.x * 17.3f + pos.z * 31.7f) % 1.0f) > 0.78f)
+            {
+                bool isYellow = (Mathf.Abs(pos.x * 43.1f + pos.z * 11.9f) % 1.0f) > 0.5f;
+                Material flowerMat = isYellow ? _mats.WildflowerYellow : _mats.WildflowerWhite;
+
+                Vector3 flowerOffset = new Vector3(
+                    (Mathf.Sin(pos.x * 5f) - 0.5f) * 0.06f,
+                    bladeH * 1.05f,
+                    (Mathf.Cos(pos.z * 5f) - 0.5f) * 0.06f);
+
+                GameObject flower = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                flower.name = "FlowerHead";
+                flower.transform.SetParent(tuft.transform, false);
+                flower.transform.localPosition = flowerOffset;
+                flower.transform.localScale = new Vector3(0.045f, 0.040f, 0.045f) * scale;
+                flower.GetComponent<MeshRenderer>().sharedMaterial = flowerMat;
+            }
+        }
+
+        /// <summary>
+        /// Distributes a 2D field of 3D grass tufts across a campus lawn area with natural density variation (Photos 68, 71).
+        /// </summary>
+        public void BuildGrassField(Transform parent, Vector3 center, Vector2 size, int count, float minScale = 0.85f, float maxScale = 1.35f)
+        {
+            GameObject field = MeshHelper.CreateGroup("GrassField", parent, center);
+            float halfW = size.x * 0.5f;
+            float halfL = size.y * 0.5f;
+
+            for (int i = 0; i < count; i++)
+            {
+                // Pseudo-random 2D jitter with golden ratio distribution
+                float u = ((i * 0.6180339887f) % 1.0f) * 2f - 1f;
+                float v = ((i * 0.4142135623f) % 1.0f) * 2f - 1f;
+
+                Vector3 localPos = new Vector3(u * halfW, 0f, v * halfL);
+                float s = Mathf.Lerp(minScale, maxScale, Mathf.Abs(Mathf.Sin(i * 13.7f)));
+
+                BuildGrassTuft(field.transform, localPos, s);
+            }
+        }
+
+        /// <summary>
+        /// Spawns low weed/grass sprouts emerging from brick paving seams (Photos 55, 71).
+        /// </summary>
+        public void BuildBrickSeamWeeds(Transform parent, Vector3 startPos, Vector3 endPos, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Mathf.Max(1, count - 1);
+                Vector3 baseP = Vector3.Lerp(startPos, endPos, t);
+                float jitter = (Mathf.Sin(i * 19.3f) - 0.5f) * 0.15f;
+                Vector3 pos = baseP + new Vector3(jitter, 0.01f, jitter * 0.5f);
+
+                BuildGrassTuft(parent, pos, 0.45f + (i % 3) * 0.10f, false);
             }
         }
 
