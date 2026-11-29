@@ -72,6 +72,7 @@ namespace FicctModulo236.Architecture
             { "GraniteSpeckled", new PbrDefinition { ResourcePath = "PBR/Granite002A_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(0.530973f, 0.548114f, 0.584664f) } },
             { "OldBuildingWall", new PbrDefinition { ResourcePath = "PBR/Plaster001_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(1.008389f, 0.990165f, 0.944876f) } },
             { "Building225Grey", new PbrDefinition { ResourcePath = "PBR/Concrete014_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(0.612307f, 0.629534f, 0.689937f) } },
+            { "CorkBoard", new PbrDefinition { ResourcePath = "PBR/Cork001_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(0.956766f, 1.063511f, 0.859731f) } },
             { "RedBrickPlaza", new PbrDefinition { ResourcePath = "PBR/Brick_Plaza", Tiling = new Vector2(16f, 48f) } },
             { "TileFloor", new PbrDefinition { ResourcePath = "PBR/Tiles001_AmbientCG", Tiling = new Vector2(8f, 20f) } },
             { "BathroomTile", new PbrDefinition { ResourcePath = "PBR/Tiles001_AmbientCG", Tiling = new Vector2(4f, 4f) } },

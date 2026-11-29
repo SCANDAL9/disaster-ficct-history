@@ -150,6 +150,43 @@ class CampusPbrAssetsTests(unittest.TestCase):
             self.assertIn("textureType: 1", normal_import)
             self.assertIn("sRGBTexture: 0", mask_import)
 
+    def test_cork_board_uses_provenanced_cork_without_changing_procedural_material(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "CorkBoard",' in line), "")
+        asset = ROOT / "Assets/Resources/PBR/Cork001_AmbientCG"
+        source = (asset / "SOURCE.md").read_text(encoding="utf-8") if (asset / "SOURCE.md").is_file() else ""
+
+        self.assertIn(
+            'ResourcePath = "PBR/Cork001_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(0.956766f, 1.063511f, 0.859731f)',
+            mapping,
+        )
+        self.assertEqual(sum('{ "CorkBoard",' in line for line in switcher.splitlines()), 1)
+        self.assertIn('GetOrCreate("CorkBoard", new Color(0.72f, 0.54f, 0.35f), 0.10f, 0.0f)', material_library)
+        for unrelated in ("DarkMetal", "MetalGrate", "WhiteboardWriting", "RoyalBlue"):
+            self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
+
+        self.assertIn("Asset: Cork 001", source)
+        self.assertIn("https://ambientcg.com/view?id=Cork001", source)
+        self.assertIn("CC0", source)
+        self.assertIn("54e845caae513c86d244fefe794e27140317eb91642f88937afedfded2032c82", source)
+        self.assertIn("AmbientOcclusion", source)
+        self.assertIn("no metalness map", source)
+        for filename in ("albedo.jpg", "normal.jpg", "mask.png"):
+            self.assertTrue((asset / filename).is_file(), f"Missing {filename}")
+            expected_line = next((line for line in source.splitlines() if line.startswith(f"- `{filename}` — ")), "")
+            self.assertTrue(expected_line, f"Missing recorded hash for {filename}")
+            expected_hash = expected_line.split("`")[3]
+            self.assertEqual(hashlib.sha256((asset / filename).read_bytes()).hexdigest(), expected_hash)
+
+        albedo_import = (asset / "albedo.jpg.meta").read_text(encoding="utf-8")
+        normal_import = (asset / "normal.jpg.meta").read_text(encoding="utf-8")
+        mask_import = (asset / "mask.png.meta").read_text(encoding="utf-8")
+        self.assertIn("sRGBTexture: 1", albedo_import)
+        self.assertIn("sRGBTexture: 0", normal_import)
+        self.assertIn("textureType: 1", normal_import)
+        self.assertIn("sRGBTexture: 0", mask_import)
+
     def test_building225_grey_uses_concrete_only_on_facade_corner(self):
         switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
         material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
@@ -217,7 +254,7 @@ class CampusPbrAssetsTests(unittest.TestCase):
         )
         self.assertEqual(sum('{ "GraniteSpeckled",' in line for line in switcher.splitlines()), 1)
         self.assertIn('Textures.GetGraniteTexture(), new Vector2(4f, 4f), 0.75f, 0.10f', material_library)
-        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate", "CorkBoard", "StudyTableTerracotta"):
+        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate", "StudyTableTerracotta"):
             self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
 
         self.assertIn("Asset: Granite 002 A", source)
