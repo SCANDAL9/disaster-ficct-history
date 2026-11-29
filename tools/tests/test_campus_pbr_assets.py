@@ -161,3 +161,40 @@ class CampusPbrAssetsTests(unittest.TestCase):
         )
         self.assertIn('GetOrCreate("PorticoGray", new Color(0.28f, 0.30f, 0.32f)', material_library)
         self.assertIn("https://ambientcg.com/view?id=Concrete014", (ROOT / "Assets/Resources/PBR/Concrete014_AmbientCG/SOURCE.md").read_text(encoding="utf-8"))
+
+    def test_chrome_metal_uses_provenanced_metal045a_without_broadening_metal_mappings(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "ChromeMetal",' in line), "")
+        asset = ROOT / "Assets/Resources/PBR/Metal045A_AmbientCG"
+        source = (asset / "SOURCE.md").read_text(encoding="utf-8")
+
+        self.assertIn('ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one', mapping)
+        self.assertIn('GetOrCreate("ChromeMetal", new Color(0.92f, 0.94f, 0.96f)', material_library)
+        for unrelated in ("AluminumMetal", "DarkMetal", "WroughtIron", "MetalGrate", "WaterFountainSteel"):
+            self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
+
+        self.assertIn("Asset: Metal 045 A", source)
+        self.assertIn("https://ambientcg.com/view?id=Metal045A", source)
+        self.assertIn("CC0", source)
+        self.assertIn("Metal045A_1K-JPG.zip", source)
+        self.assertIn("fb24e1e935344917a72d63a6864fc32e8eb4a7cfccbce6eb89e36244a4ba7e0e", source)
+        self.assertIn("no AO map", source)
+
+        output_hashes = {}
+        for line in source.splitlines():
+            if line.startswith("- `"):
+                parts = line.split("`")
+                if len(parts) == 5:
+                    output_hashes[parts[1]] = parts[3]
+        self.assertEqual(set(output_hashes), {"albedo.jpg", "normal.jpg", "mask.png"})
+        self.assertTrue((asset.with_suffix(".meta")).is_file())
+        for filename in ("albedo.jpg", "normal.jpg", "mask.png"):
+            self.assertTrue((asset / f"{filename}.meta").is_file())
+            self.assertEqual(output_hashes[filename], hashlib.sha256((asset / filename).read_bytes()).hexdigest())
+
+        self.assertIn("sRGBTexture: 1", (asset / "albedo.jpg.meta").read_text(encoding="utf-8"))
+        normal_import = (asset / "normal.jpg.meta").read_text(encoding="utf-8")
+        self.assertIn("sRGBTexture: 0", normal_import)
+        self.assertIn("textureType: 1", normal_import)
+        self.assertIn("sRGBTexture: 0", (asset / "mask.png.meta").read_text(encoding="utf-8"))
