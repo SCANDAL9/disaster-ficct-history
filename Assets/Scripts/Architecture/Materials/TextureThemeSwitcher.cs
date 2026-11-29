@@ -65,13 +65,13 @@ namespace FicctModulo236.Architecture
 
         private static readonly Dictionary<string, PbrDefinition> SurfaceMapping = new Dictionary<string, PbrDefinition>
         {
-            { "WhiteConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete_White", Tiling = new Vector2(2f, 2f) } },
-            { "WarmWall", new PbrDefinition { ResourcePath = "PBR/Concrete_White", Tiling = new Vector2(2f, 2f), Tint = new Color(0.96f, 0.95f, 0.93f) } },
-            { "LightGreyConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete_White", Tiling = new Vector2(2f, 2f), Tint = new Color(0.85f, 0.85f, 0.85f) } },
+            { "WhiteConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete014_AmbientCG", Tiling = new Vector2(2f, 2f) } },
+            { "WarmWall", new PbrDefinition { ResourcePath = "PBR/Concrete014_AmbientCG", Tiling = new Vector2(2f, 2f), Tint = new Color(0.96f, 0.95f, 0.93f) } },
+            { "LightGreyConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete014_AmbientCG", Tiling = new Vector2(2f, 2f), Tint = new Color(0.85f, 0.85f, 0.85f) } },
             { "RedBrickPlaza", new PbrDefinition { ResourcePath = "PBR/Brick_Plaza", Tiling = new Vector2(16f, 48f) } },
-            { "TileFloor", new PbrDefinition { ResourcePath = "PBR/Tiles_Corridor", Tiling = new Vector2(8f, 20f) } },
-            { "BathroomTile", new PbrDefinition { ResourcePath = "PBR/Tiles_Corridor", Tiling = new Vector2(4f, 4f) } },
-            { "AsphaltRoad", new PbrDefinition { ResourcePath = "PBR/Asphalt_Road", Tiling = new Vector2(8f, 24f) } },
+            { "TileFloor", new PbrDefinition { ResourcePath = "PBR/Tiles001_AmbientCG", Tiling = new Vector2(8f, 20f) } },
+            { "BathroomTile", new PbrDefinition { ResourcePath = "PBR/Tiles001_AmbientCG", Tiling = new Vector2(4f, 4f) } },
+            { "AsphaltRoad", new PbrDefinition { ResourcePath = "PBR/Clean_Asphalt", Tiling = new Vector2(8f, 24f) } },
             { "CampusRoadSurface", new PbrDefinition { ResourcePath = "PBR/Clean_Asphalt", Tiling = new Vector2(1.90f, 1.90f) } },
             { "CampusPavement", new PbrDefinition { ResourcePath = "PBR/Concrete_Pavement_02", Tiling = new Vector2(1.67f, 1.67f) } },
             { "CampusLandscapeGrass", new PbrDefinition { ResourcePath = "PBR/Grass001_AmbientCG", Tiling = Vector2.one } },

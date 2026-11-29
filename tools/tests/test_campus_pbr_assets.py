@@ -1,3 +1,4 @@
+import hashlib
 import unittest
 from pathlib import Path
 
@@ -21,8 +22,8 @@ class CampusPbrAssetsTests(unittest.TestCase):
             self.assertIn(f"https://polyhaven.com/a/{asset_id}", source)
             self.assertIn("CC0", source)
 
-        self.assertIn('{ "AsphaltRoad", new PbrDefinition { ResourcePath = "PBR/Asphalt_Road"', switcher)
-        self.assertIn('{ "WhiteConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete_White"', switcher)
+        self.assertIn('{ "AsphaltRoad", new PbrDefinition { ResourcePath = "PBR/Clean_Asphalt"', switcher)
+        self.assertIn('{ "WhiteConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete014_AmbientCG"', switcher)
         self.assertTrue((ROOT / "Assets/Resources/PBR/Asphalt_Road").is_dir())
         self.assertTrue((ROOT / "Assets/Resources/PBR/Concrete_White").is_dir())
 
@@ -76,3 +77,75 @@ class CampusPbrAssetsTests(unittest.TestCase):
         self.assertIn("Opacity map in alpha", leaf_source)
         self.assertIn("alphaIsTransparency: 1", leaf_import)
         self.assertIn("mipMapsPreserveCoverage: 1", leaf_import)
+
+    def test_initial_surface_mappings_use_provenanced_sources(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        replacements = {
+            "WhiteConcrete": "Concrete014_AmbientCG",
+            "WarmWall": "Concrete014_AmbientCG",
+            "LightGreyConcrete": "Concrete014_AmbientCG",
+            "RedBrickPlaza": "Brick_Plaza",
+            "TileFloor": "Tiles001_AmbientCG",
+            "BathroomTile": "Tiles001_AmbientCG",
+            "AsphaltRoad": "Clean_Asphalt",
+            "WoodBrown": "Wood_Dark",
+            "DarkWoodDoor": "Wood_Dark",
+            "CorrugatedRoof": "Metal_Roof",
+            "CampusBlueRoof": "Metal_Roof",
+        }
+        for material, folder in replacements.items():
+            mapping = next((line for line in switcher.splitlines() if f'{{ "{material}",' in line), "")
+            self.assertIn(f'ResourcePath = "PBR/{folder}"', mapping, f"Unexpected PBR source for {material}")
+
+        for unverified in ("Concrete_White", "Tiles_Corridor", "Asphalt_Road"):
+            self.assertTrue((ROOT / "Assets/Resources/PBR" / unverified).is_dir(), f"Legacy folder removed: {unverified}")
+            self.assertNotIn(f'ResourcePath = "PBR/{unverified}"', switcher)
+
+        verified_legacy = {
+            "Brick_Plaza": ("Red Brick Pavers", "red_brick_pavers"),
+            "Wood_Dark": ("Dark Wood", "dark_wood"),
+            "Metal_Roof": ("Corrugated Iron 02", "corrugated_iron_02"),
+        }
+        for folder, (asset_name, asset_id) in verified_legacy.items():
+            source = (ROOT / "Assets/Resources/PBR" / folder / "SOURCE.md").read_text(encoding="utf-8")
+            self.assertIn(f"Asset: {asset_name}", source)
+            self.assertIn(f"{asset_id}", source)
+            self.assertIn("CC0", source)
+
+        assets = (
+            "Concrete014_AmbientCG",
+            "Tiles001_AmbientCG",
+            "Clean_Asphalt",
+        )
+        for folder in assets:
+            asset = ROOT / "Assets/Resources/PBR" / folder
+            for filename in ("albedo.jpg", "normal.jpg", "mask.png", "SOURCE.md"):
+                self.assertTrue((asset / filename).is_file(), f"Missing {folder}/{filename}")
+            self.assertIn("CC0", (asset / "SOURCE.md").read_text(encoding="utf-8"))
+
+        for folder in ("Concrete014_AmbientCG", "Tiles001_AmbientCG"):
+            asset = ROOT / "Assets/Resources/PBR" / folder
+            self.assertTrue((asset.with_suffix(".meta")).is_file(), f"Missing folder meta for {folder}")
+            source = (asset / "SOURCE.md").read_text(encoding="utf-8")
+            output_hashes = {}
+            for line in source.splitlines():
+                if line.startswith("- `"):
+                    parts = line.split("`")
+                    if len(parts) == 5:
+                        output_hashes[parts[1]] = parts[3]
+            self.assertEqual(set(output_hashes), {"albedo.jpg", "normal.jpg", "mask.png"})
+            for filename in ("albedo.jpg", "normal.jpg", "mask.png"):
+                self.assertEqual(
+                    output_hashes.get(filename),
+                    hashlib.sha256((asset / filename).read_bytes()).hexdigest(),
+                    f"Incorrect output hash for {folder}/{filename}",
+                )
+                self.assertTrue((asset / f"{filename}.meta").is_file(), f"Missing importer meta for {folder}/{filename}")
+
+            albedo_import = (asset / "albedo.jpg.meta").read_text(encoding="utf-8")
+            normal_import = (asset / "normal.jpg.meta").read_text(encoding="utf-8")
+            mask_import = (asset / "mask.png.meta").read_text(encoding="utf-8")
+            self.assertIn("sRGBTexture: 1", albedo_import)
+            self.assertIn("sRGBTexture: 0", normal_import)
+            self.assertIn("textureType: 1", normal_import)
+            self.assertIn("sRGBTexture: 0", mask_import)
