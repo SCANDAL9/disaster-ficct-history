@@ -171,7 +171,7 @@ class CampusPbrAssetsTests(unittest.TestCase):
 
         self.assertIn('ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one', mapping)
         self.assertIn('GetOrCreate("ChromeMetal", new Color(0.92f, 0.94f, 0.96f)', material_library)
-        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate", "WaterFountainSteel"):
+        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate"):
             self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
 
         self.assertIn("Asset: Metal 045 A", source)
@@ -199,6 +199,26 @@ class CampusPbrAssetsTests(unittest.TestCase):
         self.assertIn("textureType: 1", normal_import)
         self.assertIn("sRGBTexture: 0", (asset / "mask.png.meta").read_text(encoding="utf-8"))
 
+    def test_water_fountain_steel_reuses_metal045a_without_broadening_metal_mappings(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "WaterFountainSteel",' in line), "")
+        asset = ROOT / "Assets/Resources/PBR/Metal045A_AmbientCG"
+        source = (asset / "SOURCE.md").read_text(encoding="utf-8")
+
+        self.assertIn(
+            'ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.993f, 1.060f, 1.159f)',
+            mapping,
+        )
+        self.assertIn('GetOrCreate("WaterFountainSteel", new Color(0.78f, 0.80f, 0.82f)', material_library)
+        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate"):
+            self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
+
+        self.assertIn("Asset: Metal 045 A", source)
+        self.assertIn("https://ambientcg.com/view?id=Metal045A", source)
+        self.assertIn("CC0", source)
+        self.assertIn("no AO map", source)
+
     def test_wrought_iron_uses_provenanced_metal041a_without_broadening_metal_mappings(self):
         switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
         material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
@@ -211,7 +231,7 @@ class CampusPbrAssetsTests(unittest.TestCase):
             mapping,
         )
         self.assertIn('GetOrCreate("WroughtIron", new Color(0.12f, 0.13f, 0.14f)', material_library)
-        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate", "WaterFountainSteel"):
+        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate"):
             self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
 
         self.assertIn("Asset: Metal 041 A", source)

@@ -83,6 +83,7 @@ namespace FicctModulo236.Architecture
             { "CampusBlueRoof", new PbrDefinition { ResourcePath = "PBR/Metal_Roof", Tiling = new Vector2(12f, 4f), Tint = new Color(0.25f, 0.58f, 0.90f) } },
             { "ChromeMetal", new PbrDefinition { ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one } },
             { "WroughtIron", new PbrDefinition { ResourcePath = "PBR/Metal041A_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.168f, 0.178f, 0.191f) } },
+            { "WaterFountainSteel", new PbrDefinition { ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.993f, 1.060f, 1.159f) } },
             { "GrassGreen", new PbrDefinition { ResourcePath = "PBR/Grass001_AmbientCG", Tiling = new Vector2(24f, 24f) } },
             { "FoliageGreen", new PbrDefinition { ResourcePath = "PBR/LeafSet018_AmbientCG", Tiling = new Vector2(4f, 4f), AlphaClip = true } },
             { "FoliageDark", new PbrDefinition { ResourcePath = "PBR/LeafSet018_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(0.65f, 0.80f, 0.60f), AlphaClip = true } },
