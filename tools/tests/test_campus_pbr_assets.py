@@ -171,7 +171,7 @@ class CampusPbrAssetsTests(unittest.TestCase):
 
         self.assertIn('ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one', mapping)
         self.assertIn('GetOrCreate("ChromeMetal", new Color(0.92f, 0.94f, 0.96f)', material_library)
-        for unrelated in ("AluminumMetal", "DarkMetal", "WroughtIron", "MetalGrate", "WaterFountainSteel"):
+        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate", "WaterFountainSteel"):
             self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
 
         self.assertIn("Asset: Metal 045 A", source)
@@ -180,6 +180,47 @@ class CampusPbrAssetsTests(unittest.TestCase):
         self.assertIn("Metal045A_1K-JPG.zip", source)
         self.assertIn("fb24e1e935344917a72d63a6864fc32e8eb4a7cfccbce6eb89e36244a4ba7e0e", source)
         self.assertIn("no AO map", source)
+
+        output_hashes = {}
+        for line in source.splitlines():
+            if line.startswith("- `"):
+                parts = line.split("`")
+                if len(parts) == 5:
+                    output_hashes[parts[1]] = parts[3]
+        self.assertEqual(set(output_hashes), {"albedo.jpg", "normal.jpg", "mask.png"})
+        self.assertTrue((asset.with_suffix(".meta")).is_file())
+        for filename in ("albedo.jpg", "normal.jpg", "mask.png"):
+            self.assertTrue((asset / f"{filename}.meta").is_file())
+            self.assertEqual(output_hashes[filename], hashlib.sha256((asset / filename).read_bytes()).hexdigest())
+
+        self.assertIn("sRGBTexture: 1", (asset / "albedo.jpg.meta").read_text(encoding="utf-8"))
+        normal_import = (asset / "normal.jpg.meta").read_text(encoding="utf-8")
+        self.assertIn("sRGBTexture: 0", normal_import)
+        self.assertIn("textureType: 1", normal_import)
+        self.assertIn("sRGBTexture: 0", (asset / "mask.png.meta").read_text(encoding="utf-8"))
+
+    def test_wrought_iron_uses_provenanced_metal041a_without_broadening_metal_mappings(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "WroughtIron",' in line), "")
+        asset = ROOT / "Assets/Resources/PBR/Metal041A_AmbientCG"
+        source = (asset / "SOURCE.md").read_text(encoding="utf-8") if (asset / "SOURCE.md").is_file() else ""
+
+        self.assertIn(
+            'ResourcePath = "PBR/Metal041A_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.168f, 0.178f, 0.191f)',
+            mapping,
+        )
+        self.assertIn('GetOrCreate("WroughtIron", new Color(0.12f, 0.13f, 0.14f)', material_library)
+        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate", "WaterFountainSteel"):
+            self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
+
+        self.assertIn("Asset: Metal 041 A", source)
+        self.assertIn("https://ambientcg.com/view?id=Metal041A", source)
+        self.assertIn("CC0", source)
+        self.assertIn("Metal041A_1K-JPG.zip", source)
+        self.assertIn("81a973d9ef9b0627fb9240438c1d6f26b916683de23ae5a00cb6e990b9fdc895", source)
+        self.assertIn("1−roughness", source)
+        self.assertIn("AO map", source)
 
         output_hashes = {}
         for line in source.splitlines():
