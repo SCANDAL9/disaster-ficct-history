@@ -84,6 +84,7 @@ namespace FicctModulo236.Architecture
             { "ChromeMetal", new PbrDefinition { ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one } },
             { "BalconyRailingAluminum", new PbrDefinition { ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one, Tint = new Color(1.044f, 1.113f, 1.215f) } },
             { "WroughtIron", new PbrDefinition { ResourcePath = "PBR/Metal041A_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.168f, 0.178f, 0.191f) } },
+            { "EntranceDoorSteelFrame", new PbrDefinition { ResourcePath = "PBR/Metal041A_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.224f, 0.233f, 0.259f) } },
             { "WaterFountainSteel", new PbrDefinition { ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.993f, 1.060f, 1.159f) } },
             { "BronzePlaque", new PbrDefinition { ResourcePath = "PBR/Metal008_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.634f, 0.668f, 0.313f) } },
             { "GrassGreen", new PbrDefinition { ResourcePath = "PBR/Grass001_AmbientCG", Tiling = new Vector2(24f, 24f) } },

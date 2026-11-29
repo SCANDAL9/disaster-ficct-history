@@ -199,6 +199,36 @@ class CampusPbrAssetsTests(unittest.TestCase):
         self.assertIn("textureType: 1", normal_import)
         self.assertIn("sRGBTexture: 0", (asset / "mask.png.meta").read_text(encoding="utf-8"))
 
+    def test_entrance_steel_frame_uses_scoped_dark_metal_pbr(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        facility = (ROOT / "Assets/Scripts/Architecture/Builders/FacilityInteriorBuilder.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "EntranceDoorSteelFrame",' in line), "")
+        source = (ROOT / "Assets/Resources/PBR/Metal041A_AmbientCG/SOURCE.md").read_text(encoding="utf-8")
+
+        self.assertIn(
+            'ResourcePath = "PBR/Metal041A_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.224f, 0.233f, 0.259f)',
+            mapping,
+        )
+        self.assertIn(
+            'GetOrCreate("EntranceDoorSteelFrame", new Color(0.16f, 0.17f, 0.19f), 0.48f, 0.68f)',
+            material_library,
+        )
+        self.assertIn("https://ambientcg.com/view?id=Metal041A", source)
+        self.assertIn("CC0", source)
+
+        frame_start = facility.index("// 2. Entrance Glass Doors and Steel Frame")
+        frame_end = facility.index("// Glass Panels", frame_start)
+        frame = facility[frame_start:frame_end]
+        self.assertEqual(frame.count("_mats.EntranceDoorSteelFrame"), 3)
+        for component in ("Marco_Izq", "Marco_Der", "Marco_Dintel"):
+            self.assertIn(f'MeshHelper.CreateBox("{component}"', frame)
+        self.assertNotIn("_mats.DarkMetal", frame)
+        self.assertIn("_mats.DarkMetal", facility[:frame_start] + facility[frame_end:])
+
+        for unrelated in ("DarkMetal", "AluminumMetal", "MetalGrate"):
+            self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
+
     def test_balcony_railing_uses_scoped_silver_pbr_without_remapping_global_aluminum(self):
         switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
         material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")

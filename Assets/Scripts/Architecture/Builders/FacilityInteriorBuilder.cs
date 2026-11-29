@@ -1009,13 +1009,13 @@ namespace FicctModulo236.Architecture
             // Frame posts
             MeshHelper.CreateBox("Marco_Izq", glassDoors.transform,
                 new Vector3(-1.20f, fy + 1.25f, zStart + 0.80f),
-                new Vector3(0.10f, 2.50f, 0.10f), _mats.DarkMetal);
+                new Vector3(0.10f, 2.50f, 0.10f), _mats.EntranceDoorSteelFrame);
             MeshHelper.CreateBox("Marco_Der", glassDoors.transform,
                 new Vector3(2.00f, fy + 1.25f, zStart + 0.80f),
-                new Vector3(0.10f, 2.50f, 0.10f), _mats.DarkMetal);
+                new Vector3(0.10f, 2.50f, 0.10f), _mats.EntranceDoorSteelFrame);
             MeshHelper.CreateBox("Marco_Dintel", glassDoors.transform,
                 new Vector3(0.40f, fy + 2.45f, zStart + 0.80f),
-                new Vector3(3.20f, 0.10f, 0.10f), _mats.DarkMetal);
+                new Vector3(3.20f, 0.10f, 0.10f), _mats.EntranceDoorSteelFrame);
             // Glass Panels
             MeshHelper.CreateBox("Vidrio_Puerta_1", glassDoors.transform,
                 new Vector3(-0.35f, fy + 1.20f, zStart + 0.80f),

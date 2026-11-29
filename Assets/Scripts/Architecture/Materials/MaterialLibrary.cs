@@ -47,6 +47,7 @@ namespace FicctModulo236.Architecture
         public Material AluminumMetal => GetOrCreate("AluminumMetal", new Color(0.82f, 0.84f, 0.86f), 0.65f, 0.35f);
         public Material BalconyRailingAluminum => GetOrCreate("BalconyRailingAluminum", new Color(0.82f, 0.84f, 0.86f), 0.65f, 0.35f);
         public Material DarkMetal => GetOrCreate("DarkMetal", new Color(0.16f, 0.17f, 0.19f), 0.48f, 0.68f);
+        public Material EntranceDoorSteelFrame => GetOrCreate("EntranceDoorSteelFrame", new Color(0.16f, 0.17f, 0.19f), 0.48f, 0.68f);
         public Material WoodBrown => GetOrCreate("WoodBrown", new Color(0.36f, 0.21f, 0.12f), 0.35f, 0.0f);
         public Material DarkWoodDoor => GetOrCreate("DarkWoodDoor", new Color(0.28f, 0.16f, 0.10f), 0.32f, 0.0f);
         public Material CreamElevatorDoor => GetOrCreate("CreamElevatorDoor", new Color(0.84f, 0.83f, 0.77f), 0.42f, 0.28f);
