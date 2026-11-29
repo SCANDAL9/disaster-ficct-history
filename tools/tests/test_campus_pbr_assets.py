@@ -199,6 +199,49 @@ class CampusPbrAssetsTests(unittest.TestCase):
         self.assertIn("textureType: 1", normal_import)
         self.assertIn("sRGBTexture: 0", (asset / "mask.png.meta").read_text(encoding="utf-8"))
 
+    def test_bronze_plaque_uses_provenanced_metal008_without_broadening_metal_mappings(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "BronzePlaque",' in line), "")
+        asset = ROOT / "Assets/Resources/PBR/Metal008_AmbientCG"
+        source = (asset / "SOURCE.md").read_text(encoding="utf-8") if (asset / "SOURCE.md").is_file() else ""
+
+        self.assertIn(
+            'ResourcePath = "PBR/Metal008_AmbientCG", Tiling = Vector2.one, Tint = new Color(0.634f, 0.668f, 0.313f)',
+            mapping,
+        )
+        self.assertIn('GetOrCreateTextured("BronzePlaque",', material_library)
+        self.assertIn('Textures.GetBronzePlaqueTexture(), Vector2.one, 0.45f, 0.40f', material_library)
+        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate"):
+            self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
+
+        self.assertIn("Asset: Metal 008", source)
+        self.assertIn("https://ambientcg.com/view?id=Metal008", source)
+        self.assertIn("CC0", source)
+        self.assertIn("Metal008_1K-JPG.zip", source)
+        self.assertIn("d8f6b8492944cfdcb9044016b7a73f2a7e7d8c36009778585bd2f88570ca0ba2", source)
+        self.assertIn("NormalGL", source)
+        self.assertIn("no AO map", source)
+        self.assertIn("Official API dimensions: 0 × 0 × 0", source)
+
+        output_hashes = {}
+        for line in source.splitlines():
+            if line.startswith("- `"):
+                parts = line.split("`")
+                if len(parts) == 5:
+                    output_hashes[parts[1]] = parts[3]
+        self.assertEqual(set(output_hashes), {"albedo.jpg", "normal.jpg", "mask.png"})
+        self.assertTrue(asset.with_suffix(".meta").is_file())
+        for filename in ("albedo.jpg", "normal.jpg", "mask.png"):
+            self.assertTrue((asset / f"{filename}.meta").is_file())
+            self.assertEqual(output_hashes[filename], hashlib.sha256((asset / filename).read_bytes()).hexdigest())
+
+        self.assertIn("sRGBTexture: 1", (asset / "albedo.jpg.meta").read_text(encoding="utf-8"))
+        normal_import = (asset / "normal.jpg.meta").read_text(encoding="utf-8")
+        self.assertIn("sRGBTexture: 0", normal_import)
+        self.assertIn("textureType: 1", normal_import)
+        self.assertIn("sRGBTexture: 0", (asset / "mask.png.meta").read_text(encoding="utf-8"))
+
     def test_water_fountain_steel_reuses_metal045a_without_broadening_metal_mappings(self):
         switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
         material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
