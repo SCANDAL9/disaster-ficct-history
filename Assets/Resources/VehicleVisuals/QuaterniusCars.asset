@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 288a9aa860aa1a859904ffdc7a8610c7, type: 3}
+  m_Name: QuaterniusCars
+  m_EditorClassIdentifier: FicctModulo236.Architecture::FicctModulo236.Architecture.VehicleVisualCatalog
+  suv:
+    assetId: SUV
+    model: {fileID: 919132149155446097, guid: 926d33ac0cd6f2e4a8000324f658139a, type: 3}
+    bodyPaintMaterial: White
+  cars:
+  - assetId: NormalCar1
+    model: {fileID: 919132149155446097, guid: 6f233d86089b8466e846820fc56b7f7c, type: 3}
+    bodyPaintMaterial: Blue
+  - assetId: NormalCar2
+    model: {fileID: 919132149155446097, guid: 6d86246372355e5118f4c56a008436cd, type: 3}
+    bodyPaintMaterial: LightBlue
+  - assetId: SportsCar
+    model: {fileID: 919132149155446097, guid: 9282159a254b5a36cb0faaedca5c57e8, type: 3}
+    bodyPaintMaterial: Orange
+  - assetId: SportsCar2
+    model: {fileID: 919132149155446097, guid: b24a54ea5929c00e8b7bca964c744d94, type: 3}
+    bodyPaintMaterial: White
+  motorcycleModel: {fileID: 3225443935667373437, guid: 86538296a36f462888a4a36ef52fe2dd, type: 3}

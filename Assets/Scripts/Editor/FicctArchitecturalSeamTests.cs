@@ -20,32 +20,42 @@ namespace FicctModulo236.Editor
         [MenuItem("FICCT/Run Architectural Seam Tests (P3)")]
         public static void RunAllSeamTests()
         {
-            Debug.Log("[SEAM-TEST] === Starting Automated Architectural Seam Verification ===");
+            bool hadEventSystem = UnityEngine.Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() != null;
+            try
+            {
+                Debug.Log("[SEAM-TEST] === Starting Automated Architectural Seam Verification ===");
 
-            // Seam 1: Anchor to gameplay binding
-            TestDoorAnchorBinding();
-            TestElevatorAnchorBinding();
-            TestVehicleAnchorBinding();
+                // Seam 1: Anchor to gameplay binding
+                TestDoorAnchorBinding();
+                TestElevatorAnchorBinding();
+                TestVehicleAnchorBinding();
 
-            // Seam 2: Interactable dispatch
-            TestPolymorphicInteractableDispatch();
-            TestPlayerInteractionTriggerDecoupling();
+                // Seam 2: Interactable dispatch
+                TestPolymorphicInteractableDispatch();
+                TestPlayerInteractionTriggerDecoupling();
 
-            // Seam 3: Control behavior
-            TestPlayerLocomotionPhysicsSeam();
-            TestPlayerViewPitchClampSeam();
-            TestVehicleArcadePhysicsSeam();
-            TestVehicleSeatedCharacterPoseSeam();
-            TestVehicleWheelSuspensionContactSeam();
-            TestCanvasHudMigrationSeam();
-            TestFirstPersonControllerInputBoundarySeam();
-            TestUrpPipelineAndMaterialsSeam();
-            TestUrpPostProcessVolumeSeam();
-            TestBuiltInFallbackConvertsTransientMaterials();
-            TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges();
-            TestTextureThemeSwitcherAndOptionsHudSeam();
+                // Seam 3: Control behavior
+                TestPlayerLocomotionPhysicsSeam();
+                TestPlayerViewPitchClampSeam();
+                TestVehicleArcadePhysicsSeam();
+                TestVehicleSeatedCharacterPoseSeam();
+                TestVehicleWheelSuspensionContactSeam();
+                TestQuaterniusCarVisualAssembly();
+                TestDuhglessMotorcycleVisualAssembly();
+                TestCanvasHudMigrationSeam();
+                TestFirstPersonControllerInputBoundarySeam();
+                TestUrpPipelineAndMaterialsSeam();
+                TestUrpPostProcessVolumeSeam();
+                TestBuiltInFallbackConvertsTransientMaterials();
+                TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges();
+                TestTextureThemeSwitcherAndOptionsHudSeam();
 
-            Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
+                Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
+            }
+            finally
+            {
+                DestroyEventSystemIfCreated(hadEventSystem);
+            }
         }
 
         #region Seam 1: Anchor Binding Tests
@@ -136,6 +146,10 @@ namespace FicctModulo236.Editor
                 anchor.wheelFR = new GameObject("WFR").transform;
                 anchor.wheelRL = new GameObject("WRL").transform;
                 anchor.wheelRR = new GameObject("WRR").transform;
+                anchor.wheelFL.SetParent(root.transform, false);
+                anchor.wheelFR.SetParent(root.transform, false);
+                anchor.wheelRL.SetParent(root.transform, false);
+                anchor.wheelRR.SetParent(root.transform, false);
 
                 SceneGameplayBinder.BindVehicles(root);
 
@@ -466,6 +480,249 @@ namespace FicctModulo236.Editor
             }
         }
 
+        public static void TestQuaterniusCarVisualAssembly()
+        {
+            var parent = new GameObject("TestQuaterniusCarVisualAssembly");
+            try
+            {
+                var builder = new VehicleModelBuilder(new MaterialLibrary());
+                var car = builder.BuildDetailedCar(parent.transform, Vector3.zero, 0f, 0, false);
+                Transform visual = car.transform.Find("Visuals");
+                Transform importedModel = visual != null ? visual.Find("QuaterniusVehicleModel") : null;
+                if (importedModel == null || importedModel.GetComponentInChildren<MeshRenderer>(true) == null)
+                    throw new Exception("[SEAM FAIL] Generated car must use the imported Quaternius mesh under Visuals.");
+
+                var anchor = car.GetComponent<VehicleAssemblyAnchor>();
+                if (anchor == null || anchor.wheelFL == null || anchor.wheelFR == null || anchor.wheelRL == null || anchor.wheelRR == null)
+                    throw new Exception("[SEAM FAIL] Imported car visuals must preserve all four root wheel anchors.");
+                if (anchor.wheelFL.parent != car.transform || anchor.wheelFR.parent != car.transform ||
+                    anchor.wheelRL.parent != car.transform || anchor.wheelRR.parent != car.transform)
+                    throw new Exception("[SEAM FAIL] Car wheel anchors must remain direct children of the vehicle root.");
+                if (anchor.wheelFL.GetComponentInChildren<MeshRenderer>(true) == null ||
+                    anchor.wheelFR.GetComponentInChildren<MeshRenderer>(true) == null ||
+                    anchor.wheelRL.GetComponentInChildren<MeshRenderer>(true) == null)
+                    throw new Exception("[SEAM FAIL] Imported front wheels and rear axle mesh must remain attached to animated anchors.");
+                AssertWheelVisualsMatchAnchors(car, anchor);
+
+                var rigidbody = car.GetComponent<Rigidbody>();
+                var colliders = car.GetComponents<BoxCollider>();
+                if (rigidbody == null || colliders.Length != 2 || colliders[0].size != new Vector3(1.82f, 0.48f, 4.20f))
+                    throw new Exception("[SEAM FAIL] Car model replacement must preserve the vehicle root and physical collider envelope.");
+                if (anchor.steeringMechanism == null || anchor.headlights == null || anchor.headlights.Length != 2 ||
+                    anchor.taillights == null || anchor.taillights.Length != 2)
+                    throw new Exception("[SEAM FAIL] Car model replacement must preserve lighting and steering bindings.");
+
+                AssertQuaterniusTaillightsFit(car, anchor);
+
+                for (int variantIndex = 1; variantIndex < 4; variantIndex++)
+                {
+                    GameObject variantCar = builder.BuildDetailedCar(parent.transform,
+                        new Vector3(variantIndex * 6f, 0f, 0f), 0f, variantIndex, false);
+                    VehicleAssemblyAnchor variantAnchor = variantCar.GetComponent<VehicleAssemblyAnchor>();
+                    AssertWheelVisualsMatchAnchors(variantCar, variantAnchor);
+                    AssertQuaterniusTaillightsFit(variantCar, variantAnchor);
+                }
+
+                GameObject suv = builder.BuildDetailedCar(parent.transform, new Vector3(24f, 0f, 0f), 0f, 1, true);
+                VehicleAssemblyAnchor suvAnchor = suv.GetComponent<VehicleAssemblyAnchor>();
+                AssertWheelVisualsMatchAnchors(suv, suvAnchor);
+                AssertQuaterniusTaillightsFit(suv, suvAnchor);
+
+                Debug.Log("[SEAM-TEST] PASSED: Quaternius car mesh, animated wheel anchors, colliders, and bindings verified.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(parent);
+            }
+        }
+
+        public static void TestDuhglessMotorcycleVisualAssembly()
+        {
+            var parent = new GameObject("TestDuhglessMotorcycleVisualAssembly");
+            try
+            {
+                var builder = new VehicleModelBuilder(new MaterialLibrary());
+                var motorcycle = builder.BuildDetailedMotorcycle(parent.transform, Vector3.zero, 0f);
+                Transform visual = motorcycle.transform.Find("Visuals");
+                Transform importedModel = visual != null ? visual.Find("DuhglessMotorcycleModel") : null;
+                if (importedModel == null || importedModel.GetComponentInChildren<MeshRenderer>(true) == null)
+                    throw new Exception("[SEAM FAIL] Generated motorcycle must use the imported Duhgless mesh under Visuals.");
+
+                var anchor = motorcycle.GetComponent<VehicleAssemblyAnchor>();
+                if (anchor == null || anchor.bodyType != VehicleBodyType.Motorcycle ||
+                    anchor.wheelFL == null || anchor.wheelRL == null || anchor.steeringMechanism == null)
+                    throw new Exception("[SEAM FAIL] Imported motorcycle visuals must preserve front/rear wheel and steering anchors.");
+                if (anchor.wheelFL.parent != anchor.steeringMechanism || anchor.wheelRL.parent != motorcycle.transform)
+                    throw new Exception("[SEAM FAIL] Motorcycle wheel anchors must keep their original steering and chassis parents.");
+                if (anchor.wheelFL.GetComponentInChildren<MeshRenderer>(true) == null ||
+                    anchor.wheelRL.GetComponentInChildren<MeshRenderer>(true) == null)
+                    throw new Exception("[SEAM FAIL] Imported motorcycle wheels must remain visible beneath their gameplay anchors.");
+
+                Transform importedFrame = importedModel.Find("Fonk-Frame");
+                Transform importedFrontWheel = anchor.wheelFL.Find("FrontWheel");
+                Transform importedRearWheel = anchor.wheelRL.Find("BackWheel");
+                Transform importedForks = anchor.steeringMechanism.Find("Forks");
+                if (importedFrame == null || importedFrontWheel == null || importedRearWheel == null || importedForks == null)
+                    throw new Exception("[SEAM FAIL] Generated motorcycle prefab must expose frame, forks, and separate wheel meshes.");
+                if (visual.Find("FuelTank") != null || visual.Find("TrellisSpine") != null ||
+                    anchor.wheelFL.Find("Tire") != null || anchor.wheelRL.Find("Tire") != null)
+                    throw new Exception("[SEAM FAIL] Replaced motorcycle visuals must not retain overlapping procedural body or wheel meshes.");
+
+                AssertMotorcycleWheelVisualMatchesAnchor(motorcycle, anchor.wheelFL);
+                AssertMotorcycleWheelVisualMatchesAnchor(motorcycle, anchor.wheelRL);
+
+                var rigidbody = motorcycle.GetComponent<Rigidbody>();
+                var colliders = motorcycle.GetComponents<BoxCollider>();
+                if (rigidbody == null || !Mathf.Approximately(rigidbody.mass, 260f) || colliders.Length != 1 ||
+                    rigidbody.centerOfMass != new Vector3(0f, -0.22f, 0f) ||
+                    !Mathf.Approximately(rigidbody.linearDamping, 0.20f) ||
+                    !Mathf.Approximately(rigidbody.angularDamping, 3.5f) ||
+                    colliders[0].center != new Vector3(0f, 0.58f, 0.05f) ||
+                    colliders[0].size != new Vector3(0.65f, 0.85f, 2.10f))
+                    throw new Exception("[SEAM FAIL] Motorcycle visual replacement must preserve its root physics and collider envelope.");
+                if (anchor.wheelFL.localPosition != Vector3.zero ||
+                    anchor.wheelRL.localPosition != new Vector3(0f, 0.30f, -0.65f) ||
+                    anchor.driverSeatLocalPos != new Vector3(0f, 0.74f, -0.18f) ||
+                    anchor.exitOffsetLocal != new Vector3(-0.95f, 0.10f, -0.18f))
+                    throw new Exception("[SEAM FAIL] Motorcycle visual replacement must preserve wheel, seat, and exit anchor transforms.");
+                if (anchor.headlights == null || anchor.headlights.Length != 1 || anchor.taillights == null ||
+                    anchor.taillights.Length != 1 || anchor.taillights[0] == null)
+                    throw new Exception("[SEAM FAIL] Motorcycle visual replacement must preserve headlight and taillight bindings.");
+
+                foreach (Renderer renderer in new[]
+                {
+                    importedFrame.GetComponent<Renderer>(),
+                    importedFrontWheel.GetComponent<Renderer>(),
+                    importedRearWheel.GetComponent<Renderer>(),
+                    importedForks.GetComponent<Renderer>()
+                })
+                {
+                    if (renderer == null)
+                        throw new Exception("[SEAM FAIL] Every generated motorcycle part must have a renderer.");
+                    foreach (Material material in renderer.sharedMaterials)
+                    {
+                        if (material == null || material.mainTexture == null)
+                            throw new Exception("[SEAM FAIL] Imported motorcycle materials must retain their source textures.");
+                    }
+                }
+
+                Debug.Log("[SEAM-TEST] PASSED: Duhgless motorcycle mesh, wheel anchors, collider, bindings, and textures verified.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(parent);
+            }
+        }
+
+        private static void AssertMotorcycleWheelVisualMatchesAnchor(GameObject motorcycle, Transform wheelAnchor)
+        {
+            Renderer[] renderers = wheelAnchor.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+                throw new Exception("[SEAM FAIL] Imported motorcycle wheel anchor must contain visible wheel geometry.");
+
+            Bounds wheelBounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                wheelBounds.Encapsulate(renderers[i].bounds);
+
+            Vector3 meshCenter = motorcycle.transform.InverseTransformPoint(wheelBounds.center);
+            Vector3 anchorPosition = motorcycle.transform.InverseTransformPoint(wheelAnchor.position);
+            if (Vector3.Distance(meshCenter, anchorPosition) > 0.03f)
+                throw new Exception("[SEAM FAIL] Imported motorcycle wheels must stay centered on their gameplay anchors.");
+        }
+
+        private static void AssertWheelVisualsMatchAnchors(GameObject car, VehicleAssemblyAnchor anchor)
+        {
+            foreach (Transform wheelAnchor in new[] { anchor.wheelFL, anchor.wheelFR })
+            {
+                Renderer[] renderers = wheelAnchor.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length == 0)
+                    throw new Exception("[SEAM FAIL] Imported front-wheel anchors must contain visible wheel geometry.");
+
+                Bounds wheelBounds = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++)
+                    wheelBounds.Encapsulate(renderers[i].bounds);
+
+                Vector3 meshCenter = car.transform.InverseTransformPoint(wheelBounds.center);
+                if (Vector3.Distance(meshCenter, wheelAnchor.localPosition) > 0.03f)
+                    throw new Exception("[SEAM FAIL] Imported front-wheel meshes must stay centered on their gameplay anchors.");
+            }
+
+            Renderer[] rearRenderers = anchor.wheelRL.GetComponentsInChildren<Renderer>(true);
+            if (rearRenderers.Length == 0)
+                throw new Exception("[SEAM FAIL] Imported rear-axle anchor must contain visible wheel geometry.");
+
+            Bounds rearBounds = rearRenderers[0].bounds;
+            for (int i = 1; i < rearRenderers.Length; i++)
+                rearBounds.Encapsulate(rearRenderers[i].bounds);
+
+            Vector3 rearMeshCenter = car.transform.InverseTransformPoint(rearBounds.center);
+            Vector3 rearAxleCenter = new Vector3(0f, anchor.wheelRL.localPosition.y, anchor.wheelRL.localPosition.z);
+            if (Vector3.Distance(rearMeshCenter, rearAxleCenter) > 0.03f)
+                throw new Exception("[SEAM FAIL] Imported combined rear wheels must remain centered on the preserved rear axle.");
+        }
+
+        private static void AssertQuaterniusTaillightsFit(GameObject car, VehicleAssemblyAnchor anchor)
+        {
+            Transform importedModel = car.transform.Find("Visuals/QuaterniusVehicleModel");
+            MeshRenderer bodyRenderer = importedModel != null ? importedModel.GetComponentInChildren<MeshRenderer>(true) : null;
+            MeshFilter bodyMeshFilter = bodyRenderer != null ? bodyRenderer.GetComponent<MeshFilter>() : null;
+            if (bodyMeshFilter == null || bodyMeshFilter.sharedMesh == null)
+                throw new Exception("[SEAM FAIL] Imported car body must expose its tail-light submesh bounds.");
+
+            Bounds tailSurface = default;
+            bool foundTailSurface = false;
+            Material[] bodyMaterials = bodyRenderer.sharedMaterials;
+            for (int i = 0; i < bodyMeshFilter.sharedMesh.subMeshCount && i < bodyMaterials.Length; i++)
+            {
+                if (bodyMaterials[i] == null || !bodyMaterials[i].name.Contains("TailLights"))
+                    continue;
+
+                tailSurface = TransformBoundsToTarget(car.transform, bodyRenderer.transform,
+                    bodyMeshFilter.sharedMesh.GetSubMesh(i).bounds);
+                foundTailSurface = true;
+                break;
+            }
+
+            if (!foundTailSurface)
+                throw new Exception("[SEAM FAIL] Imported car body must contain a TailLights material slot.");
+
+            if (anchor == null || anchor.taillights == null || anchor.taillights.Length != 2)
+                throw new Exception("[SEAM FAIL] Each imported car variant must expose two dynamic taillight renderers.");
+
+            foreach (Renderer taillight in anchor.taillights)
+            {
+                Bounds lightBounds = TransformBoundsToTarget(car.transform, taillight.transform, taillight.localBounds);
+                if (lightBounds.min.x < tailSurface.min.x - 0.02f || lightBounds.max.x > tailSurface.max.x + 0.02f ||
+                    lightBounds.min.y < tailSurface.min.y - 0.02f || lightBounds.max.y > tailSurface.max.y + 0.02f ||
+                    lightBounds.min.z < tailSurface.min.z - 0.02f || lightBounds.max.z > tailSurface.max.z + 0.02f)
+                    throw new Exception("[SEAM FAIL] Dynamic taillight geometry must fit over the imported TailLights surface.");
+            }
+        }
+
+        private static void DestroyEventSystemIfCreated(bool hadEventSystem)
+        {
+            if (hadEventSystem)
+                return;
+
+            var generatedEventSystem = UnityEngine.Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>();
+            if (generatedEventSystem != null)
+                UnityEngine.Object.DestroyImmediate(generatedEventSystem.gameObject);
+        }
+
+        private static Bounds TransformBoundsToTarget(Transform target, Transform source, Bounds bounds)
+        {
+            Matrix4x4 matrix = target.worldToLocalMatrix * source.localToWorldMatrix;
+            Vector3 center = matrix.MultiplyPoint3x4(bounds.center);
+            Vector3 xAxis = matrix.MultiplyVector(new Vector3(bounds.extents.x, 0f, 0f));
+            Vector3 yAxis = matrix.MultiplyVector(new Vector3(0f, bounds.extents.y, 0f));
+            Vector3 zAxis = matrix.MultiplyVector(new Vector3(0f, 0f, bounds.extents.z));
+            Vector3 extents = new Vector3(
+                Mathf.Abs(xAxis.x) + Mathf.Abs(yAxis.x) + Mathf.Abs(zAxis.x),
+                Mathf.Abs(xAxis.y) + Mathf.Abs(yAxis.y) + Mathf.Abs(zAxis.y),
+                Mathf.Abs(xAxis.z) + Mathf.Abs(yAxis.z) + Mathf.Abs(zAxis.z));
+            return new Bounds(center, extents * 2f);
+        }
+
         private static Transform CreateWheelAnchor(Transform parent, string name, Vector3 localPosition)
         {
             var wheel = new GameObject(name);
@@ -487,6 +744,7 @@ namespace FicctModulo236.Editor
         {
             var playerObj = new GameObject("TestHudPlayer");
             var vehObj = new GameObject("TestHudVehicle");
+            bool hadEventSystem = UnityEngine.Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() != null;
 
             try
             {
@@ -535,6 +793,8 @@ namespace FicctModulo236.Editor
             {
                 UnityEngine.Object.DestroyImmediate(playerObj);
                 UnityEngine.Object.DestroyImmediate(vehObj);
+
+                DestroyEventSystemIfCreated(hadEventSystem);
             }
         }
 
@@ -547,6 +807,7 @@ namespace FicctModulo236.Editor
         public static void TestFirstPersonControllerInputBoundarySeam()
         {
             var playerObj = new GameObject("TestFpcInputSeam");
+            bool hadEventSystem = UnityEngine.Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() != null;
             try
             {
                 var fpc = playerObj.AddComponent<FirstPersonController>();
@@ -579,6 +840,7 @@ namespace FicctModulo236.Editor
             finally
             {
                 UnityEngine.Object.DestroyImmediate(playerObj);
+                DestroyEventSystemIfCreated(hadEventSystem);
             }
         }
 
@@ -757,6 +1019,7 @@ namespace FicctModulo236.Editor
         public static void TestTextureThemeSwitcherAndOptionsHudSeam()
         {
             var testObj = new GameObject("TestTextureThemeObj");
+            bool hadEventSystem = UnityEngine.Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() != null;
             try
             {
                 testObj.AddComponent<FirstPersonController>();
@@ -808,6 +1071,7 @@ namespace FicctModulo236.Editor
             finally
             {
                 UnityEngine.Object.DestroyImmediate(testObj);
+                DestroyEventSystemIfCreated(hadEventSystem);
             }
         }
 
