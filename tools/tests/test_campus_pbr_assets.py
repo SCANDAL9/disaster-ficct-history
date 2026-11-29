@@ -150,6 +150,22 @@ class CampusPbrAssetsTests(unittest.TestCase):
             self.assertIn("textureType: 1", normal_import)
             self.assertIn("sRGBTexture: 0", mask_import)
 
+    def test_building225_grey_uses_concrete_only_on_facade_corner(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "Building225Grey",' in line), "")
+        source = (ROOT / "Assets/Resources/PBR/Concrete014_AmbientCG/SOURCE.md").read_text(encoding="utf-8")
+
+        self.assertIn(
+            'ResourcePath = "PBR/Concrete014_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(0.612307f, 0.629534f, 0.689937f)',
+            mapping,
+        )
+        self.assertEqual(sum('{ "Building225Grey",' in line for line in switcher.splitlines()), 1)
+        self.assertIn('GetOrCreate("Building225Grey", new Color(0.25f, 0.27f, 0.30f), 0.20f, 0.02f)', material_library)
+        self.assertFalse(any('{ "Sign_225",' in line for line in switcher.splitlines()))
+        self.assertIn("https://ambientcg.com/view?id=Concrete014", source)
+        self.assertIn("CC0", source)
+
     def test_old_building_wall_uses_provenanced_plaster_without_changing_procedural_material(self):
         switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
         material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
@@ -163,7 +179,7 @@ class CampusPbrAssetsTests(unittest.TestCase):
         )
         self.assertEqual(sum('{ "OldBuildingWall",' in line for line in switcher.splitlines()), 1)
         self.assertIn('GetOrCreate("OldBuildingWall", new Color(0.85f, 0.82f, 0.77f), 0.10f, 0.0f)', material_library)
-        for unrelated in ("Building225Grey", "DarkMetal"):
+        for unrelated in ("DarkMetal",):
             self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
         self.assertIn('{ "WhiteConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete014_AmbientCG"', switcher)
         self.assertIn('{ "LightGreyConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete014_AmbientCG"', switcher)
