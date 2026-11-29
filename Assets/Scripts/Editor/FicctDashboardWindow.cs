@@ -41,22 +41,6 @@ namespace FicctModulo236.Editor
             window.Show();
         }
 
-        [InitializeOnLoadMethod]
-        private static void OnEditorLoad()
-        {
-            EditorApplication.delayCall += () =>
-            {
-                SilenceMcpErrorsIfDisconnected();
-                FicctSceneGenerator.BuildAndSaveScene();
-                EnsureSceneOpenAndIsolate2D();
-                DockSceneAndDashboard();
-                FocusOnObject("PB_01_Vestibulo_Ingreso");
-                FicctSanityTest.RunAllSanityTests();
-                FicctScreenshotTool.CaptureAll();
-                Debug.Log("[FICCT-Dashboard] Sistema Módulo 236 reconstruido, auditado con Sanity Tests, acoplado y capturado.");
-            };
-        }
-
         [MenuItem("FICCT/Herramientas/Silenciar y Detener Conexion MCP", priority = 200)]
         public static void SilenceMcpErrorsIfDisconnected()
         {

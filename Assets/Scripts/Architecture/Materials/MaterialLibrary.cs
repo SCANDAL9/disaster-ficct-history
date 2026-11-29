@@ -91,6 +91,20 @@ namespace FicctModulo236.Architecture
             Textures.GetGrassTexture(),
             new Vector2(24f, 24f), 0.12f, 0.0f);
 
+        public Material CampusRoadSurface => GetOrCreateTextured("CampusRoadSurface",
+            Textures.GetNoiseSurfaceTexture("Tex_CampusRoad", new Color(0.20f, 0.21f, 0.22f), 0.05f),
+            Vector2.one, 0.16f, 0.0f);
+
+        public Material CampusPavement => GetOrCreateTextured("CampusPavement",
+            Textures.GetNoiseSurfaceTexture("Tex_CampusPavement", new Color(0.65f, 0.66f, 0.64f), 0.035f),
+            Vector2.one, 0.18f, 0.0f);
+
+        public Material CampusLandscapeGrass => GetOrCreateTextured("CampusLandscapeGrass",
+            Textures.GetGrassTexture(), Vector2.one, 0.12f, 0.0f);
+
+        public Material CampusLagoonWater => GetOrCreate("CampusLagoonWater",
+            new Color(0.09f, 0.22f, 0.24f), 0.82f, 0.10f);
+
         public Material FoliageGreen => GetOrCreateTextured("FoliageGreen",
             Textures.GetFoliageTexture(),
             new Vector2(4f, 4f), 0.20f, 0.0f);
