@@ -149,3 +149,15 @@ class CampusPbrAssetsTests(unittest.TestCase):
             self.assertIn("sRGBTexture: 0", normal_import)
             self.assertIn("textureType: 1", normal_import)
             self.assertIn("sRGBTexture: 0", mask_import)
+
+    def test_portico_gray_uses_curated_concrete_without_changing_original_material(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "PorticoGray",' in line), "")
+
+        self.assertIn(
+            'ResourcePath = "PBR/Concrete014_AmbientCG", Tiling = new Vector2(2f, 2f), Tint = new Color(0.69f, 0.70f, 0.74f)',
+            mapping,
+        )
+        self.assertIn('GetOrCreate("PorticoGray", new Color(0.28f, 0.30f, 0.32f)', material_library)
+        self.assertIn("https://ambientcg.com/view?id=Concrete014", (ROOT / "Assets/Resources/PBR/Concrete014_AmbientCG/SOURCE.md").read_text(encoding="utf-8"))
