@@ -150,6 +150,44 @@ class CampusPbrAssetsTests(unittest.TestCase):
             self.assertIn("textureType: 1", normal_import)
             self.assertIn("sRGBTexture: 0", mask_import)
 
+    def test_old_building_wall_uses_provenanced_plaster_without_changing_procedural_material(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "OldBuildingWall",' in line), "")
+        asset = ROOT / "Assets/Resources/PBR/Plaster001_AmbientCG"
+        source = (asset / "SOURCE.md").read_text(encoding="utf-8") if (asset / "SOURCE.md").is_file() else ""
+
+        self.assertIn(
+            'ResourcePath = "PBR/Plaster001_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(1.008389f, 0.990165f, 0.944876f)',
+            mapping,
+        )
+        self.assertEqual(sum('{ "OldBuildingWall",' in line for line in switcher.splitlines()), 1)
+        self.assertIn('GetOrCreate("OldBuildingWall", new Color(0.85f, 0.82f, 0.77f), 0.10f, 0.0f)', material_library)
+        for unrelated in ("Building225Grey", "DarkMetal"):
+            self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
+        self.assertIn('{ "WhiteConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete014_AmbientCG"', switcher)
+        self.assertIn('{ "LightGreyConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete014_AmbientCG"', switcher)
+
+        self.assertIn("Asset: Plaster 001", source)
+        self.assertIn("https://ambientcg.com/view?id=Plaster001", source)
+        self.assertIn("CC0", source)
+        self.assertIn("944b4831016e42ace4a89422e4e7190912ca2f7fed6f561354c48ec7bb54d3a4", source)
+        self.assertIn("no AO or metalness map", source)
+        for filename in ("albedo.jpg", "normal.jpg", "mask.png"):
+            self.assertTrue((asset / filename).is_file(), f"Missing {filename}")
+            expected_line = next((line for line in source.splitlines() if line.startswith(f"- `{filename}` — ")), "")
+            self.assertTrue(expected_line, f"Missing recorded hash for {filename}")
+            expected_hash = expected_line.split("`")[3]
+            self.assertEqual(hashlib.sha256((asset / filename).read_bytes()).hexdigest(), expected_hash)
+
+        albedo_import = (asset / "albedo.jpg.meta").read_text(encoding="utf-8")
+        normal_import = (asset / "normal.jpg.meta").read_text(encoding="utf-8")
+        mask_import = (asset / "mask.png.meta").read_text(encoding="utf-8")
+        self.assertIn("sRGBTexture: 1", albedo_import)
+        self.assertIn("sRGBTexture: 0", normal_import)
+        self.assertIn("textureType: 1", normal_import)
+        self.assertIn("sRGBTexture: 0", mask_import)
+
     def test_granite_speckled_uses_provenanced_granite_without_changing_procedural_material(self):
         switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
         material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
