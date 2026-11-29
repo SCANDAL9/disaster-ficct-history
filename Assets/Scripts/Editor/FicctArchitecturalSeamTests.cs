@@ -49,6 +49,7 @@ namespace FicctModulo236.Editor
                 TestBuiltInFallbackConvertsTransientMaterials();
                 TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges();
                 TestTextureThemeSwitcherAndOptionsHudSeam();
+                TestPbrFoliageAlphaClipConfiguration();
 
                 Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
             }
@@ -1073,6 +1074,69 @@ namespace FicctModulo236.Editor
                 UnityEngine.Object.DestroyImmediate(testObj);
                 DestroyEventSystemIfCreated(hadEventSystem);
             }
+        }
+
+        public static void TestPbrFoliageAlphaClipConfiguration()
+        {
+            Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
+            if (litShader == null)
+                throw new Exception("[SEAM FAIL] URP/Lit shader not found for foliage alpha-clip test.");
+
+            var material = new Material(litShader);
+            try
+            {
+                var method = typeof(TextureThemeSwitcher).GetMethod(
+                    "EnableAlphaClip",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                if (method == null)
+                    throw new Exception("[SEAM FAIL] TextureThemeSwitcher alpha-clip helper was not found.");
+
+                const float cutoff = 0.42f;
+                method.Invoke(null, new object[] { material, cutoff });
+
+                if (Mathf.Abs(material.GetFloat("_Surface")) > 0.001f ||
+                    Mathf.Abs(material.GetFloat("_AlphaClip") - 1f) > 0.001f ||
+                    Mathf.Abs(material.GetFloat("_Cutoff") - cutoff) > 0.001f)
+                    throw new Exception("[SEAM FAIL] Foliage alpha-clip material properties were not configured.");
+
+                if (!material.IsKeywordEnabled("_ALPHATEST_ON") ||
+                    material.renderQueue != (int)RenderQueue.AlphaTest ||
+                    material.GetTag("RenderType", false, "") != "TransparentCutout")
+                    throw new Exception("[SEAM FAIL] Foliage alpha-clip keyword, queue, or render tag is incorrect.");
+
+                var snapshotType = typeof(TextureThemeSwitcher).GetNestedType(
+                    "MaterialSnapshot",
+                    System.Reflection.BindingFlags.NonPublic);
+                object snapshot = Activator.CreateInstance(snapshotType, true);
+                var snapshotFlags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public;
+                snapshotType.GetField("Surface", snapshotFlags).SetValue(snapshot, 0f);
+                snapshotType.GetField("AlphaClip", snapshotFlags).SetValue(snapshot, 0f);
+                snapshotType.GetField("AlphaCutoff", snapshotFlags).SetValue(snapshot, 0.5f);
+                snapshotType.GetField("AlphaTestKeyword", snapshotFlags).SetValue(snapshot, false);
+                snapshotType.GetField("RenderQueue", snapshotFlags).SetValue(snapshot, -1);
+                snapshotType.GetField("RenderTypeTag", snapshotFlags).SetValue(snapshot, "Opaque");
+
+                material.renderQueue = -1;
+                var restore = typeof(TextureThemeSwitcher).GetMethod(
+                    "RestoreAlphaClipState",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                if (restore == null)
+                    throw new Exception("[SEAM FAIL] TextureThemeSwitcher alpha-clip restore helper was not found.");
+                restore.Invoke(null, new object[] { material, snapshot });
+
+                if (Mathf.Abs(material.GetFloat("_AlphaClip")) > 0.001f ||
+                    Mathf.Abs(material.GetFloat("_Cutoff") - 0.5f) > 0.001f ||
+                    material.IsKeywordEnabled("_ALPHATEST_ON") ||
+                    material.renderQueue != -1 ||
+                    material.GetTag("RenderType", false, "") != "Opaque")
+                    throw new Exception("[SEAM FAIL] Procedural material state was not restored after alpha clipping.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(material);
+            }
+
+            Debug.Log("[SEAM-TEST] PASSED: PBR foliage alpha clipping uses the URP cutout surface contract.");
         }
 
         #endregion

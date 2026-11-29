@@ -25,3 +25,53 @@ class CampusPbrAssetsTests(unittest.TestCase):
         self.assertIn('{ "WhiteConcrete", new PbrDefinition { ResourcePath = "PBR/Concrete_White"', switcher)
         self.assertTrue((ROOT / "Assets/Resources/PBR/Asphalt_Road").is_dir())
         self.assertTrue((ROOT / "Assets/Resources/PBR/Concrete_White").is_dir())
+
+    def test_legacy_landscape_mappings_use_verified_sources(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        replacements = {
+            "GrassGreen": ("Grass001_AmbientCG", "new Vector2(24f, 24f)", False),
+            "FoliageGreen": ("LeafSet018_AmbientCG", "new Vector2(4f, 4f)", True),
+            "FoliageDark": ("LeafSet018_AmbientCG", "new Vector2(4f, 4f)", True),
+            "FoliageSunlit": ("LeafSet018_AmbientCG", "new Vector2(4f, 4f)", True),
+            "PalmTrunk": ("Palm_Bark_PolyHaven", "new Vector2(1f, 8f)", False),
+            "TreeTrunk": ("Bark_Brown_02_PolyHaven", "new Vector2(1f, 4f)", False),
+            "PalmCrownshaft": ("LeafSet018_AmbientCG", "new Vector2(1f, 2f)", False),
+            "PalmFrond": ("LeafSet018_AmbientCG", "new Vector2(2f, 8f)", True),
+            "SoilBed": ("Dirt_PolyHaven", "new Vector2(4f, 4f)", False),
+            "GardenBushVariegated": ("LeafSet018_AmbientCG", "new Vector2(3f, 3f)", True),
+            "GardenBushFlowering": ("LeafSet018_AmbientCG", "new Vector2(3f, 3f)", True),
+        }
+        for material, (folder_name, tiling, alpha_clip) in replacements.items():
+            mapping_start = f'{{ "{material}", new PbrDefinition {{ ResourcePath = "PBR/{folder_name}", Tiling = {tiling}'
+            mapping_end = "AlphaClip = true" if alpha_clip else "}"
+            mapping = next((line for line in switcher.splitlines() if mapping_start in line), "")
+            self.assertTrue(mapping, f"Missing verified mapping for {material}")
+            if alpha_clip:
+                self.assertIn(mapping_end, mapping, f"Missing alpha clipping for {material}")
+            else:
+                self.assertNotIn("AlphaClip = true", mapping, f"Unexpected alpha clipping for {material}")
+
+        self.assertNotIn('ResourcePath = "PBR/Foliage_Leaves"', switcher)
+        self.assertNotIn('ResourcePath = "PBR/Grass_Lawn"', switcher)
+        self.assertNotIn('ResourcePath = "PBR/Palm_Bark"', switcher)
+        self.assertNotIn('ResourcePath = "PBR/Soil_Ground"', switcher)
+
+        assets = {
+            "Grass001_AmbientCG": ("albedo.jpg", "normal.jpg", "mask.png", "SOURCE.md"),
+            "LeafSet018_AmbientCG": ("albedo.png", "normal.jpg", "mask.png", "SOURCE.md"),
+            "Palm_Bark_PolyHaven": ("albedo.jpg", "normal.jpg", "mask.png", "SOURCE.md"),
+            "Bark_Brown_02_PolyHaven": ("albedo.jpg", "normal.jpg", "mask.png", "SOURCE.md"),
+            "Dirt_PolyHaven": ("albedo.jpg", "normal.jpg", "mask.png", "SOURCE.md"),
+        }
+        for folder_name, filenames in assets.items():
+            asset = ROOT / "Assets/Resources/PBR" / folder_name
+            for filename in filenames:
+                self.assertTrue((asset / filename).is_file(), f"{folder_name}/{filename}")
+            source = (asset / "SOURCE.md").read_text(encoding="utf-8")
+            self.assertIn("CC0", source)
+
+        leaf_source = (ROOT / "Assets/Resources/PBR/LeafSet018_AmbientCG/SOURCE.md").read_text(encoding="utf-8")
+        leaf_import = (ROOT / "Assets/Resources/PBR/LeafSet018_AmbientCG/albedo.png.meta").read_text(encoding="utf-8")
+        self.assertIn("Opacity map in alpha", leaf_source)
+        self.assertIn("alphaIsTransparency: 1", leaf_import)
+        self.assertIn("mipMapsPreserveCoverage: 1", leaf_import)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace FicctModulo236.Architecture
 {
@@ -40,6 +41,13 @@ namespace FicctModulo236.Architecture
             public Texture OcclusionMap;
             public bool NormalKeyword;
             public bool MetallicKeyword;
+            public float Surface;
+            public float AlphaClip;
+            public float AlphaCutoff;
+            public bool AlphaTestKeyword;
+            public int RenderQueue;
+            public string RenderTypeTag;
+            public bool AlphaClipChanged;
         }
 
         private sealed class PbrDefinition
@@ -47,6 +55,8 @@ namespace FicctModulo236.Architecture
             public string ResourcePath;
             public Vector2 Tiling;
             public Color? Tint;
+            public bool AlphaClip;
+            public float AlphaCutoff = 0.5f;
         }
 
         private readonly Dictionary<string, MaterialSnapshot> _snapshots = new Dictionary<string, MaterialSnapshot>();
@@ -70,17 +80,17 @@ namespace FicctModulo236.Architecture
             { "DarkWoodDoor", new PbrDefinition { ResourcePath = "PBR/Wood_Dark", Tiling = new Vector2(1f, 1f) } },
             { "CorrugatedRoof", new PbrDefinition { ResourcePath = "PBR/Metal_Roof", Tiling = new Vector2(18f, 12f) } },
             { "CampusBlueRoof", new PbrDefinition { ResourcePath = "PBR/Metal_Roof", Tiling = new Vector2(12f, 4f), Tint = new Color(0.25f, 0.58f, 0.90f) } },
-            { "GrassGreen", new PbrDefinition { ResourcePath = "PBR/Grass_Lawn", Tiling = new Vector2(24f, 24f) } },
-            { "FoliageGreen", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(4f, 4f) } },
-            { "FoliageDark", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(4f, 4f), Tint = new Color(0.65f, 0.80f, 0.60f) } },
-            { "FoliageSunlit", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(4f, 4f), Tint = new Color(1.15f, 1.25f, 0.78f) } },
-            { "PalmTrunk", new PbrDefinition { ResourcePath = "PBR/Palm_Bark", Tiling = new Vector2(1f, 8f) } },
-            { "TreeTrunk", new PbrDefinition { ResourcePath = "PBR/Palm_Bark", Tiling = new Vector2(1f, 4f), Tint = new Color(0.55f, 0.42f, 0.32f) } },
-            { "PalmCrownshaft", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(1f, 2f), Tint = new Color(0.20f, 0.60f, 0.22f) } },
-            { "PalmFrond", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(2f, 8f) } },
-            { "SoilBed", new PbrDefinition { ResourcePath = "PBR/Soil_Ground", Tiling = new Vector2(4f, 4f) } },
-            { "GardenBushVariegated", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(3f, 3f), Tint = new Color(0.85f, 0.95f, 0.45f) } },
-            { "GardenBushFlowering", new PbrDefinition { ResourcePath = "PBR/Foliage_Leaves", Tiling = new Vector2(3f, 3f), Tint = new Color(0.92f, 0.45f, 0.48f) } }
+            { "GrassGreen", new PbrDefinition { ResourcePath = "PBR/Grass001_AmbientCG", Tiling = new Vector2(24f, 24f) } },
+            { "FoliageGreen", new PbrDefinition { ResourcePath = "PBR/LeafSet018_AmbientCG", Tiling = new Vector2(4f, 4f), AlphaClip = true } },
+            { "FoliageDark", new PbrDefinition { ResourcePath = "PBR/LeafSet018_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(0.65f, 0.80f, 0.60f), AlphaClip = true } },
+            { "FoliageSunlit", new PbrDefinition { ResourcePath = "PBR/LeafSet018_AmbientCG", Tiling = new Vector2(4f, 4f), Tint = new Color(1.15f, 1.25f, 0.78f), AlphaClip = true } },
+            { "PalmTrunk", new PbrDefinition { ResourcePath = "PBR/Palm_Bark_PolyHaven", Tiling = new Vector2(1f, 8f) } },
+            { "TreeTrunk", new PbrDefinition { ResourcePath = "PBR/Bark_Brown_02_PolyHaven", Tiling = new Vector2(1f, 4f), Tint = new Color(0.55f, 0.42f, 0.32f) } },
+            { "PalmCrownshaft", new PbrDefinition { ResourcePath = "PBR/LeafSet018_AmbientCG", Tiling = new Vector2(1f, 2f), Tint = new Color(0.20f, 0.60f, 0.22f) } },
+            { "PalmFrond", new PbrDefinition { ResourcePath = "PBR/LeafSet018_AmbientCG", Tiling = new Vector2(2f, 8f), AlphaClip = true } },
+            { "SoilBed", new PbrDefinition { ResourcePath = "PBR/Dirt_PolyHaven", Tiling = new Vector2(4f, 4f) } },
+            { "GardenBushVariegated", new PbrDefinition { ResourcePath = "PBR/LeafSet018_AmbientCG", Tiling = new Vector2(3f, 3f), Tint = new Color(0.85f, 0.95f, 0.45f), AlphaClip = true } },
+            { "GardenBushFlowering", new PbrDefinition { ResourcePath = "PBR/LeafSet018_AmbientCG", Tiling = new Vector2(3f, 3f), Tint = new Color(0.92f, 0.45f, 0.48f), AlphaClip = true } }
         };
 
         private void Awake()
@@ -192,6 +202,12 @@ namespace FicctModulo236.Architecture
                 {
                     mat.SetTexture("_OcclusionMap", snap.OcclusionMap);
                 }
+
+                if (snap.AlphaClipChanged)
+                {
+                    RestoreAlphaClipState(mat, snap);
+                    snap.AlphaClipChanged = false;
+                }
             }
         }
 
@@ -226,6 +242,12 @@ namespace FicctModulo236.Architecture
                 Color tint = def.Tint ?? Color.white;
                 if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
                 if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint);
+
+                if (def.AlphaClip)
+                {
+                    EnableAlphaClip(mat, def.AlphaCutoff);
+                    snap.AlphaClipChanged = true;
+                }
 
                 if (normal != null && mat.HasProperty("_BumpMap"))
                 {
@@ -270,6 +292,27 @@ namespace FicctModulo236.Architecture
             return tex;
         }
 
+        private static void EnableAlphaClip(Material mat, float cutoff)
+        {
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 0f);
+            if (mat.HasProperty("_AlphaClip")) mat.SetFloat("_AlphaClip", 1f);
+            if (mat.HasProperty("_Cutoff")) mat.SetFloat("_Cutoff", cutoff);
+            mat.EnableKeyword("_ALPHATEST_ON");
+            mat.SetOverrideTag("RenderType", "TransparentCutout");
+            mat.renderQueue = (int)RenderQueue.AlphaTest;
+        }
+
+        private static void RestoreAlphaClipState(Material mat, MaterialSnapshot snap)
+        {
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", snap.Surface);
+            if (mat.HasProperty("_AlphaClip")) mat.SetFloat("_AlphaClip", snap.AlphaClip);
+            if (mat.HasProperty("_Cutoff")) mat.SetFloat("_Cutoff", snap.AlphaCutoff);
+            if (snap.AlphaTestKeyword) mat.EnableKeyword("_ALPHATEST_ON");
+            else mat.DisableKeyword("_ALPHATEST_ON");
+            mat.SetOverrideTag("RenderType", snap.RenderTypeTag);
+            mat.renderQueue = snap.RenderQueue;
+        }
+
         private static MaterialSnapshot CaptureSnapshot(Material mat)
         {
             var snap = new MaterialSnapshot
@@ -285,7 +328,13 @@ namespace FicctModulo236.Architecture
                 MetallicMap = mat.HasProperty("_MetallicGlossMap") ? mat.GetTexture("_MetallicGlossMap") : null,
                 OcclusionMap = mat.HasProperty("_OcclusionMap") ? mat.GetTexture("_OcclusionMap") : null,
                 NormalKeyword = mat.IsKeywordEnabled("_NORMALMAP"),
-                MetallicKeyword = mat.IsKeywordEnabled("_METALLICSPECGLOSSMAP")
+                MetallicKeyword = mat.IsKeywordEnabled("_METALLICSPECGLOSSMAP"),
+                Surface = mat.HasProperty("_Surface") ? mat.GetFloat("_Surface") : 0f,
+                AlphaClip = mat.HasProperty("_AlphaClip") ? mat.GetFloat("_AlphaClip") : 0f,
+                AlphaCutoff = mat.HasProperty("_Cutoff") ? mat.GetFloat("_Cutoff") : 0.5f,
+                AlphaTestKeyword = mat.IsKeywordEnabled("_ALPHATEST_ON"),
+                RenderQueue = mat.renderQueue,
+                RenderTypeTag = mat.GetTag("RenderType", false, "")
             };
             return snap;
         }
