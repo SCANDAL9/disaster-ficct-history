@@ -199,6 +199,35 @@ class CampusPbrAssetsTests(unittest.TestCase):
         self.assertIn("textureType: 1", normal_import)
         self.assertIn("sRGBTexture: 0", (asset / "mask.png.meta").read_text(encoding="utf-8"))
 
+    def test_balcony_railing_uses_scoped_silver_pbr_without_remapping_global_aluminum(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        exterior = (ROOT / "Assets/Scripts/Architecture/Builders/ExteriorBuilder.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "BalconyRailingAluminum",' in line), "")
+        source = (ROOT / "Assets/Resources/PBR/Metal045A_AmbientCG/SOURCE.md").read_text(encoding="utf-8")
+
+        self.assertIn(
+            'ResourcePath = "PBR/Metal045A_AmbientCG", Tiling = Vector2.one, Tint = new Color(1.044f, 1.113f, 1.215f)',
+            mapping,
+        )
+        self.assertIn(
+            'GetOrCreate("BalconyRailingAluminum", new Color(0.82f, 0.84f, 0.86f), 0.65f, 0.35f)',
+            material_library,
+        )
+        self.assertIn("https://ambientcg.com/view?id=Metal045A", source)
+        self.assertIn("CC0", source)
+
+        method_start = exterior.index("private void BuildBalconyRailing(")
+        method_end = exterior.find("\n        private ", method_start + 1)
+        method = exterior[method_start:method_end]
+        self.assertEqual(method.count("_mats.BalconyRailingAluminum"), 2)
+        self.assertIn("_mats.WoodBrown", method)
+        self.assertNotIn("_mats.AluminumMetal", method)
+        self.assertIn("_mats.AluminumMetal", exterior[:method_start] + exterior[method_end:])
+
+        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate"):
+            self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
+
     def test_bronze_plaque_uses_provenanced_metal008_without_broadening_metal_mappings(self):
         switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
         material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")

@@ -538,7 +538,7 @@ namespace FicctModulo236.Architecture
             for (int r = 1; r <= 3; r++)
             {
                 MeshHelper.CreateBox($"MetalBar_{r}", rail.transform,
-                    new Vector3(0f, height * (r * 0.24f), 0f), new Vector3(0.03f, 0.03f, length), _mats.AluminumMetal, false);
+                    new Vector3(0f, height * (r * 0.24f), 0f), new Vector3(0.03f, 0.03f, length), _mats.BalconyRailingAluminum, false);
             }
 
             int posts = Mathf.Max(2, Mathf.CeilToInt(length / 1.4f) + 1);
@@ -546,7 +546,7 @@ namespace FicctModulo236.Architecture
             {
                 float z = -length * 0.5f + p * (length / (posts - 1));
                 MeshHelper.CreateBox($"Post_{p}", rail.transform,
-                    new Vector3(0f, height * 0.5f, z), new Vector3(0.05f, height, 0.05f), _mats.AluminumMetal, false);
+                    new Vector3(0f, height * 0.5f, z), new Vector3(0.05f, height, 0.05f), _mats.BalconyRailingAluminum, false);
             }
         }
 
