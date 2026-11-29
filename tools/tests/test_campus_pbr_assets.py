@@ -254,7 +254,7 @@ class CampusPbrAssetsTests(unittest.TestCase):
         )
         self.assertEqual(sum('{ "GraniteSpeckled",' in line for line in switcher.splitlines()), 1)
         self.assertIn('Textures.GetGraniteTexture(), new Vector2(4f, 4f), 0.75f, 0.10f', material_library)
-        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate", "StudyTableTerracotta"):
+        for unrelated in ("AluminumMetal", "DarkMetal", "MetalGrate"):
             self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
 
         self.assertIn("Asset: Granite 002 A", source)
@@ -320,6 +320,46 @@ class CampusPbrAssetsTests(unittest.TestCase):
             self.assertTrue((asset / f"{filename}.meta").is_file())
             self.assertEqual(output_hashes[filename], hashlib.sha256((asset / filename).read_bytes()).hexdigest())
 
+        self.assertIn("sRGBTexture: 1", (asset / "albedo.jpg.meta").read_text(encoding="utf-8"))
+        normal_import = (asset / "normal.jpg.meta").read_text(encoding="utf-8")
+        self.assertIn("sRGBTexture: 0", normal_import)
+        self.assertIn("textureType: 1", normal_import)
+        self.assertIn("sRGBTexture: 0", (asset / "mask.png.meta").read_text(encoding="utf-8"))
+
+    def test_study_table_terracotta_uses_provenanced_concrete_without_changing_procedural_material(self):
+        switcher = (ROOT / "Assets/Scripts/Architecture/Materials/TextureThemeSwitcher.cs").read_text(encoding="utf-8")
+        material_library = (ROOT / "Assets/Scripts/Architecture/Materials/MaterialLibrary.cs").read_text(encoding="utf-8")
+        mapping = next((line for line in switcher.splitlines() if '{ "StudyTableTerracotta",' in line), "")
+        asset = ROOT / "Assets/Resources/PBR/BrushedConcrete03_PolyHaven"
+        source = (asset / "SOURCE.md").read_text(encoding="utf-8") if (asset / "SOURCE.md").is_file() else ""
+
+        self.assertIn(
+            'ResourcePath = "PBR/BrushedConcrete03_PolyHaven", Tiling = Vector2.one, Tint = new Color(1.815645f, 1.230222f, 1.099053f)',
+            mapping,
+        )
+        self.assertEqual(sum('{ "StudyTableTerracotta",' in line for line in switcher.splitlines()), 1)
+        self.assertIn('GetOrCreate("StudyTableTerracotta", new Color(0.76f, 0.45f, 0.33f), 0.12f, 0.0f)', material_library)
+        for unrelated in ("CreamElevatorDoor", "ElevatorInterior"):
+            self.assertFalse(any(f'{{ "{unrelated}",' in line for line in switcher.splitlines()))
+
+        self.assertIn("Asset: Brushed Concrete 03", source)
+        self.assertIn("https://polyhaven.com/a/brushed_concrete_03", source)
+        self.assertIn("CC0", source)
+        self.assertIn("2 m", source)
+        self.assertIn("R=Metalness (ARM B), G=AO (ARM R), B=0, A=1−roughness (ARM G)", source)
+        output_hashes = {}
+        for line in source.splitlines():
+            if line.startswith("- `"):
+                parts = line.split("`")
+                if len(parts) == 5:
+                    output_hashes[parts[1]] = parts[3]
+        self.assertEqual(set(output_hashes), {"albedo.jpg", "normal.jpg", "mask.png"})
+        for filename in ("albedo.jpg", "normal.jpg", "mask.png"):
+            self.assertTrue((asset / filename).is_file(), f"Missing {filename}")
+            self.assertTrue((asset / f"{filename}.meta").is_file(), f"Missing importer for {filename}")
+            self.assertEqual(output_hashes[filename], hashlib.sha256((asset / filename).read_bytes()).hexdigest())
+
+        self.assertTrue(asset.with_suffix(".meta").is_file())
         self.assertIn("sRGBTexture: 1", (asset / "albedo.jpg.meta").read_text(encoding="utf-8"))
         normal_import = (asset / "normal.jpg.meta").read_text(encoding="utf-8")
         self.assertIn("sRGBTexture: 0", normal_import)
