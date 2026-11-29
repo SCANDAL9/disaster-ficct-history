@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering.Universal;
 using FicctModulo236.Architecture;
 
 namespace FicctModulo236.Editor
@@ -21,6 +23,10 @@ namespace FicctModulo236.Editor
             try
             {
                 SceneManager.SetActiveScene(previewScene);
+                AmbientMode ambientModeBefore = RenderSettings.ambientMode;
+                Color ambientLightBefore = RenderSettings.ambientLight;
+                float ambientIntensityBefore = RenderSettings.ambientIntensity;
+                Material skyboxBefore = RenderSettings.skybox;
                 CampusEnvironmentLayout layout = CampusEnvironmentLayout.LoadFromResources();
                 var materials = new MaterialLibrary();
                 var root = new GameObject("CampusEnvironmentValidationRoot");
@@ -69,6 +75,12 @@ namespace FicctModulo236.Editor
                     environment,
                     root.transform.Find("ExteriorShell"),
                     root.transform.Find("InteriorBuilding"));
+                ValidateCampusNightFillIsolation(root.transform, environment);
+                if (RenderSettings.ambientMode != ambientModeBefore ||
+                    RenderSettings.ambientLight != ambientLightBefore ||
+                    !Mathf.Approximately(RenderSettings.ambientIntensity, ambientIntensityBefore) ||
+                    RenderSettings.skybox != skyboxBefore)
+                    throw new InvalidOperationException("Campus environment changed global ambient lighting settings.");
                 ValidateRoadNetworkCoverage(environment, layout);
                 ValidateBendSidewalkClearance(environment, layout);
                 ValidateRoundaboutSidewalkClearance(environment, layout);
@@ -86,6 +98,60 @@ namespace FicctModulo236.Editor
                     SceneManager.SetActiveScene(previousActiveScene);
                 if (previewScene.IsValid() && previewScene.isLoaded)
                     EditorSceneManager.CloseScene(previewScene, true);
+            }
+        }
+
+        private static void ValidateCampusNightFillIsolation(Transform siteRoot, Transform environment)
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline) ||
+                !pipeline.useRenderingLayers)
+                throw new InvalidOperationException("URP must enable Rendering Layers for isolated campus lighting.");
+
+            string[] renderingLayerNames = pipeline.renderingLayerMaskNames;
+            if (renderingLayerNames == null || renderingLayerNames.Length < 2 ||
+                renderingLayerNames[0] != "Default" || renderingLayerNames[1] != "Campus Night Fill")
+                throw new InvalidOperationException(
+                    "URP global settings must define Campus Night Fill as the second rendering layer after Default.");
+
+            const uint existingSceneLayer = 1u;
+            const uint campusFillRendererLayer = 1u << 1;
+            const int campusFillLightLayer = 1 << 1;
+            const uint campusSurfaceLayers = existingSceneLayer | campusFillRendererLayer;
+
+            foreach (Renderer renderer in environment.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer.renderingLayerMask != campusSurfaceLayers)
+                    throw new InvalidOperationException($"Campus surface must retain existing lighting and accept only the campus fill layer: {renderer.name}.");
+            }
+
+            Light[] campusLights = environment.GetComponentsInChildren<Light>(true);
+            UniversalAdditionalLightData fillLightData = campusLights.Length == 1
+                ? campusLights[0].GetComponent<UniversalAdditionalLightData>()
+                : null;
+            if (campusLights.Length != 1 || campusLights[0].name != "CampusEnvironmentNightFill" ||
+                campusLights[0].type != LightType.Directional ||
+                campusLights[0].renderingLayerMask != campusFillLightLayer ||
+                fillLightData == null || fillLightData.renderingLayers.value != (uint)campusFillLightLayer ||
+                campusLights[0].shadows != LightShadows.None ||
+                campusLights[0].intensity <= 0f || campusLights[0].intensity > 1f)
+                throw new InvalidOperationException("Campus night fill must be one bounded, non-shadowing light on the campus-only rendering layer.");
+
+            foreach (Renderer renderer in siteRoot.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer.transform.IsChildOf(environment)) continue;
+                if (renderer.renderingLayerMask != existingSceneLayer)
+                    throw new InvalidOperationException($"Existing campus/FICCT renderer was moved off its original lighting layer: {renderer.name}.");
+            }
+
+            foreach (Light light in siteRoot.GetComponentsInChildren<Light>(true))
+            {
+                if (light.transform.IsChildOf(environment)) continue;
+                UniversalAdditionalLightData additionalLightData = light.GetComponent<UniversalAdditionalLightData>();
+                uint additionalRenderingLayers = additionalLightData != null
+                    ? additionalLightData.renderingLayers.value
+                    : existingSceneLayer;
+                if (light.renderingLayerMask != existingSceneLayer || additionalRenderingLayers != existingSceneLayer)
+                    throw new InvalidOperationException($"Existing campus/FICCT light was changed by the local fill: {light.name}.");
             }
         }
 

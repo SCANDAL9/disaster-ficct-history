@@ -10,7 +10,11 @@ LAYOUT_PATH = ROOT / "Assets/Resources/CampusEnvironmentLayout.json"
 DASHBOARD_PATH = ROOT / "Assets/Scripts/Editor/FicctDashboardWindow.cs"
 SCENE_GENERATOR_PATH = ROOT / "Assets/Scripts/Editor/FicctSceneGenerator.cs"
 CAMPUS_SITE_BUILDER_PATH = ROOT / "Assets/Scripts/Architecture/Builders/CampusSiteBuilder.cs"
+CAMPUS_ENVIRONMENT_BUILDER_PATH = ROOT / "Assets/Scripts/Architecture/Builders/CampusEnvironmentBuilder.cs"
 CAMPUS_ENVIRONMENT_VALIDATION_PATH = ROOT / "Assets/Scripts/Editor/CampusEnvironmentEditorValidation.cs"
+CAMPUS_ARCHITECTURE_ASMDEF_PATH = ROOT / "Assets/Scripts/Architecture/FicctModulo236.Architecture.asmdef"
+URP_PIPELINE_PATH = ROOT / "Assets/Settings/URP/URP_Balanced_Pipeline.asset"
+TAG_MANAGER_PATH = ROOT / "ProjectSettings/TagManager.asset"
 
 
 def distance(a, b):
@@ -140,7 +144,7 @@ class CampusEnvironmentLayoutTests(unittest.TestCase):
 
     def test_new_meshes_clip_existing_features_but_leave_generic_ground_as_underlay(self):
         site_builder = CAMPUS_SITE_BUILDER_PATH.read_text(encoding="utf-8")
-        environment_builder = (ROOT / "Assets/Scripts/Architecture/Builders/CampusEnvironmentBuilder.cs").read_text(encoding="utf-8")
+        environment_builder = CAMPUS_ENVIRONMENT_BUILDER_PATH.read_text(encoding="utf-8")
 
         self.assertIn('renderer.gameObject.name == "CampusBaseGround"', site_builder)
         self.assertIn("CampusEnvironmentBuilder.IntersectsSurfaceLayer(renderer.bounds)", site_builder)
@@ -151,6 +155,38 @@ class CampusEnvironmentLayoutTests(unittest.TestCase):
         self.assertIn("OverlapsProtectedBounds", environment_builder)
         self.assertIn('GroundY = -0.38f', environment_builder)
         self.assertIn('WaterY = -0.37f', environment_builder)
+
+    def test_campus_night_fill_isolated_from_existing_scene_lighting(self):
+        pipeline = URP_PIPELINE_PATH.read_text(encoding="utf-8")
+        builder = CAMPUS_ENVIRONMENT_BUILDER_PATH.read_text(encoding="utf-8")
+        validation = CAMPUS_ENVIRONMENT_VALIDATION_PATH.read_text(encoding="utf-8")
+        architecture_assembly = CAMPUS_ARCHITECTURE_ASMDEF_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("m_SupportsLightLayers: 1", pipeline)
+        self.assertIn("Unity.RenderPipelines.Universal.Runtime", architecture_assembly)
+        self.assertIn("CampusEnvironmentNightFill", builder)
+        self.assertIn("light.intensity = 0.35f;", builder)
+        self.assertIn("renderingLayerMask = CampusNightFillLightRenderingLayer", builder)
+        self.assertIn(
+            "light.GetUniversalAdditionalLightData().renderingLayers = CampusNightFillLightRenderingLayer;",
+            builder,
+        )
+        self.assertIn("CampusNightFillRendererLayer", builder)
+        self.assertIn("renderingLayerMask = CampusSurfaceRenderingLayers", builder)
+        self.assertIn("ValidateCampusNightFillIsolation", validation)
+        self.assertIn("pipeline.renderingLayerMaskNames", validation)
+        self.assertIn('"Campus Night Fill"', validation)
+        self.assertIn("fillLightData.renderingLayers.value", validation)
+        self.assertIn("additionalLightData.renderingLayers.value", validation)
+        self.assertIn("Campus environment changed global ambient lighting settings.", validation)
+
+    def test_campus_night_fill_layer_is_defined_after_default_in_tag_manager(self):
+        tag_manager = TAG_MANAGER_PATH.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "m_RenderingLayers:\n  - Default\n  - Campus Night Fill\n",
+            tag_manager,
+        )
 
     def test_m236_siblings_are_protected_and_present_in_the_editor_preview(self):
         site_builder = CAMPUS_SITE_BUILDER_PATH.read_text(encoding="utf-8")

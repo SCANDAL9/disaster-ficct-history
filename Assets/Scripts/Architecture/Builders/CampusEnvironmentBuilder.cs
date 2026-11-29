@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace FicctModulo236.Architecture
 {
@@ -11,6 +12,11 @@ namespace FicctModulo236.Architecture
     /// </summary>
     public sealed class CampusEnvironmentBuilder
     {
+        internal const uint DefaultSceneRenderingLayer = 1u;
+        internal const uint CampusNightFillRendererLayer = 1u << 1;
+        internal const int CampusNightFillLightRenderingLayer = 1 << 1;
+        internal const uint CampusSurfaceRenderingLayers = DefaultSceneRenderingLayer | CampusNightFillRendererLayer;
+
         private const float GroundY = -0.38f;
         private const float RoadY = -0.36f;
         private const float CurbY = -0.32f;
@@ -67,7 +73,23 @@ namespace FicctModulo236.Architecture
             BuildLandscape(root.transform);
             BuildRoadNetwork(root.transform);
             BuildLagoon(root.transform);
+            CreateCampusNightFill(root.transform);
             return root;
+        }
+
+        private static void CreateCampusNightFill(Transform parent)
+        {
+            var lightObject = new GameObject("CampusEnvironmentNightFill");
+            lightObject.transform.SetParent(parent, false);
+
+            Light light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = new Color(0.62f, 0.67f, 0.78f);
+            light.intensity = 0.35f;
+            light.shadows = LightShadows.None;
+            light.renderingLayerMask = CampusNightFillLightRenderingLayer;
+            light.GetUniversalAdditionalLightData().renderingLayers = CampusNightFillLightRenderingLayer;
+            light.transform.rotation = Quaternion.Euler(55f, 328f, 0f);
         }
 
         private void BuildLandscape(Transform parent)
@@ -511,6 +533,7 @@ namespace FicctModulo236.Architecture
             filter.sharedMesh = mesh;
             var renderer = gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
+            renderer.renderingLayerMask = CampusSurfaceRenderingLayers;
             if (collider)
             {
                 var meshCollider = gameObject.AddComponent<MeshCollider>();
