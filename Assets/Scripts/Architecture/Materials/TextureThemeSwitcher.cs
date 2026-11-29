@@ -75,7 +75,7 @@ namespace FicctModulo236.Architecture
             { "CampusRoadSurface", new PbrDefinition { ResourcePath = "PBR/Clean_Asphalt", Tiling = new Vector2(1.90f, 1.90f) } },
             { "CampusPavement", new PbrDefinition { ResourcePath = "PBR/Concrete_Pavement_02", Tiling = new Vector2(1.67f, 1.67f) } },
             { "CampusLandscapeGrass", new PbrDefinition { ResourcePath = "PBR/Grass001_AmbientCG", Tiling = Vector2.one } },
-            { "DirtParking", new PbrDefinition { ResourcePath = "PBR/Asphalt_Road", Tiling = new Vector2(10f, 24f), Tint = new Color(0.85f, 0.75f, 0.65f) } },
+            { "DirtParking", new PbrDefinition { ResourcePath = "PBR/Dirt_PolyHaven", Tiling = new Vector2(10f, 24f) } },
             { "WoodBrown", new PbrDefinition { ResourcePath = "PBR/Wood_Dark", Tiling = new Vector2(2f, 2f) } },
             { "DarkWoodDoor", new PbrDefinition { ResourcePath = "PBR/Wood_Dark", Tiling = new Vector2(1f, 1f) } },
             { "CorrugatedRoof", new PbrDefinition { ResourcePath = "PBR/Metal_Roof", Tiling = new Vector2(18f, 12f) } },

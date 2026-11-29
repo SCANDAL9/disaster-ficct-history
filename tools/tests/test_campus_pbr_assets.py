@@ -35,6 +35,7 @@ class CampusPbrAssetsTests(unittest.TestCase):
             "FoliageSunlit": ("LeafSet018_AmbientCG", "new Vector2(4f, 4f)", True),
             "PalmTrunk": ("Palm_Bark_PolyHaven", "new Vector2(1f, 8f)", False),
             "TreeTrunk": ("Bark_Brown_02_PolyHaven", "new Vector2(1f, 4f)", False),
+            "DirtParking": ("Dirt_PolyHaven", "new Vector2(10f, 24f)", False),
             "PalmCrownshaft": ("LeafSet018_AmbientCG", "new Vector2(1f, 2f)", False),
             "PalmFrond": ("LeafSet018_AmbientCG", "new Vector2(2f, 8f)", True),
             "SoilBed": ("Dirt_PolyHaven", "new Vector2(4f, 4f)", False),
