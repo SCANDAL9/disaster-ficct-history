@@ -1,0 +1,97 @@
+import hashlib
+import re
+import unittest
+from pathlib import Path
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "Assets/Art/External/Quaternius/UltimateHouseInterior/Source"
+ARCHIVE = SOURCE / "ultimate_house_interior_pack_-_june_2020.zip"
+PREVIEW = SOURCE / "Reference/Preview.jpg"
+MANIFEST = SOURCE / "SOURCE.md"
+IMPORT_CANDIDATES = SOURCE / "ImportCandidates/FBX"
+
+ARCHIVE_SHA256 = "e59e14f0c2f57c6e5d3a057a77deeb7416c4fe3a6bdc5f27c8431f8a0bd7bbbb"
+MODEL_SHA256 = {
+    "Bathroom_Sink.fbx": "5c845efc13e012e19c45406440058172fb41c54940ca30c0f528764342de52e6",
+    "Bathroom_Toilet.fbx": "2bcd3d5e4543b904becbbadca78c50c134e0f4a87f85a6182e8e64519f60aac5",
+    "Bathroom_Toilet2.fbx": "7fd341620f15e66b31f0234f09154a4ce4bcfbef9854638b8e9ee602f13b2739",
+    "Bathroom_Mirror1.fbx": "eb97bf073be126f337ebf13835107ac9b9a31aeba037a60c45d63e42272a18a7",
+    "Bathroom_Mirror2.fbx": "74c0fb0223b23179d500b1a0806f2af44d1c04439fc5d58a9fa5377546cda0f8",
+    "Bathroom_ToiletPaper.fbx": "84038ff2a0743816ba28a831c8ea03a1f77d1af67cf8b6206a119f076b44655b",
+}
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+class QuaterniusFixtureSourceTests(unittest.TestCase):
+    def test_source_archive_and_fixture_candidates_match_provenance_hashes(self):
+        self.assertTrue(ARCHIVE.is_file())
+        self.assertEqual(sha256(ARCHIVE), ARCHIVE_SHA256)
+        self.assertTrue(PREVIEW.is_file())
+        self.assertEqual(
+            sha256(PREVIEW),
+            "5327505a592381bdd50eb79eebebeb36c8186c079ea37a7ed910796f06cef42a",
+        )
+
+        manifest = MANIFEST.read_text(encoding="utf-8")
+        self.assertIn("CC0", manifest)
+        self.assertIn("https://quaternius.com/packs/ultimatehomeinterior.html", manifest)
+        self.assertIn("https://opengameart.org/content/lowpoly-house-interior-pack", manifest)
+
+        with ZipFile(ARCHIVE) as archive:
+            files = [name for name in archive.namelist() if not name.endswith("/")]
+            self.assertEqual(len(files), 493)
+            self.assertEqual(sum(name.lower().endswith(".fbx") for name in files), 123)
+            for filename, expected_hash in MODEL_SHA256.items():
+                source_members = [name for name in files if name.endswith("/FBX/" + filename)]
+                self.assertEqual(len(source_members), 1, filename)
+                candidate = IMPORT_CANDIDATES / filename
+                self.assertTrue(candidate.is_file(), filename)
+                self.assertEqual(sha256(candidate), expected_hash, filename)
+
+        self.assertEqual(
+            {path.name for path in IMPORT_CANDIDATES.glob("*.fbx")},
+            set(MODEL_SHA256),
+        )
+
+    def test_unity_metadata_guids_are_present_and_unique(self):
+        assets = [ARCHIVE, PREVIEW, MANIFEST]
+        assets.extend(IMPORT_CANDIDATES / filename for filename in MODEL_SHA256)
+        assets.extend(
+            [
+                SOURCE.parent,
+                SOURCE,
+                SOURCE / "ImportCandidates",
+                IMPORT_CANDIDATES,
+                SOURCE / "Reference",
+            ]
+        )
+        guid_pattern = re.compile(r"^guid: ([0-9a-f]{32})$", re.MULTILINE)
+        expected_guids = {}
+        for asset in assets:
+            meta_path = Path(str(asset) + ".meta")
+            self.assertTrue(meta_path.is_file(), f"Missing Unity metadata: {meta_path}")
+            match = guid_pattern.search(meta_path.read_text(encoding="utf-8"))
+            self.assertIsNotNone(match, f"Missing Unity GUID: {meta_path}")
+            expected_guids[match.group(1)] = meta_path
+        self.assertEqual(len(expected_guids), len(assets), "Candidate files must have unique GUIDs.")
+
+        all_guids = {}
+        for meta_path in (ROOT / "Assets").rglob("*.meta"):
+            match = guid_pattern.search(meta_path.read_text(encoding="utf-8", errors="replace"))
+            if not match:
+                continue
+            guid = match.group(1)
+            self.assertNotIn(guid, all_guids, f"Duplicate GUID in {meta_path} and {all_guids.get(guid)}")
+            all_guids[guid] = meta_path
+
+
+if __name__ == "__main__":
+    unittest.main()

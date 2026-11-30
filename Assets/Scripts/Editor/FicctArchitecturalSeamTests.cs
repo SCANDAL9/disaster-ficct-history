@@ -50,6 +50,7 @@ namespace FicctModulo236.Editor
                 TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges();
                 TestTextureThemeSwitcherAndOptionsHudSeam();
                 TestPbrFoliageAlphaClipConfiguration();
+                TestQuaterniusBathroomCatalogCandidates();
 
                 Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
             }
@@ -57,6 +58,101 @@ namespace FicctModulo236.Editor
             {
                 DestroyEventSystemIfCreated(hadEventSystem);
             }
+        }
+
+        public static void TestQuaterniusBathroomCatalogCandidates()
+        {
+            const string catalogPath = "Assets/Resources/CampusAssets/CampusAssetCatalog.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<CampusAssetCatalog>(catalogPath);
+            if (catalog == null)
+                throw new Exception("[SEAM FAIL] Quaternius bathroom campus catalog asset was not found.");
+
+            catalog.ValidateCatalog();
+            var catalogObject = new SerializedObject(catalog);
+            SerializedProperty entries = catalogObject.FindProperty("entries");
+            if (entries == null || entries.arraySize != 2)
+                throw new Exception("[SEAM FAIL] Quaternius bathroom catalog must contain exactly two candidates.");
+
+            var expected = new Dictionary<string, string>
+            {
+                { "quaternius.ultimate-house-interior.bathroom-sink", "5c845efc13e012e19c45406440058172fb41c54940ca30c0f528764342de52e6" },
+                { "quaternius.ultimate-house-interior.bathroom-toilet", "2bcd3d5e4543b904becbbadca78c50c134e0f4a87f85a6182e8e64519f60aac5" }
+            };
+
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                SerializedProperty entry = entries.GetArrayElementAtIndex(i);
+                string assetId = entry.FindPropertyRelative("assetId").stringValue;
+                if (!expected.TryGetValue(assetId, out string sourceHash))
+                    throw new Exception($"[SEAM FAIL] Unexpected bathroom catalog asset ID '{assetId}'.");
+                if (entry.FindPropertyRelative("status").enumValueIndex != (int)CampusAssetStatus.Candidate)
+                    throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' must remain fail-closed as Candidate.");
+                if (entry.FindPropertyRelative("category").enumValueIndex != (int)CampusAssetCategory.Bathroom)
+                    throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' has the wrong category.");
+                if (entry.FindPropertyRelative("licenseId").stringValue != "CC0-1.0" ||
+                    entry.FindPropertyRelative("sourceSha256").stringValue != sourceHash)
+                    throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' has unverified provenance.");
+                if (entry.FindPropertyRelative("sourceUrl").stringValue != "https://quaternius.com/packs/ultimatehomeinterior.html" ||
+                    entry.FindPropertyRelative("author").stringValue != "Quaternius")
+                    throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' has incorrect source attribution.");
+
+                GameObject prefab = entry.FindPropertyRelative("prefab").objectReferenceValue as GameObject;
+                if (prefab == null)
+                    throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' has no prefab reference.");
+
+                string prefabPath = AssetDatabase.GetAssetPath(prefab);
+                GameObject prefabContents = PrefabUtility.LoadPrefabContents(prefabPath);
+                try
+                {
+                    Transform sourceModel = prefabContents.transform.Find("SourceModel");
+                    if (sourceModel == null || (sourceModel.localScale - Vector3.one * 0.5f).sqrMagnitude > 0.0001f)
+                        throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' has no declared half-scale source wrapper.");
+                    Transform importedModel = sourceModel.Find("ImportedFBX");
+                    if (importedModel == null || (importedModel.localScale - Vector3.one * 100f).sqrMagnitude > 0.01f)
+                        throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' did not preserve the imported FBX root scale.");
+                    Vector3 declaredOffset = entry.FindPropertyRelative("wrapperOffset").vector3Value;
+                    if (Vector3.Distance(sourceModel.localPosition, declaredOffset) > 0.001f)
+                        throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' wrapper offset differs from its catalog anchor.");
+
+                    Renderer[] renderers = prefabContents.GetComponentsInChildren<Renderer>(true);
+                    if (renderers.Length == 0)
+                        throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' has no renderers.");
+                    Bounds actualBounds = renderers[0].bounds;
+                    for (int rendererIndex = 1; rendererIndex < renderers.Length; rendererIndex++)
+                        actualBounds.Encapsulate(renderers[rendererIndex].bounds);
+
+                    Vector3 declaredDimensions = entry.FindPropertyRelative("nominalDimensionsMeters").vector3Value;
+                    if (Vector3.Distance(actualBounds.size, declaredDimensions) > 0.025f)
+                        throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' declares dimensions that differ from prefab bounds.");
+                    Vector3 expectedDimensions = assetId.EndsWith("bathroom-sink", StringComparison.Ordinal)
+                        ? new Vector3(0.6945f, 0.7235f, 0.4075f)
+                        : new Vector3(0.5985f, 0.9505f, 0.8455f);
+                    if (Vector3.Distance(actualBounds.size, expectedDimensions) > 0.03f)
+                        throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' is not normalized to the measured pack scale.");
+                    if (Mathf.Abs(actualBounds.min.y) > 0.01f)
+                        throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' does not rest on its base anchor.");
+
+                    bool hasPorcelain = false;
+                    bool hasChrome = false;
+                    foreach (Renderer renderer in renderers)
+                    {
+                        foreach (Material material in renderer.sharedMaterials)
+                        {
+                            if (material == null) continue;
+                            hasPorcelain |= material.name == "CeramicWhite";
+                            hasChrome |= material.name == "ChromeMetal";
+                        }
+                    }
+                    if (!hasPorcelain || (assetId.EndsWith("bathroom-sink", StringComparison.Ordinal) && !hasChrome))
+                        throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' has incomplete porcelain/chrome material assignments.");
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(prefabContents);
+                }
+            }
+
+            Debug.Log("[SEAM-TEST] PASSED: Quaternius bathroom candidates retain CC0 provenance, normalized scale, measured bounds, and fail-closed catalog status.");
         }
 
         #region Seam 1: Anchor Binding Tests

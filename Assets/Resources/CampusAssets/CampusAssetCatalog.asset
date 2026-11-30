@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f3f29661da945289ac8a1f28ad475f2, type: 3}
+  m_Name: CampusAssetCatalog
+  m_EditorClassIdentifier: FicctModulo236.Architecture::FicctModulo236.Architecture.CampusAssetCatalog
+  entries:
+  - assetId: quaternius.ultimate-house-interior.bathroom-sink
+    prefab: {fileID: 1364816059497313276, guid: 6ffe929042756816984c1fca01b626e6, type: 3}
+    category: 3
+    styleId: quaternius-lowpoly-neutral
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: 5c845efc13e012e19c45406440058172fb41c54940ca30c0f528764342de52e6
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 'Models by Quaternius; CC0-1.0. Source: https://quaternius.com/packs/ultimatehomeinterior.html'
+    nominalDimensionsMeters: {x: 0.69474965, y: 0.7234151, z: 0.4076319}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.36170754, z: 0}
+      m_Extent: {x: 0.34737483, y: 0.36170754, z: 0.20381595}
+    wrapperOffset: {x: -0, y: -0.07525498, z: -0.051999733}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.95, y: 1.05}
+    zoneIds:
+    - bathroom
+    materialProfileId: QuaterniusBathroomFixtures
+    lodPolicy: 0
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: quaternius.ultimate-house-interior.bathroom-toilet
+    prefab: {fileID: 4604229601795202816, guid: 98c323366eebd0e05b6feff7a8b7e680, type: 3}
+    category: 3
+    styleId: quaternius-lowpoly-neutral
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: 2bcd3d5e4543b904becbbadca78c50c134e0f4a87f85a6182e8e64519f60aac5
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 'Models by Quaternius; CC0-1.0. Source: https://quaternius.com/packs/ultimatehomeinterior.html'
+    nominalDimensionsMeters: {x: 0.5983343, y: 0.9503364, z: 0.84570104}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.4751682, z: 0}
+      m_Extent: {x: 0.29916716, y: 0.4751682, z: 0.42285052}
+    wrapperOffset: {x: -0, y: 0.006554693, z: 0.026911272}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.95, y: 1.05}
+    zoneIds:
+    - bathroom
+    materialProfileId: QuaterniusBathroomFixtures
+    lodPolicy: 0
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
