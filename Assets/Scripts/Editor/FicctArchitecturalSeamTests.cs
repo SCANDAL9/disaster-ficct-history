@@ -53,6 +53,7 @@ namespace FicctModulo236.Editor
                 TestQuaterniusBathroomCatalogCandidates();
                 TestQuaterniusBathroomAccessoryCatalogCandidates();
                 TestQuaterniusLibraryBookshelfCatalogCandidate();
+                TestQuaterniusLibraryChairCatalogCandidate();
                 TestQuaterniusIndoorPlantCatalogCandidates();
 
                 Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
@@ -243,6 +244,117 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[SEAM-TEST] PASSED: Quaternius library shelf retains CC0 provenance, candidate-only status, library zoning, normalized bounds, base anchor, and source root scale.");
+        }
+
+        public static void TestQuaterniusLibraryChairCatalogCandidate()
+        {
+            const string catalogPath = "Assets/Resources/CampusAssets/CampusAssetCatalog.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<CampusAssetCatalog>(catalogPath);
+            if (catalog == null)
+                throw new Exception("[SEAM FAIL] Quaternius library chair campus catalog asset was not found.");
+
+            catalog.ValidateCatalog();
+            var catalogObject = new SerializedObject(catalog);
+            SerializedProperty entries = catalogObject.FindProperty("entries");
+            SerializedProperty candidate = null;
+            for (int i = 0; entries != null && i < entries.arraySize; i++)
+            {
+                SerializedProperty entry = entries.GetArrayElementAtIndex(i);
+                if (entry.FindPropertyRelative("assetId").stringValue == "quaternius.ultimate-house-interior.library-chair-3")
+                {
+                    candidate = entry;
+                    break;
+                }
+            }
+            if (candidate == null)
+                throw new Exception("[SEAM FAIL] Quaternius library chair candidate was not registered.");
+
+            if (candidate.FindPropertyRelative("status").enumValueIndex != (int)CampusAssetStatus.Candidate ||
+                candidate.FindPropertyRelative("category").enumValueIndex != (int)CampusAssetCategory.Furniture ||
+                candidate.FindPropertyRelative("anchor").enumValueIndex != (int)CampusAnchorKind.Base ||
+                candidate.FindPropertyRelative("colliderPolicy").enumValueIndex != (int)CampusColliderPolicy.None)
+                throw new Exception("[SEAM FAIL] Quaternius library chair must remain a base-anchored, collider-free furniture candidate.");
+
+            if (candidate.FindPropertyRelative("sourceUrl").stringValue != "https://quaternius.com/packs/ultimatehomeinterior.html" ||
+                candidate.FindPropertyRelative("author").stringValue != "Quaternius" ||
+                candidate.FindPropertyRelative("sourceVersion").stringValue != "Ultimate House Interior Pack - June 2020" ||
+                candidate.FindPropertyRelative("sourceFormat").stringValue != "FBX" ||
+                candidate.FindPropertyRelative("licenseId").stringValue != "CC0-1.0" ||
+                candidate.FindPropertyRelative("sourceSha256").stringValue != "e9fadad7fb5a7eb873f615106856cd3aea700c4e0071da2a411bb5f5f88f76de" ||
+                candidate.FindPropertyRelative("materialProfileId").stringValue != "QuaterniusIndoorFurniturePbr")
+                throw new Exception("[SEAM FAIL] Quaternius library chair candidate has incorrect source provenance or material profile.");
+
+            SerializedProperty zones = candidate.FindPropertyRelative("zoneIds");
+            bool allowedInLibrary = false;
+            bool allowedInOffice = false;
+            for (int i = 0; zones != null && i < zones.arraySize; i++)
+            {
+                string zone = zones.GetArrayElementAtIndex(i).stringValue;
+                allowedInLibrary |= zone == "library";
+                allowedInOffice |= zone == "office";
+            }
+            SerializedProperty modes = candidate.FindPropertyRelative("allowedPlacementModes");
+            if (!allowedInLibrary || !allowedInOffice || modes == null || modes.arraySize != 1 ||
+                modes.GetArrayElementAtIndex(0).enumValueIndex != (int)CampusPlacementMode.FloorProp)
+                throw new Exception("[SEAM FAIL] Library chair candidate has an unsafe zone or placement mode.");
+
+            GameObject prefab = candidate.FindPropertyRelative("prefab").objectReferenceValue as GameObject;
+            if (prefab == null)
+                throw new Exception("[SEAM FAIL] Quaternius library chair candidate has no prefab reference.");
+            GameObject prefabContents = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(prefab));
+            try
+            {
+                Transform sourceModel = prefabContents.transform.Find("SourceModel");
+                Vector3 expectedOffset = new Vector3(0f, 0.003277f, 0.0189465f);
+                if (sourceModel == null || Vector3.Distance(sourceModel.localScale, Vector3.one * 0.5f) > 0.001f ||
+                    Vector3.Distance(sourceModel.localPosition, expectedOffset) > 0.002f ||
+                    Vector3.Distance(sourceModel.localPosition, candidate.FindPropertyRelative("wrapperOffset").vector3Value) > 0.001f)
+                    throw new Exception("[SEAM FAIL] Library chair wrapper scale or base-centering offset is incorrect.");
+
+                Transform importedModel = sourceModel.Find("ImportedFBX");
+                if (importedModel == null || Vector3.Distance(importedModel.localScale, Vector3.one * 100f) > 0.01f)
+                    throw new Exception("[SEAM FAIL] Library chair did not preserve the imported FBX root scale.");
+                GameObject sourceAsset = AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/Art/External/Quaternius/UltimateHouseInterior/Source/ImportCandidates/FBX/Chair_3.fbx");
+                if (sourceAsset == null || Quaternion.Angle(importedModel.localRotation, sourceAsset.transform.localRotation) > 0.05f)
+                    throw new Exception("[SEAM FAIL] Library chair wrapper did not preserve the imported FBX axis-conversion rotation.");
+
+                Renderer[] renderers = prefabContents.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length != 1 || prefabContents.GetComponentsInChildren<Collider>(true).Length != 0)
+                    throw new Exception("[SEAM FAIL] Library chair candidate must be one visual renderer without gameplay colliders.");
+                Bounds actualBounds = renderers[0].bounds;
+                if (Vector3.Distance(actualBounds.size, new Vector3(0.381f, 0.847f, 0.419f)) > 0.01f ||
+                    Mathf.Abs(actualBounds.min.y) > 0.005f || Mathf.Abs(actualBounds.center.x) > 0.005f || Mathf.Abs(actualBounds.center.z) > 0.005f)
+                    throw new Exception("[SEAM FAIL] Library chair candidate has incorrect normalized bounds or base anchor.");
+
+                bool hasWood = false;
+                bool hasCushion = false;
+                foreach (Material material in renderers[0].sharedMaterials)
+                {
+                    hasWood |= material != null && material.name == "WoodBrown";
+                    hasCushion |= material != null && material.name == "CharcoalGray";
+                }
+                if (!hasWood || !hasCushion)
+                    throw new Exception("[SEAM FAIL] Library chair must reuse existing WoodBrown and CharcoalGray materials.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(prefabContents);
+            }
+
+            bool failClosed = false;
+            try
+            {
+                catalog.ResolveApproved("quaternius.ultimate-house-interior.library-chair-3");
+            }
+            catch (InvalidOperationException)
+            {
+                failClosed = true;
+            }
+            if (!failClosed)
+                throw new Exception("[SEAM FAIL] Library chair candidate was unexpectedly available for production placement.");
+
+            Debug.Log("[SEAM-TEST] PASSED: Quaternius library chair retains CC0 provenance, candidate-only status, indoor zoning, normalized bounds, existing materials, and source root scale.");
         }
 
         public static void TestQuaterniusIndoorPlantCatalogCandidates()

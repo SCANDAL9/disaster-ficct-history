@@ -260,3 +260,39 @@ MonoBehaviour:
     colliderPolicy: 0
     gameplayAdapterTypeName: 
     status: 0
+  - assetId: quaternius.ultimate-house-interior.library-chair-3
+    prefab: {fileID: 4701944306980027879, guid: 631323ee674049c32b79c5567945c60d, type: 3}
+    category: 0
+    styleId: low-poly
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: e9fadad7fb5a7eb873f615106856cd3aea700c4e0071da2a411bb5f5f88f76de
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 0.3808609, y: 0.8470193, z: 0.41875398}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.42350966, z: 0}
+      m_Extent: {x: 0.19043045, y: 0.42350966, z: 0.20937699}
+    wrapperOffset: {x: -0, y: 0.0032771528, z: 0.018946568}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - library
+    - office
+    materialProfileId: QuaterniusIndoorFurniturePbr
+    lodPolicy: 0
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0

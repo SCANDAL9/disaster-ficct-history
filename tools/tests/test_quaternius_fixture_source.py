@@ -20,6 +20,10 @@ MODEL_SHA256 = {
     "Bathroom_Mirror2.fbx": "74c0fb0223b23179d500b1a0806f2af44d1c04439fc5d58a9fa5377546cda0f8",
     "Bathroom_ToiletPaper.fbx": "84038ff2a0743816ba28a831c8ea03a1f77d1af67cf8b6206a119f076b44655b",
     "Bookshelf.fbx": "6125bb56f3cb545d82498af9bc3f72d7b98a53b0360b327b99275ea0ce8c0bca",
+    "Chair_1.fbx": "1e9ac9b362e04c1bd31a973d6511ee2e94d4690743c95b326354804b9ed60616",
+    "Chair_2.fbx": "dea497bca60d1b83ec6588a4d01db8e930bd060b2b56ab0539ede699d5497d8b",
+    "Chair_3.fbx": "e9fadad7fb5a7eb873f615106856cd3aea700c4e0071da2a411bb5f5f88f76de",
+    "Chair_4.fbx": "2be9c8fe38176886b46603b86eb623d888491df09b9238734e4954b8cad3fda2",
     "Houseplant_1.fbx": "20029d8f49768d4276968a9b610c49da4d7fb5c7c4e4a8cbeab8a148ae5e1182",
     "Houseplant_2.fbx": "a3f7e609ffd06fa8e251525fde14b6ec42cb71b58c865e0955e59301b89055cb",
     "Houseplant_3.fbx": "3944056bbad95a80e914c1304d638cb04bc3b2b3fad66b20ef7f4c56782b3c0f",
@@ -28,6 +32,9 @@ MODEL_SHA256 = {
     "Houseplant_6.fbx": "8ae6238920b53bd04df4cfa39f58c9e1bd8ac712020db335fec4d616aafa7f75",
     "Houseplant_7.fbx": "7211512ae209dcca280c0f87a867b6e07870e23c7d3f8eb855cafbfeaf488583",
     "Houseplant_8.fbx": "bdff50a3ba001a52585886b8d1f9d23d13d4e5e3005eb5a92f53eca678bd79f0",
+    "Table_RoundLarge.fbx": "b6c452cdd0c9b5eef1585a241fd3391c16ba3a38b28442f9178ad5a2f122878c",
+    "Table_RoundSmall.fbx": "851f51638b4282983d8e7aa611d911baecd2e7eae02b910bf851422d6acf2060",
+    "Table_RoundSmall2.fbx": "191a27a1577c9b468b6f75ed8852fae1d926c366d6f40f9ffdd19a370e989946",
 }
 
 
@@ -53,6 +60,10 @@ class QuaterniusFixtureSourceTests(unittest.TestCase):
         self.assertIn("CC0", manifest)
         self.assertIn("https://quaternius.com/packs/ultimatehomeinterior.html", manifest)
         self.assertIn("https://opengameart.org/content/lowpoly-house-interior-pack", manifest)
+        for filename, expected_hash in MODEL_SHA256.items():
+            if filename.startswith("Chair_") or filename.startswith("Table_Round"):
+                self.assertIn(filename, manifest)
+                self.assertIn(expected_hash, manifest)
 
         with ZipFile(ARCHIVE) as archive:
             files = [name for name in archive.namelist() if not name.endswith("/")]

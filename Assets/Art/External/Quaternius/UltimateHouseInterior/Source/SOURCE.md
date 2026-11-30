@@ -108,3 +108,35 @@ Selected prefab previews (four-view composite):
 - [Houseplant 7 candidate](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant7_candidate_2026-11-30.png)
 
 The excluded models remain unapproved source files only. The selected candidates have not been placed, approved for production, or evaluated in integrated gameplay; phase 8 remains the visual acceptance boundary.
+
+## Library chair and table curation (T39)
+
+The seven local furniture FBX files below were inspected with isolated Unity previews. Only `Chair_3.fbx` passed as a nonredundant generic reading/office chair candidate. The three round tables are low occasional-table forms rather than suitable study/work desks; no table was added to the catalog. These are not academic desks, lab equipment, or auditorium seating.
+
+| Source member | Bytes | SHA-256 | Curation outcome |
+|---|---:|---|---|
+| `Chair_1.fbx` | 17212 | `1e9ac9b362e04c1bd31a973d6511ee2e94d4690743c95b326354804b9ed60616` | Excluded: plain ladder-back variant without a seat cushion; less useful than the selected upholstered candidate. |
+| `Chair_2.fbx` | 21468 | `dea497bca60d1b83ec6588a4d01db8e930bd060b2b56ab0539ede699d5497d8b` | Excluded: cushioned chair with a simpler horizontal-slat back, visually redundant with the selected chair family. |
+| `Chair_3.fbx` | 22428 | `e9fadad7fb5a7eb873f615106856cd3aea700c4e0071da2a411bb5f5f88f76de` | Candidate: cushioned vertical-slat chair for library/office reading areas; only selected chair in this audit. |
+| `Chair_4.fbx` | 18508 | `2be9c8fe38176886b46603b86eb623d888491df09b9238734e4954b8cad3fda2` | Excluded: plain vertical-slat chair without a cushion; redundant with the selected chair silhouette. |
+| `Table_RoundLarge.fbx` | 23388 | `b6c452cdd0c9b5eef1585a241fd3391c16ba3a38b28442f9178ad5a2f122878c` | Excluded: long oval, dual-pedestal dining form; not a study/work desk. |
+| `Table_RoundSmall.fbx` | 25356 | `851f51638b4282983d8e7aa611d911baecd2e7eae02b910bf851422d6acf2060` | Excluded: low single-pedestal occasional table; the inspected scale is unsuitable for general study/work use. |
+| `Table_RoundSmall2.fbx` | 28524 | `191a27a1577c9b468b6f75ed8852fae1d926c366d6f40f9ffdd19a370e989946` | Excluded: low three-foot pedestal occasional table; it does not fill the academic desk gap. |
+
+`Chair_3` keeps the imported FBX root scale `100` and its `270.02°` X-axis import conversion. Its visual wrapper uses a uniform `0.5` scale and offset `(0, 0.003277, 0.018947)`, producing measured base-anchored bounds of `0.380861 × 0.847019 × 0.418754 m`. Source slots map to existing materials only: `Wood_Dark` → `WoodBrown`; `Cushin` → `CharcoalGray`. The prefab has one renderer, no collider, `FloorProp` placement, `library`/`office` zones, exact scale range `1×`, and catalog status `Candidate`. No `.mat` was edited and no candidate was placed in the live scene.
+
+The imported model's X-axis rotation is required for the chair to stand upright. Resetting it to identity tips the chair onto its side; the catalog seam explicitly verifies that the wrapper preserves the source import rotation.
+
+Isolated source previews (diagnostic only):
+
+- [Chair 1](../../../../../../Screenshots/ModelRenders/t39_quaternius_chair1_source_2026-11-30.png)
+- [Chair 2](../../../../../../Screenshots/ModelRenders/t39_quaternius_chair2_source_2026-11-30.png)
+- [Chair 3](../../../../../../Screenshots/ModelRenders/t39_quaternius_chair3_source_2026-11-30.png)
+- [Chair 4](../../../../../../Screenshots/ModelRenders/t39_quaternius_chair4_source_2026-11-30.png)
+- [Large round table](../../../../../../Screenshots/ModelRenders/t39_quaternius_roundlarge_source_2026-11-30.png)
+- [Small round table](../../../../../../Screenshots/ModelRenders/t39_quaternius_roundsmall_source_2026-11-30.png)
+- [Small round table variant](../../../../../../Screenshots/ModelRenders/t39_quaternius_roundsmall2_source_2026-11-30.png)
+- [Chair 3 with reused PBR materials](../../../../../../Screenshots/ModelRenders/t39_quaternius_chair3_remap_preview_2026-11-30.png)
+- [Selected library-chair candidate prefab](../../../../../../Screenshots/ModelRenders/t39_quaternius_library_chair3_candidate_2026-11-30.png)
+
+These previews are not integrated visual acceptance. The candidate remains unapproved and unplaced; T6 still lacks verified academic desks, lab equipment, auditorium seating, and exterior vegetation models.
