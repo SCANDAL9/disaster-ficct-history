@@ -118,3 +118,73 @@ MonoBehaviour:
     colliderPolicy: 0
     gameplayAdapterTypeName: 
     status: 0
+  - assetId: quaternius.ultimate-house-interior.bathroom-mirror1
+    prefab: {fileID: 6569033223510016945, guid: 67a9c258fecfb5a7a98319e7972c71eb, type: 3}
+    category: 3
+    styleId: quaternius-lowpoly-neutral
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: eb97bf073be126f337ebf13835107ac9b9a31aeba037a60c45d63e42272a18a7
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 'Models by Quaternius; CC0-1.0. Source: https://quaternius.com/packs/ultimatehomeinterior.html'
+    nominalDimensionsMeters: {x: 0.32403952, y: 0.46483332, z: 0.05098518}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0.16201976, y: 0.23241666, z: 0.02549259}
+    wrapperOffset: {x: -0, y: 0.000101175894, z: -0.0055106976}
+    anchor: 4
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 01000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.95, y: 1.05}
+    zoneIds:
+    - bathroom
+    materialProfileId: QuaterniusBathroomFixtures
+    lodPolicy: 0
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: quaternius.ultimate-house-interior.bathroom-toiletpaper
+    prefab: {fileID: 3317978840804984521, guid: 4c03f980684449fca9fed68ca570ba9a, type: 3}
+    category: 3
+    styleId: quaternius-lowpoly-neutral
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: 84038ff2a0743816ba28a831c8ea03a1f77d1af67cf8b6206a119f076b44655b
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 'Models by Quaternius; CC0-1.0. Source: https://quaternius.com/packs/ultimatehomeinterior.html'
+    nominalDimensionsMeters: {x: 0.14997056, y: 0.1722035, z: 0.08743829}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0.07498528, y: 0.08610175, z: 0.043719146}
+    wrapperOffset: {x: -0.007902732, y: -0.036967043, z: 0.0000000044068154}
+    anchor: 4
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 01000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.95, y: 1.05}
+    zoneIds:
+    - bathroom
+    materialProfileId: QuaterniusBathroomFixtures
+    lodPolicy: 0
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0

@@ -26,16 +26,18 @@ Bathtub, shower, washing-machine, towel, and toilet-paper-pile models remain in 
 
 ## Isolated prefab candidates
 
-Two fixtures were normalized and registered for technical evaluation only:
+Four fixtures/accessories were normalized and registered for technical evaluation only:
 
 | Asset ID | Prefab | Source dimensions (m) | Normalized bounds (m) | Material slots |
 |---|---|---:|---:|---|
 | `quaternius.ultimate-house-interior.bathroom-sink` | `Processed/QuaterniusBathroomSinkVisual.prefab` | 1.389 × 1.447 × 0.815 | 0.6945 × 0.7235 × 0.4075 | `White` → `CeramicWhite`; `Grey` → `ChromeMetal` |
 | `quaternius.ultimate-house-interior.bathroom-toilet` | `Processed/QuaterniusBathroomToiletVisual.prefab` | 1.197 × 1.901 × 1.691 | 0.5985 × 0.9505 × 0.8455 | `White` → `CeramicWhite` |
+| `quaternius.ultimate-house-interior.bathroom-mirror1` | `Processed/QuaterniusBathroomMirror1Visual.prefab` | 0.64808 × 0.92966 × 0.10198 | 0.32404 × 0.46483 × 0.05099 | `Black` → `DarkMetal`; `Mirror` → `ChromeMetal` |
+| `quaternius.ultimate-house-interior.bathroom-toiletpaper` | `Processed/QuaterniusBathroomToiletPaperVisual.prefab` | 0.29994 × 0.34440 × 0.17488 | 0.14997 × 0.17220 × 0.08744 | `Brown` → `WoodBrown`; `White` → `CeramicWhite`; `LightMetal` → `AluminumMetal` |
 
 The imported FBX root has a local scale of 100. It is preserved beneath an outer `SourceModel` wrapper at uniform scale 0.5; the wrapper recenters X/Z and brings the lowest point to Y=0. Do not set the imported FBX root itself to 0.5, because that discards its imported 100× scale. The catalog stores measured normalized bounds and wrapper offsets.
 
-`Assets/Resources/CampusAssets/CampusAssetCatalog.asset` records both entries as `Candidate`, with CC0 provenance, source hashes, bathroom-only zones, base anchors, and no collider policy. The fail-closed `ResolveApproved` API cannot place them yet. The prefab build reuses the existing `CeramicWhite` and `ChromeMetal` materials; no generated material asset was edited.
+`Assets/Resources/CampusAssets/CampusAssetCatalog.asset` records these four entries as `Candidate`, with CC0 provenance, source hashes, bathroom-only zones, anchors, and no collider policy. The mirror and toilet-paper holder use wall-mount anchors; the sink/toilet use base anchors. The fail-closed `ResolveApproved` API cannot place them yet. All prefab builds reuse existing generated materials; no `.mat` asset was edited.
 
 Diagnostic screenshots captured in the isolated Editor preview (not the FICCT scene):
 
@@ -43,6 +45,19 @@ Diagnostic screenshots captured in the isolated Editor preview (not the FICCT sc
 - [Normalized toilet](../../../../../../Screenshots/ModelRenders/t6_quaternius_bathroom_toilet_normalized_2026-11-30_v3.png)
 
 These candidates remain unplaced and unapproved for production. The isolated renders show angular, stylized geometry; bathroom circulation, collision behavior, and integrated lighting remain for the planned final validation phase.
+
+## Bathroom accessory curation (T37)
+
+`Bathroom_Mirror1.fbx` and `Bathroom_ToiletPaper.fbx` passed isolated geometry/material checks and were added as fail-closed `Candidate` entries only. Their imported FBX roots preserve scale 100 beneath a `SourceModel` wrapper at 0.5×. Wrapper offsets center the mirror `(0, 0.00010, -0.00551)` and the toilet-paper holder `(-0.00790, -0.03697, 0)`; the catalog stores the measured normalized bounds above. Neither has a collider. No live scene placement was performed.
+
+`Bathroom_Mirror2.fbx` was inspected from both sides but deliberately not cataloged: its front preview reads as a nearly solid black oval, while the reverse is a flat dark gray surface. It remains an extracted source candidate, not an approved asset. T37 selected only Mirror1 and ToiletPaper; gameplay/layout acceptance is deferred to phase 8.
+
+Diagnostic isolated candidate previews (not the FICCT scene):
+
+- [Bathroom mirror 1 candidate](../../../../../../Screenshots/ModelRenders/t37_quaternius_bathroom_mirror1_candidate_2026-11-30.png)
+- [Toilet-paper holder candidate, final AluminumMetal mapping](../../../../../../Screenshots/ModelRenders/t37_quaternius_bathroom_toiletpaper_candidate_v2_2026-11-30.png)
+- [Mirror 2 front view (excluded)](../../../../../../Screenshots/ModelRenders/t37_quaternius_bathroom_mirror2_isolated_2026-11-30.png)
+- [Mirror 2 reverse view (excluded)](../../../../../../Screenshots/ModelRenders/t37_quaternius_bathroom_mirror2_back_2026-11-30.png)
 
 ## Library shelf candidate
 
