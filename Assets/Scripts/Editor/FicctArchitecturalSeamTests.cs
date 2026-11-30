@@ -1181,6 +1181,7 @@ namespace FicctModulo236.Editor
             var material = new Material(litShader);
             try
             {
+                int originalRenderQueue = material.renderQueue;
                 var method = typeof(TextureThemeSwitcher).GetMethod(
                     "EnableAlphaClip",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -1209,10 +1210,9 @@ namespace FicctModulo236.Editor
                 snapshotType.GetField("AlphaClip", snapshotFlags).SetValue(snapshot, 0f);
                 snapshotType.GetField("AlphaCutoff", snapshotFlags).SetValue(snapshot, 0.5f);
                 snapshotType.GetField("AlphaTestKeyword", snapshotFlags).SetValue(snapshot, false);
-                snapshotType.GetField("RenderQueue", snapshotFlags).SetValue(snapshot, -1);
+                snapshotType.GetField("RenderQueue", snapshotFlags).SetValue(snapshot, originalRenderQueue);
                 snapshotType.GetField("RenderTypeTag", snapshotFlags).SetValue(snapshot, "Opaque");
 
-                material.renderQueue = -1;
                 var restore = typeof(TextureThemeSwitcher).GetMethod(
                     "RestoreAlphaClipState",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -1223,7 +1223,7 @@ namespace FicctModulo236.Editor
                 if (Mathf.Abs(material.GetFloat("_AlphaClip")) > 0.001f ||
                     Mathf.Abs(material.GetFloat("_Cutoff") - 0.5f) > 0.001f ||
                     material.IsKeywordEnabled("_ALPHATEST_ON") ||
-                    material.renderQueue != -1 ||
+                    material.renderQueue != originalRenderQueue ||
                     material.GetTag("RenderType", false, "") != "Opaque")
                     throw new Exception("[SEAM FAIL] Procedural material state was not restored after alpha clipping.");
             }
