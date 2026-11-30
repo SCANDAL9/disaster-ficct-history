@@ -19,6 +19,7 @@ MODEL_SHA256 = {
     "Bathroom_Mirror1.fbx": "eb97bf073be126f337ebf13835107ac9b9a31aeba037a60c45d63e42272a18a7",
     "Bathroom_Mirror2.fbx": "74c0fb0223b23179d500b1a0806f2af44d1c04439fc5d58a9fa5377546cda0f8",
     "Bathroom_ToiletPaper.fbx": "84038ff2a0743816ba28a831c8ea03a1f77d1af67cf8b6206a119f076b44655b",
+    "Bookshelf.fbx": "6125bb56f3cb545d82498af9bc3f72d7b98a53b0360b327b99275ea0ce8c0bca",
 }
 
 

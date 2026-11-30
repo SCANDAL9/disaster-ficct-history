@@ -43,3 +43,18 @@ Diagnostic screenshots captured in the isolated Editor preview (not the FICCT sc
 - [Normalized toilet](../../../../../../Screenshots/ModelRenders/t6_quaternius_bathroom_toilet_normalized_2026-11-30_v3.png)
 
 These candidates remain unplaced and unapproved for production. The isolated renders show angular, stylized geometry; bathroom circulation, collision behavior, and integrated lighting remain for the planned final validation phase.
+
+## Library shelf candidate
+
+| Source member | Extracted path | Bytes | SHA-256 |
+|---|---|---:|---|
+| `Ultimate House Interior Pack - June 2020/FBX/Bookshelf.fbx` | `ImportCandidates/FBX/Bookshelf.fbx` | 15676 | `6125bb56f3cb545d82498af9bc3f72d7b98a53b0360b327b99275ea0ce8c0bca` |
+
+The imported FBX root has scale 100 and measures 2.32 × 4.44 × 0.76 m. The isolated visual wrapper preserves the source root and applies uniform scale 0.5 with offset `(0, 0.0117583, 0)`, producing 1.16 × 2.22 × 0.38 m bounds with its base at Y=0. The model has one renderer, one plain white source material, no books, and no collider. The candidate prefab uses the existing `DarkMetal` material without editing that material asset.
+
+`Assets/Resources/CampusAssets/CampusAssetCatalog.asset` records this as `quaternius.ultimate-house-interior.library-bookshelf`, category Furniture, library-only, FloorProp, and status `Candidate`. The isolated geometry is a simple open rack; it supplies shelving only and does not improve the current generated book shapes. Do not treat it as an approved library replacement or a complete library asset until that remaining visual gap is solved.
+
+Diagnostic isolated previews (not the live FICCT scene):
+
+- [Imported source model](../../../../../../Screenshots/ModelRenders/t6_quaternius_bookshelf_isolated_2026-11-30.png)
+- [Candidate prefab with the existing DarkMetal profile](../../../../../../Screenshots/ModelRenders/t6_quaternius_library_bookshelf_candidate_2026-11-30.png)

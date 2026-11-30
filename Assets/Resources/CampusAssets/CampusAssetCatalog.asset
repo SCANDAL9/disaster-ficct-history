@@ -83,3 +83,38 @@ MonoBehaviour:
     colliderPolicy: 0
     gameplayAdapterTypeName: 
     status: 0
+  - assetId: quaternius.ultimate-house-interior.library-bookshelf
+    prefab: {fileID: 1537523738248869379, guid: 68b9f2bb8cfd1cf70a5b4442383e9a43, type: 3}
+    category: 0
+    styleId: quaternius-lowpoly-neutral
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: 6125bb56f3cb545d82498af9bc3f72d7b98a53b0360b327b99275ea0ce8c0bca
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 1.16, y: 2.22, z: 0.38}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 1.11, z: 0}
+      m_Extent: {x: 0.58, y: 1.11, z: 0.19}
+    wrapperOffset: {x: 0, y: 0.0117583, z: 0}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.95, y: 1.05}
+    zoneIds:
+    - library
+    materialProfileId: DarkMetal
+    lodPolicy: 0
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0

@@ -51,6 +51,7 @@ namespace FicctModulo236.Editor
                 TestTextureThemeSwitcherAndOptionsHudSeam();
                 TestPbrFoliageAlphaClipConfiguration();
                 TestQuaterniusBathroomCatalogCandidates();
+                TestQuaterniusLibraryBookshelfCatalogCandidate();
 
                 Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
             }
@@ -70,8 +71,8 @@ namespace FicctModulo236.Editor
             catalog.ValidateCatalog();
             var catalogObject = new SerializedObject(catalog);
             SerializedProperty entries = catalogObject.FindProperty("entries");
-            if (entries == null || entries.arraySize != 2)
-                throw new Exception("[SEAM FAIL] Quaternius bathroom catalog must contain exactly two candidates.");
+            if (entries == null || entries.arraySize < 2)
+                throw new Exception("[SEAM FAIL] Quaternius bathroom catalog must contain both verified fixture candidates.");
 
             var expected = new Dictionary<string, string>
             {
@@ -79,12 +80,14 @@ namespace FicctModulo236.Editor
                 { "quaternius.ultimate-house-interior.bathroom-toilet", "2bcd3d5e4543b904becbbadca78c50c134e0f4a87f85a6182e8e64519f60aac5" }
             };
 
+            var foundBathroomCandidates = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < entries.arraySize; i++)
             {
                 SerializedProperty entry = entries.GetArrayElementAtIndex(i);
                 string assetId = entry.FindPropertyRelative("assetId").stringValue;
                 if (!expected.TryGetValue(assetId, out string sourceHash))
-                    throw new Exception($"[SEAM FAIL] Unexpected bathroom catalog asset ID '{assetId}'.");
+                    continue;
+                foundBathroomCandidates.Add(assetId);
                 if (entry.FindPropertyRelative("status").enumValueIndex != (int)CampusAssetStatus.Candidate)
                     throw new Exception($"[SEAM FAIL] Bathroom candidate '{assetId}' must remain fail-closed as Candidate.");
                 if (entry.FindPropertyRelative("category").enumValueIndex != (int)CampusAssetCategory.Bathroom)
@@ -152,7 +155,92 @@ namespace FicctModulo236.Editor
                 }
             }
 
+            if (foundBathroomCandidates.Count != expected.Count)
+                throw new Exception("[SEAM FAIL] Quaternius bathroom catalog is missing a verified fixture candidate.");
+
             Debug.Log("[SEAM-TEST] PASSED: Quaternius bathroom candidates retain CC0 provenance, normalized scale, measured bounds, and fail-closed catalog status.");
+        }
+
+        public static void TestQuaterniusLibraryBookshelfCatalogCandidate()
+        {
+            const string catalogPath = "Assets/Resources/CampusAssets/CampusAssetCatalog.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<CampusAssetCatalog>(catalogPath);
+            if (catalog == null)
+                throw new Exception("[SEAM FAIL] Quaternius library shelf campus catalog asset was not found.");
+
+            catalog.ValidateCatalog();
+            var catalogObject = new SerializedObject(catalog);
+            SerializedProperty entries = catalogObject.FindProperty("entries");
+            if (entries == null || entries.arraySize != 3)
+                throw new Exception("[SEAM FAIL] Campus catalog must contain three source-verified candidates.");
+
+            SerializedProperty candidate = null;
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                SerializedProperty entry = entries.GetArrayElementAtIndex(i);
+                if (entry.FindPropertyRelative("assetId").stringValue == "quaternius.ultimate-house-interior.library-bookshelf")
+                {
+                    candidate = entry;
+                    break;
+                }
+            }
+            if (candidate == null)
+                throw new Exception("[SEAM FAIL] Quaternius library shelf candidate was not registered.");
+
+            if (candidate.FindPropertyRelative("status").enumValueIndex != (int)CampusAssetStatus.Candidate ||
+                candidate.FindPropertyRelative("category").enumValueIndex != (int)CampusAssetCategory.Furniture)
+                throw new Exception("[SEAM FAIL] Quaternius library shelf must remain a fail-closed furniture candidate.");
+            if (candidate.FindPropertyRelative("sourceUrl").stringValue != "https://quaternius.com/packs/ultimatehomeinterior.html" ||
+                candidate.FindPropertyRelative("author").stringValue != "Quaternius" ||
+                candidate.FindPropertyRelative("sourceVersion").stringValue != "Ultimate House Interior Pack - June 2020" ||
+                candidate.FindPropertyRelative("sourceFormat").stringValue != "FBX" ||
+                candidate.FindPropertyRelative("licenseId").stringValue != "CC0-1.0" ||
+                candidate.FindPropertyRelative("sourceSha256").stringValue != "6125bb56f3cb545d82498af9bc3f72d7b98a53b0360b327b99275ea0ce8c0bca")
+                throw new Exception("[SEAM FAIL] Quaternius library shelf candidate has incorrect source provenance.");
+            if (candidate.FindPropertyRelative("materialProfileId").stringValue != "DarkMetal")
+                throw new Exception("[SEAM FAIL] Library shelf must reuse the existing DarkMetal visual profile.");
+
+            bool allowedInLibrary = false;
+            SerializedProperty zones = candidate.FindPropertyRelative("zoneIds");
+            for (int i = 0; i < zones.arraySize; i++)
+                allowedInLibrary |= zones.GetArrayElementAtIndex(i).stringValue == "library";
+            SerializedProperty modes = candidate.FindPropertyRelative("allowedPlacementModes");
+            if (!allowedInLibrary || modes.arraySize != 1 || modes.GetArrayElementAtIndex(0).enumValueIndex != (int)CampusPlacementMode.FloorProp)
+                throw new Exception("[SEAM FAIL] Library shelf candidate has an unsafe zone or placement mode.");
+
+            GameObject prefab = candidate.FindPropertyRelative("prefab").objectReferenceValue as GameObject;
+            if (prefab == null)
+                throw new Exception("[SEAM FAIL] Quaternius library shelf candidate has no prefab reference.");
+            string prefabPath = AssetDatabase.GetAssetPath(prefab);
+            GameObject prefabContents = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                Transform sourceModel = prefabContents.transform.Find("SourceModel");
+                if (sourceModel == null || Vector3.Distance(sourceModel.localScale, Vector3.one * 0.5f) > 0.001f ||
+                    Vector3.Distance(sourceModel.localPosition, new Vector3(0f, 0.0117583f, 0f)) > 0.001f)
+                    throw new Exception("[SEAM FAIL] Library shelf wrapper scale or base-centering offset is incorrect.");
+                Transform importedModel = sourceModel.Find("ImportedFBX");
+                if (importedModel == null || Vector3.Distance(importedModel.localScale, Vector3.one * 100f) > 0.01f)
+                    throw new Exception("[SEAM FAIL] Library shelf did not preserve the imported FBX root scale.");
+
+                Renderer[] renderers = prefabContents.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length != 1 || prefabContents.GetComponentsInChildren<Collider>(true).Length != 0)
+                    throw new Exception("[SEAM FAIL] Library shelf candidate must be one visual renderer without gameplay colliders.");
+                Bounds actualBounds = renderers[0].bounds;
+                if (Vector3.Distance(actualBounds.size, new Vector3(1.16f, 2.22f, 0.38f)) > 0.02f || Mathf.Abs(actualBounds.min.y) > 0.01f)
+                    throw new Exception("[SEAM FAIL] Library shelf candidate has incorrect normalized bounds or base anchor.");
+                bool hasDarkMetal = false;
+                foreach (Material material in renderers[0].sharedMaterials)
+                    hasDarkMetal |= material != null && material.name == "DarkMetal";
+                if (!hasDarkMetal)
+                    throw new Exception("[SEAM FAIL] Library shelf candidate is not assigned the existing DarkMetal material.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(prefabContents);
+            }
+
+            Debug.Log("[SEAM-TEST] PASSED: Quaternius library shelf retains CC0 provenance, candidate-only status, library zoning, normalized bounds, base anchor, and source root scale.");
         }
 
         #region Seam 1: Anchor Binding Tests
