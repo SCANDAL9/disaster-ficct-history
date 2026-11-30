@@ -188,3 +188,75 @@ MonoBehaviour:
     colliderPolicy: 0
     gameplayAdapterTypeName: 
     status: 0
+  - assetId: quaternius.ultimate-house-interior.houseplant-6
+    prefab: {fileID: 6619353387510695888, guid: d3436475ad9cd9996849821d2b264fbc, type: 3}
+    category: 4
+    styleId: quaternius-lowpoly-neutral
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: 8ae6238920b53bd04df4cfa39f58c9e1bd8ac712020db335fec4d616aafa7f75
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 'Models by Quaternius; CC0-1.0. Source: https://quaternius.com/packs/ultimatehomeinterior.html'
+    nominalDimensionsMeters: {x: 1.0398852, y: 0.95860815, z: 1.050104}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.47930408, z: 0}
+      m_Extent: {x: 0.5199426, y: 0.47930408, z: 0.525052}
+    wrapperOffset: {x: 0.045102812, y: -0.0014194548, z: 0.045944918}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 05000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.85, y: 1.15}
+    zoneIds:
+    - library
+    - office
+    materialProfileId: QuaterniusIndoorPlantsPbr
+    lodPolicy: 0
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: quaternius.ultimate-house-interior.houseplant-7
+    prefab: {fileID: 8285796896018335992, guid: 19954c136e0e49293b63066fc6d9cada, type: 3}
+    category: 4
+    styleId: quaternius-lowpoly-neutral
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: 7211512ae209dcca280c0f87a867b6e07870e23c7d3f8eb855cafbfeaf488583
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 'Models by Quaternius; CC0-1.0. Source: https://quaternius.com/packs/ultimatehomeinterior.html'
+    nominalDimensionsMeters: {x: 1.1662462, y: 0.8818566, z: 1.2200592}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.4409283, z: 0}
+      m_Extent: {x: 0.5831231, y: 0.4409283, z: 0.6100296}
+    wrapperOffset: {x: 0.04513776, y: -0.0015022755, z: -0.023981223}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 05000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.85, y: 1.15}
+    zoneIds:
+    - library
+    - office
+    materialProfileId: QuaterniusIndoorPlantsPbr
+    lodPolicy: 0
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0

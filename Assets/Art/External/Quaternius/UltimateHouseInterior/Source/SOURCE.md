@@ -73,3 +73,38 @@ Diagnostic isolated previews (not the live FICCT scene):
 
 - [Imported source model](../../../../../../Screenshots/ModelRenders/t6_quaternius_bookshelf_isolated_2026-11-30.png)
 - [Candidate prefab with the existing DarkMetal profile](../../../../../../Screenshots/ModelRenders/t6_quaternius_library_bookshelf_candidate_2026-11-30.png)
+
+## Indoor plant curation (T38)
+
+The eight indoor-plant FBX files were extracted from the local CC0 archive solely for isolated inspection. The imported root scale is `100`; the measured source bounds already correspond to plausible meter-scale models, so the selected prefabs preserve that root under a wrapper scale of `1.0` rather than halving the plants. None is placed in the live scene.
+
+| Model | Bytes | SHA-256 | Curation outcome |
+|---|---:|---|---|
+| `Houseplant_1.fbx` | 23324 | `20029d8f49768d4276968a9b610c49da4d7fb5c7c4e4a8cbeab8a148ae5e1182` | Excluded: sparse single-leaf silhouette and very dark planter. |
+| `Houseplant_2.fbx` | 25980 | `a3f7e609ffd06fa8e251525fde14b6ec42cb71b58c865e0955e59301b89055cb` | Excluded: spiny cactus form is too specific for the current interior zones. |
+| `Houseplant_3.fbx` | 27820 | `3944056bbad95a80e914c1304d638cb04bc3b2b3fad66b20ef7f4c56782b3c0f` | Excluded: sparse cactus silhouette and dark planter. |
+| `Houseplant_4.fbx` | 24316 | `90b4799fb67084c3a20226b295c441fce935c425b8f9c94194643862f38460b4` | Excluded: narrow, sparse leaf cluster reads as a placeholder at the inspected view. |
+| `Houseplant_5.fbx` | 30188 | `e973c11cab4ce23df262abd5b3a3a0cfb7cb9241abaf8abcd4bd0d180f55cda0` | Excluded: highly drooped, loosely connected leaf silhouette. |
+| `Houseplant_6.fbx` | 35548 | `8ae6238920b53bd04df4cfa39f58c9e1bd8ac712020db335fec4d616aafa7f75` | Candidate: medium floor plant for library/office corners. |
+| `Houseplant_7.fbx` | 29660 | `7211512ae209dcca280c0f87a867b6e07870e23c7d3f8eb855cafbfeaf488583` | Candidate: broad-leaf floor plant for library/office corners. |
+| `Houseplant_8.fbx` | 25132 | `bdff50a3ba001a52585886b8d1f9d23d13d4e5e3005eb5a92f53eca678bd79f0` | Excluded: bare branch/tree form has no decorative foliage mass. |
+
+Selected candidate measurements use Unity's imported renderer bounds. `Houseplant_6` is `1.03989 × 0.95861 × 1.05010 m`, wrapper offset `(0.04510, -0.00142, 0.04594)`; source slots `Grey/Brown/Plant_Green` map to existing `CeramicWhite/SoilBed/FoliageGreen`. `Houseplant_7` is `1.16625 × 0.88186 × 1.22006 m`, wrapper offset `(0.04514, -0.00150, -0.02398)`; source slots `Black/Brown/Plant_Green` map to the same existing PBR materials. Both catalog entries are `Candidate`, base-anchored, collider-free, foliage-placement-only, and restricted to `library`/`office`. No existing `.mat` file was modified.
+
+Diagnostic source previews (isolated, front view):
+
+- [Houseplant 1](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant1_isolated_2026-11-30.png)
+- [Houseplant 2](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant2_isolated_2026-11-30.png)
+- [Houseplant 3](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant3_isolated_2026-11-30.png)
+- [Houseplant 4](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant4_isolated_2026-11-30.png)
+- [Houseplant 5](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant5_isolated_2026-11-30.png)
+- [Houseplant 6](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant6_isolated_2026-11-30.png)
+- [Houseplant 7](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant7_isolated_2026-11-30.png)
+- [Houseplant 8](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant8_isolated_2026-11-30.png)
+
+Selected prefab previews (four-view composite):
+
+- [Houseplant 6 candidate](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant6_candidate_2026-11-30.png)
+- [Houseplant 7 candidate](../../../../../../Screenshots/ModelRenders/t38_quaternius_houseplant7_candidate_2026-11-30.png)
+
+The excluded models remain unapproved source files only. The selected candidates have not been placed, approved for production, or evaluated in integrated gameplay; phase 8 remains the visual acceptance boundary.

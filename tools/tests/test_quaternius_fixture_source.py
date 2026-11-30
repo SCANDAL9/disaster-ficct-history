@@ -20,6 +20,14 @@ MODEL_SHA256 = {
     "Bathroom_Mirror2.fbx": "74c0fb0223b23179d500b1a0806f2af44d1c04439fc5d58a9fa5377546cda0f8",
     "Bathroom_ToiletPaper.fbx": "84038ff2a0743816ba28a831c8ea03a1f77d1af67cf8b6206a119f076b44655b",
     "Bookshelf.fbx": "6125bb56f3cb545d82498af9bc3f72d7b98a53b0360b327b99275ea0ce8c0bca",
+    "Houseplant_1.fbx": "20029d8f49768d4276968a9b610c49da4d7fb5c7c4e4a8cbeab8a148ae5e1182",
+    "Houseplant_2.fbx": "a3f7e609ffd06fa8e251525fde14b6ec42cb71b58c865e0955e59301b89055cb",
+    "Houseplant_3.fbx": "3944056bbad95a80e914c1304d638cb04bc3b2b3fad66b20ef7f4c56782b3c0f",
+    "Houseplant_4.fbx": "90b4799fb67084c3a20226b295c441fce935c425b8f9c94194643862f38460b4",
+    "Houseplant_5.fbx": "e973c11cab4ce23df262abd5b3a3a0cfb7cb9241abaf8abcd4bd0d180f55cda0",
+    "Houseplant_6.fbx": "8ae6238920b53bd04df4cfa39f58c9e1bd8ac712020db335fec4d616aafa7f75",
+    "Houseplant_7.fbx": "7211512ae209dcca280c0f87a867b6e07870e23c7d3f8eb855cafbfeaf488583",
+    "Houseplant_8.fbx": "bdff50a3ba001a52585886b8d1f9d23d13d4e5e3005eb5a92f53eca678bd79f0",
 }
 
 

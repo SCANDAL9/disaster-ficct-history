@@ -53,6 +53,7 @@ namespace FicctModulo236.Editor
                 TestQuaterniusBathroomCatalogCandidates();
                 TestQuaterniusBathroomAccessoryCatalogCandidates();
                 TestQuaterniusLibraryBookshelfCatalogCandidate();
+                TestQuaterniusIndoorPlantCatalogCandidates();
 
                 Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
             }
@@ -242,6 +243,123 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[SEAM-TEST] PASSED: Quaternius library shelf retains CC0 provenance, candidate-only status, library zoning, normalized bounds, base anchor, and source root scale.");
+        }
+
+        public static void TestQuaterniusIndoorPlantCatalogCandidates()
+        {
+            const string catalogPath = "Assets/Resources/CampusAssets/CampusAssetCatalog.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<CampusAssetCatalog>(catalogPath);
+            if (catalog == null)
+                throw new Exception("[SEAM FAIL] Quaternius indoor plant campus catalog asset was not found.");
+
+            catalog.ValidateCatalog();
+            var catalogObject = new SerializedObject(catalog);
+            SerializedProperty entries = catalogObject.FindProperty("entries");
+            var expected = new Dictionary<string, Vector3>
+            {
+                { "quaternius.ultimate-house-interior.houseplant-6", new Vector3(1.040f, 0.959f, 1.050f) },
+                { "quaternius.ultimate-house-interior.houseplant-7", new Vector3(1.166f, 0.882f, 1.220f) }
+            };
+            if (entries == null || entries.arraySize < 5 + expected.Count)
+                throw new Exception("[SEAM FAIL] Campus catalog must contain both selected indoor plant candidates.");
+
+            var expectedHashes = new Dictionary<string, string>
+            {
+                { "quaternius.ultimate-house-interior.houseplant-6", "8ae6238920b53bd04df4cfa39f58c9e1bd8ac712020db335fec4d616aafa7f75" },
+                { "quaternius.ultimate-house-interior.houseplant-7", "7211512ae209dcca280c0f87a867b6e07870e23c7d3f8eb855cafbfeaf488583" }
+            };
+            var found = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                SerializedProperty candidate = entries.GetArrayElementAtIndex(i);
+                string assetId = candidate.FindPropertyRelative("assetId").stringValue;
+                if (!expected.TryGetValue(assetId, out Vector3 expectedDimensions))
+                    continue;
+                found.Add(assetId);
+
+                if (candidate.FindPropertyRelative("status").enumValueIndex != (int)CampusAssetStatus.Candidate ||
+                    candidate.FindPropertyRelative("category").enumValueIndex != (int)CampusAssetCategory.Vegetation ||
+                    candidate.FindPropertyRelative("anchor").enumValueIndex != (int)CampusAnchorKind.Base ||
+                    candidate.FindPropertyRelative("colliderPolicy").enumValueIndex != (int)CampusColliderPolicy.None)
+                    throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' must remain a base-anchored, collider-free vegetation candidate.");
+                if (candidate.FindPropertyRelative("sourceSha256").stringValue != expectedHashes[assetId] ||
+                    candidate.FindPropertyRelative("licenseId").stringValue != "CC0-1.0" ||
+                    candidate.FindPropertyRelative("sourceUrl").stringValue != "https://quaternius.com/packs/ultimatehomeinterior.html" ||
+                    candidate.FindPropertyRelative("author").stringValue != "Quaternius")
+                    throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' has incorrect source provenance.");
+                if (candidate.FindPropertyRelative("materialProfileId").stringValue != "QuaterniusIndoorPlantsPbr")
+                    throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' has no selected PBR material profile.");
+
+                SerializedProperty zones = candidate.FindPropertyRelative("zoneIds");
+                bool hasLibraryZone = false;
+                bool hasOfficeZone = false;
+                for (int zoneIndex = 0; zones != null && zoneIndex < zones.arraySize; zoneIndex++)
+                {
+                    string zone = zones.GetArrayElementAtIndex(zoneIndex).stringValue;
+                    hasLibraryZone |= zone == "library";
+                    hasOfficeZone |= zone == "office";
+                }
+                SerializedProperty modes = candidate.FindPropertyRelative("allowedPlacementModes");
+                if (!hasLibraryZone || !hasOfficeZone || modes == null || modes.arraySize != 1 ||
+                    modes.GetArrayElementAtIndex(0).enumValueIndex != (int)CampusPlacementMode.Foliage)
+                    throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' has an unsafe zone or placement policy.");
+
+                GameObject prefab = candidate.FindPropertyRelative("prefab").objectReferenceValue as GameObject;
+                if (prefab == null)
+                    throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' has no prefab reference.");
+                GameObject prefabContents = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(prefab));
+                try
+                {
+                    Transform sourceModel = prefabContents.transform.Find("SourceModel");
+                    Vector3 expectedOffset = assetId.EndsWith("houseplant-6", StringComparison.Ordinal)
+                        ? new Vector3(0.045f, -0.0015f, 0.046f)
+                        : new Vector3(0.045f, -0.001f, -0.024f);
+                    if (sourceModel == null || Vector3.Distance(sourceModel.localScale, Vector3.one) > 0.001f ||
+                        Vector3.Distance(sourceModel.localPosition, expectedOffset) > 0.015f ||
+                        Vector3.Distance(sourceModel.localPosition, candidate.FindPropertyRelative("wrapperOffset").vector3Value) > 0.001f)
+                        throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' has an invalid wrapper scale or base-centering offset.");
+
+                    Transform importedModel = sourceModel.Find("ImportedFBX");
+                    if (importedModel == null || Vector3.Distance(importedModel.localScale, Vector3.one * 100f) > 0.01f)
+                        throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' did not preserve its imported FBX root scale.");
+                    Renderer[] renderers = prefabContents.GetComponentsInChildren<Renderer>(true);
+                    if (renderers.Length != 1 || prefabContents.GetComponentsInChildren<Collider>(true).Length != 0)
+                        throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' must have one renderer and no gameplay collider.");
+
+                    Bounds actualBounds = renderers[0].bounds;
+                    Vector3 nominalDimensions = candidate.FindPropertyRelative("nominalDimensionsMeters").vector3Value;
+                    if (Vector3.Distance(actualBounds.size, expectedDimensions) > 0.02f ||
+                        Vector3.Distance(nominalDimensions, expectedDimensions) > 0.02f ||
+                        Mathf.Abs(actualBounds.center.x) > 0.02f || Mathf.Abs(actualBounds.center.z) > 0.02f ||
+                        Mathf.Abs(actualBounds.min.y) > 0.01f)
+                        throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' has incorrect normalized bounds or base placement.");
+
+                    var materialNames = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (Material material in renderers[0].sharedMaterials)
+                        if (material != null) materialNames.Add(material.name);
+                    if (!materialNames.Contains("CeramicWhite") || !materialNames.Contains("SoilBed") || !materialNames.Contains("FoliageGreen"))
+                        throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' is missing its selected campus PBR material assignments.");
+
+                    try
+                    {
+                        catalog.ResolveApproved(assetId);
+                        throw new Exception($"[SEAM FAIL] Indoor plant '{assetId}' must not be placeable before approval.");
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // Candidate status intentionally prevents runtime placement.
+                    }
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(prefabContents);
+                }
+            }
+
+            if (found.Count != expected.Count)
+                throw new Exception("[SEAM FAIL] Quaternius campus catalog is missing a selected indoor plant candidate.");
+
+            Debug.Log("[SEAM-TEST] PASSED: Quaternius indoor plants retain CC0 provenance, normalized bounds, existing campus PBR materials, indoor-only zones, and fail-closed candidate status.");
         }
 
         public static void TestQuaterniusBathroomAccessoryCatalogCandidates()
