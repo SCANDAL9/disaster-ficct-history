@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace FicctModulo236.Architecture
 {
@@ -14,6 +17,33 @@ namespace FicctModulo236.Architecture
         public CampusFoliageBuilder(MaterialLibrary mats)
         {
             _mats = mats;
+        }
+
+        private static bool TryInstantiateNaturePrefab(
+            string assetPath,
+            string instanceName,
+            Transform parent,
+            Vector3 basePos,
+            float targetHeight,
+            float nativeHeight)
+        {
+#if UNITY_EDITOR
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (prefab == null) return false;
+
+            var inst = PrefabUtility.InstantiatePrefab(prefab, parent) as GameObject;
+            if (inst == null) return false;
+
+            inst.name = instanceName;
+            inst.transform.localPosition = basePos;
+            float yaw = Mathf.Abs(basePos.x * 37.1f + basePos.z * 73.7f) % 360f;
+            inst.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            float scale = Mathf.Clamp(targetHeight / Mathf.Max(0.1f, nativeHeight), 0.5f, 4.0f);
+            inst.transform.localScale = Vector3.one * scale;
+            return true;
+#else
+            return false;
+#endif
         }
 
         #region Royal Palm Trees & Planters
@@ -91,6 +121,17 @@ namespace FicctModulo236.Architecture
         /// </summary>
         public void BuildRealisticPalmTree(Transform parent, Vector3 basePos, float height)
         {
+            if (TryInstantiateNaturePrefab(
+                "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusPalmTree2Visual.prefab",
+                "RoyalPalmTree",
+                parent,
+                basePos,
+                height,
+                2.909f))
+            {
+                return;
+            }
+
             GameObject palm = MeshHelper.CreateGroup("RoyalPalmTree", parent, basePos);
 
             // 1. Root collar flare at ground
@@ -227,6 +268,17 @@ namespace FicctModulo236.Architecture
         /// </summary>
         public void BuildCampusShadeTree(Transform parent, Vector3 basePos, float height, float crownRadius)
         {
+            if (TryInstantiateNaturePrefab(
+                "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusCommonTree1Visual.prefab",
+                "CampusShadeTree",
+                parent,
+                basePos,
+                height,
+                2.481f))
+            {
+                return;
+            }
+
             GameObject tree = MeshHelper.CreateGroup("CampusShadeTree", parent, basePos);
             float trunkH = height * 0.44f;
 
@@ -383,6 +435,17 @@ namespace FicctModulo236.Architecture
         /// </summary>
         public void BuildGardenBush(Transform parent, Vector3 pos, float radius, float height, int style = 0)
         {
+            if (TryInstantiateNaturePrefab(
+                "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusBush1Visual.prefab",
+                "GardenBush",
+                parent,
+                pos,
+                height,
+                1.242f))
+            {
+                return;
+            }
+
             GameObject bush = MeshHelper.CreateGroup("GardenBush", parent, pos);
 
             Material mat;
