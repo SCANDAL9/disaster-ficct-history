@@ -846,3 +846,77 @@ MonoBehaviour:
     colliderPolicy: 0
     gameplayAdapterTypeName: 
     status: 0
+  - assetId: quaternius.universal-characters.male
+    prefab: {fileID: 3699115010541854794, guid: 90ffc8324a5d634c6981b9c901398764, type: 3}
+    category: 8
+    styleId: quaternius-universal-characters
+    sourceUrl: https://quaternius.com/packs/ultimateanimatedcharacter.html
+    author: Quaternius
+    sourceVersion: 'Universal Base Characters [Standard]'
+    sourceFormat: FBX
+    sourceSha256: 79344418d754a59730b79d1874752e9592143db34abe8adf138fa9a92a4768e9
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 1.8597444, y: 1.9155802, z: 0.44077033}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.9577901, z: 0}
+      m_Extent: {x: 0.9298722, y: 0.9577901, z: 0.22038516}
+    wrapperOffset: {x: 4.2, y: 0.0038821697, z: 6.442705}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - campus
+    - classroom
+    - plaza
+    materialProfileId: QuaterniusCharacterSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: quaternius.universal-characters.female
+    prefab: {fileID: 6748568422471211633, guid: 25f5e0961cb8cb7379274fa1ed3f9399, type: 3}
+    category: 8
+    styleId: quaternius-universal-characters
+    sourceUrl: https://quaternius.com/packs/ultimateanimatedcharacter.html
+    author: Quaternius
+    sourceVersion: 'Universal Base Characters [Standard]'
+    sourceFormat: FBX
+    sourceSha256: 0727e7b236eeea4115531e07aeb2bb7690c1a58155f743bbf54282944fb97ea9
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 1.6696862, y: 1.8537368, z: 0.43530288}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.9268684, z: 0}
+      m_Extent: {x: 0.8348431, y: 0.9268684, z: 0.21765144}
+    wrapperOffset: {x: 4.2, y: 0.0038821697, z: 6.442705}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - campus
+    - classroom
+    - plaza
+    materialProfileId: QuaterniusCharacterSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
