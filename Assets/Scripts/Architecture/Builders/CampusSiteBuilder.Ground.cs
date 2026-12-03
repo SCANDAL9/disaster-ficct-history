@@ -14,7 +14,7 @@ namespace FicctModulo236.Architecture
 
                 // West Study Plaza: Large open brick paved area (Photos 34, 36, 66, 67)
                 MeshHelper.CreateBox("MainBrickPlaza", ground.transform,
-                    new Vector3(-20.0f, -0.335f, 28.0f), new Vector3(22.0f, 0.14f, 62.0f), _mats.RedBrickPlaza);
+                    new Vector3(-20.0f, -0.335f, 28.05f), new Vector3(22.0f, 0.14f, 61.9f), _mats.RedBrickPlaza);
 
                 // Dedicated Raised Turf Beds (Photos 66, 68, 71)
                 // 1. West Garden Lawn (flanking west edge of study plaza)
