@@ -54,6 +54,7 @@ namespace FicctModulo236.Editor
                 TestQuaterniusBathroomAccessoryCatalogCandidates();
                 TestQuaterniusLibraryBookshelfCatalogCandidate();
                 TestQuaterniusLibraryChairCatalogCandidate();
+                TestQuaterniusLibrarySofaCatalogCandidates();
                 TestQuaterniusIndoorPlantCatalogCandidates();
 
                 Debug.Log("[SEAM-TEST] === ALL ARCHITECTURAL SEAM TESTS PASSED WITH ZERO DEFECTS! ===");
@@ -355,6 +356,133 @@ namespace FicctModulo236.Editor
                 throw new Exception("[SEAM FAIL] Library chair candidate was unexpectedly available for production placement.");
 
             Debug.Log("[SEAM-TEST] PASSED: Quaternius library chair retains CC0 provenance, candidate-only status, indoor zoning, normalized bounds, existing materials, and source root scale.");
+        }
+
+        public static void TestQuaterniusLibrarySofaCatalogCandidates()
+        {
+            const string catalogPath = "Assets/Resources/CampusAssets/CampusAssetCatalog.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<CampusAssetCatalog>(catalogPath);
+            if (catalog == null)
+                throw new Exception("[SEAM FAIL] Quaternius library sofa campus catalog asset was not found.");
+
+            catalog.ValidateCatalog();
+            var catalogObject = new SerializedObject(catalog);
+            SerializedProperty entries = catalogObject.FindProperty("entries");
+            string[] assetIds =
+            {
+                "quaternius.ultimate-house-interior.library-sofa-medium-1",
+                "quaternius.ultimate-house-interior.library-sofa-small-1"
+            };
+            string[] sourceNames = { "Couch_Medium1", "Couch_Small1" };
+            string[] sourceHashes =
+            {
+                "97234d176b72176d4d0dd9fd16b405f0d625b30d0910e096f91147dc65e926b5",
+                "5723b4ddd8d7d6801501eff40bb1989abf1c896b19f0a75a0c519acfefce8237"
+            };
+            Vector3[] expectedDimensions =
+            {
+                new Vector3(1.4064f, 0.5730f, 0.6610f),
+                new Vector3(0.8656f, 0.5730f, 0.6610f)
+            };
+            Vector3 expectedOffset = new Vector3(0f, 0.00393f, 0.02453f);
+
+            for (int candidateIndex = 0; candidateIndex < assetIds.Length; candidateIndex++)
+            {
+                SerializedProperty candidate = null;
+                for (int i = 0; entries != null && i < entries.arraySize; i++)
+                {
+                    SerializedProperty entry = entries.GetArrayElementAtIndex(i);
+                    if (entry.FindPropertyRelative("assetId").stringValue == assetIds[candidateIndex])
+                    {
+                        candidate = entry;
+                        break;
+                    }
+                }
+                if (candidate == null)
+                    throw new Exception("[SEAM FAIL] Quaternius library sofa candidate was not registered: " + assetIds[candidateIndex]);
+
+                if (candidate.FindPropertyRelative("status").enumValueIndex != (int)CampusAssetStatus.Candidate ||
+                    candidate.FindPropertyRelative("category").enumValueIndex != (int)CampusAssetCategory.Furniture ||
+                    candidate.FindPropertyRelative("anchor").enumValueIndex != (int)CampusAnchorKind.Base ||
+                    candidate.FindPropertyRelative("colliderPolicy").enumValueIndex != (int)CampusColliderPolicy.None ||
+                    candidate.FindPropertyRelative("materialProfileId").stringValue != "QuaterniusIndoorFurniturePbr" ||
+                    candidate.FindPropertyRelative("sourceSha256").stringValue != sourceHashes[candidateIndex] ||
+                    candidate.FindPropertyRelative("sourceFormat").stringValue != "FBX" ||
+                    candidate.FindPropertyRelative("licenseId").stringValue != "CC0-1.0")
+                    throw new Exception("[SEAM FAIL] Quaternius library sofa candidate has incorrect source or placement policy: " + assetIds[candidateIndex]);
+
+                SerializedProperty zones = candidate.FindPropertyRelative("zoneIds");
+                bool allowedInLibrary = false;
+                bool allowedInOffice = false;
+                for (int i = 0; zones != null && i < zones.arraySize; i++)
+                {
+                    string zone = zones.GetArrayElementAtIndex(i).stringValue;
+                    allowedInLibrary |= zone == "library";
+                    allowedInOffice |= zone == "office";
+                }
+                SerializedProperty modes = candidate.FindPropertyRelative("allowedPlacementModes");
+                if (!allowedInLibrary || !allowedInOffice || modes == null || modes.arraySize != 1 ||
+                    modes.GetArrayElementAtIndex(0).enumValueIndex != (int)CampusPlacementMode.FloorProp)
+                    throw new Exception("[SEAM FAIL] Library sofa candidate has an unsafe zone or placement mode.");
+
+                GameObject prefab = candidate.FindPropertyRelative("prefab").objectReferenceValue as GameObject;
+                if (prefab == null)
+                    throw new Exception("[SEAM FAIL] Quaternius library sofa candidate has no prefab reference.");
+                GameObject prefabContents = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(prefab));
+                try
+                {
+                    Transform sourceModel = prefabContents.transform.Find("SourceModel");
+                    if (sourceModel == null || Vector3.Distance(sourceModel.localScale, Vector3.one * 0.3f) > 0.001f ||
+                        Vector3.Distance(sourceModel.localPosition, expectedOffset) > 0.001f ||
+                        Vector3.Distance(sourceModel.localPosition, candidate.FindPropertyRelative("wrapperOffset").vector3Value) > 0.001f)
+                        throw new Exception("[SEAM FAIL] Library sofa wrapper scale or base-centering offset is incorrect.");
+
+                    Transform importedModel = sourceModel.Find("ImportedFBX");
+                    GameObject sourceAsset = AssetDatabase.LoadAssetAtPath<GameObject>(
+                        "Assets/Art/External/Quaternius/UltimateHouseInterior/Source/ImportCandidates/FBX/" + sourceNames[candidateIndex] + ".fbx");
+                    if (importedModel == null || sourceAsset == null ||
+                        Vector3.Distance(importedModel.localScale, Vector3.one * 100f) > 0.01f ||
+                        Quaternion.Angle(importedModel.localRotation, sourceAsset.transform.localRotation) > 0.05f)
+                        throw new Exception("[SEAM FAIL] Library sofa wrapper did not preserve the imported FBX root transform.");
+
+                    Renderer[] renderers = prefabContents.GetComponentsInChildren<Renderer>(true);
+                    if (renderers.Length != 1 || prefabContents.GetComponentsInChildren<Collider>(true).Length != 0)
+                        throw new Exception("[SEAM FAIL] Library sofa candidate must be one visual renderer without gameplay colliders.");
+                    Bounds actualBounds = renderers[0].bounds;
+                    if (Vector3.Distance(actualBounds.size, expectedDimensions[candidateIndex]) > 0.01f ||
+                        Mathf.Abs(actualBounds.min.y) > 0.005f || Mathf.Abs(actualBounds.center.x) > 0.005f ||
+                        Mathf.Abs(actualBounds.center.z) > 0.005f)
+                        throw new Exception("[SEAM FAIL] Library sofa candidate has incorrect normalized bounds or base anchor.");
+
+                    bool hasCharcoalUpholstery = false;
+                    bool hasDarkMetalFrame = false;
+                    foreach (Material material in renderers[0].sharedMaterials)
+                    {
+                        hasCharcoalUpholstery |= material != null && material.name == "CharcoalGray";
+                        hasDarkMetalFrame |= material != null && material.name == "DarkMetal";
+                    }
+                    if (!hasCharcoalUpholstery || !hasDarkMetalFrame)
+                        throw new Exception("[SEAM FAIL] Library sofa must reuse existing CharcoalGray and DarkMetal materials.");
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(prefabContents);
+                }
+
+                bool failClosed = false;
+                try
+                {
+                    catalog.ResolveApproved(assetIds[candidateIndex]);
+                }
+                catch (InvalidOperationException)
+                {
+                    failClosed = true;
+                }
+                if (!failClosed)
+                    throw new Exception("[SEAM FAIL] Library sofa candidate was unexpectedly available for production placement.");
+            }
+
+            Debug.Log("[SEAM-TEST] PASSED: Quaternius sofa candidates retain CC0 provenance, candidate-only status, indoor zoning, normalized bounds, existing materials, and source root transforms.");
         }
 
         public static void TestQuaterniusIndoorPlantCatalogCandidates()

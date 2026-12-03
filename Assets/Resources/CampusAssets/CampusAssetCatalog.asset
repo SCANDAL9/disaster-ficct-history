@@ -296,3 +296,75 @@ MonoBehaviour:
     colliderPolicy: 0
     gameplayAdapterTypeName: 
     status: 0
+  - assetId: quaternius.ultimate-house-interior.library-sofa-medium-1
+    prefab: {fileID: 1794833519576825959, guid: db311b72cf8fa124daf7e29352cee873, type: 3}
+    category: 0
+    styleId: low-poly
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: 97234d176b72176d4d0dd9fd16b405f0d625b30d0910e096f91147dc65e926b5
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 1.4064, y: 0.573, z: 0.661}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.2865, z: 0}
+      m_Extent: {x: 0.7032, y: 0.2865, z: 0.3305}
+    wrapperOffset: {x: 0, y: 0.0039297, z: 0.024528}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - library
+    - office
+    materialProfileId: QuaterniusIndoorFurniturePbr
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: quaternius.ultimate-house-interior.library-sofa-small-1
+    prefab: {fileID: 3950804439533263323, guid: 589dfab57d7f4b110bb20fab11b2ad0a, type: 3}
+    category: 0
+    styleId: low-poly
+    sourceUrl: https://quaternius.com/packs/ultimatehomeinterior.html
+    author: Quaternius
+    sourceVersion: Ultimate House Interior Pack - June 2020
+    sourceFormat: FBX
+    sourceSha256: 5723b4ddd8d7d6801501eff40bb1989abf1c896b19f0a75a0c519acfefce8237
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 0.8656, y: 0.573, z: 0.661}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.2865, z: 0}
+      m_Extent: {x: 0.4328, y: 0.2865, z: 0.3305}
+    wrapperOffset: {x: 0, y: 0.0039297, z: 0.024528}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - library
+    - office
+    materialProfileId: QuaterniusIndoorFurniturePbr
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0

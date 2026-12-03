@@ -24,6 +24,14 @@ MODEL_SHA256 = {
     "Chair_2.fbx": "dea497bca60d1b83ec6588a4d01db8e930bd060b2b56ab0539ede699d5497d8b",
     "Chair_3.fbx": "e9fadad7fb5a7eb873f615106856cd3aea700c4e0071da2a411bb5f5f88f76de",
     "Chair_4.fbx": "2be9c8fe38176886b46603b86eb623d888491df09b9238734e4954b8cad3fda2",
+    "Couch_L.fbx": "4c61b06271e064063f692f2f239fcffdfae929b4587df654b1f1b25163aa7d0b",
+    "Couch_Large1.fbx": "2b4117197f598b659c579dd8886cd7056ffd88ee4ce066661bbb4dafaba8ba29",
+    "Couch_Large2.fbx": "e96c77438e710c61675a6a9b91d4db9d2028e92f62538f11988dcbbb56e6e343",
+    "Couch_Large3.fbx": "97ebb6738907fcf25823fb6cea5c12e1d26e46dab8138e3e2adb4441c9b9f753",
+    "Couch_Medium1.fbx": "97234d176b72176d4d0dd9fd16b405f0d625b30d0910e096f91147dc65e926b5",
+    "Couch_Medium2.fbx": "275af02517963c1599ce78dee896bdea5cae25eb7f422d3d9913292b4d0a7c1b",
+    "Couch_Small1.fbx": "5723b4ddd8d7d6801501eff40bb1989abf1c896b19f0a75a0c519acfefce8237",
+    "Couch_Small2.fbx": "e88ade5fdd6869899112bbbc4347d0e4968a1002a22f45eeeef1db7f636c045a",
     "Houseplant_1.fbx": "20029d8f49768d4276968a9b610c49da4d7fb5c7c4e4a8cbeab8a148ae5e1182",
     "Houseplant_2.fbx": "a3f7e609ffd06fa8e251525fde14b6ec42cb71b58c865e0955e59301b89055cb",
     "Houseplant_3.fbx": "3944056bbad95a80e914c1304d638cb04bc3b2b3fad66b20ef7f4c56782b3c0f",
@@ -61,7 +69,7 @@ class QuaterniusFixtureSourceTests(unittest.TestCase):
         self.assertIn("https://quaternius.com/packs/ultimatehomeinterior.html", manifest)
         self.assertIn("https://opengameart.org/content/lowpoly-house-interior-pack", manifest)
         for filename, expected_hash in MODEL_SHA256.items():
-            if filename.startswith("Chair_") or filename.startswith("Table_Round"):
+            if filename.startswith(("Chair_", "Table_Round", "Couch_")):
                 self.assertIn(filename, manifest)
                 self.assertIn(expected_hash, manifest)
 

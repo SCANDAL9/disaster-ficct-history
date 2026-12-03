@@ -140,3 +140,33 @@ Isolated source previews (diagnostic only):
 - [Selected library-chair candidate prefab](../../../../../../Screenshots/ModelRenders/t39_quaternius_library_chair3_candidate_2026-11-30.png)
 
 These previews are not integrated visual acceptance. The candidate remains unapproved and unplaced; T6 still lacks verified academic desks, lab equipment, auditorium seating, and exterior vegetation models.
+
+## Library sofa and armchair curation (T40)
+
+The eight local sofa and armchair FBX files below were inspected with isolated Unity previews. Only `Couch_Medium1.fbx` and `Couch_Small1.fbx` passed as a cohesive, nonredundant lounge pair for library/office reading areas. None of these models are academic desks, lab equipment, or auditorium seating.
+
+| Source member | Bytes | SHA-256 | Curation outcome |
+|---|---:|---|---|
+| `Couch_L.fbx` | 43868 | `4c61b06271e064063f692f2f239fcffdfae929b4587df654b1f1b25163aa7d0b` | Excluded: bulky L-shaped sectional form; oversized for library/office reading corners. |
+| `Couch_Large1.fbx` | 44524 | `2b4117197f598b659c579dd8886cd7056ffd88ee4ce066661bbb4dafaba8ba29` | Excluded: dark red three-seat sofa, clashes with the selected cohesive pair. |
+| `Couch_Large2.fbx` | 43644 | `e96c77438e710c61675a6a9b91d4db9d2028e92f62538f11988dcbbb56e6e343` | Excluded: flat/blocky beige variant. |
+| `Couch_Large3.fbx` | 37276 | `97ebb6738907fcf25823fb6cea5c12e1d26e46dab8138e3e2adb4441c9b9f753` | Excluded: green sofa with unconvincing proportions. |
+| `Couch_Medium1.fbx` | 35132 | `97234d176b72176d4d0dd9fd16b405f0d625b30d0910e096f91147dc65e926b5` | Candidate: two-seat lounge sofa for library/office reading areas. |
+| `Couch_Medium2.fbx` | 32396 | `275af02517963c1599ce78dee896bdea5cae25eb7f422d3d9913292b4d0a7c1b` | Excluded: mustard/wood style incompatible with the selected pair. |
+| `Couch_Small1.fbx` | 31852 | `5723b4ddd8d7d6801501eff40bb1989abf1c896b19f0a75a0c519acfefce8237` | Candidate: matching armchair for `Couch_Medium1` in library/office reading areas. |
+| `Couch_Small2.fbx` | 23644 | `e88ade5fdd6869899112bbbc4347d0e4968a1002a22f45eeeef1db7f636c045a` | Excluded: dark beige armchair with low visual legibility. |
+
+Both selected models keep the imported FBX root scale `100` and `270.02°` X-axis import conversion beneath a `0.3×` wrapper with offset `(0, 0.0039297, 0.024528)`, producing base-anchored bounds of `1.4064 × 0.5730 × 0.6610 m` (`quaternius.ultimate-house-interior.library-sofa-medium-1`) and `0.8656 × 0.5730 × 0.6610 m` (`quaternius.ultimate-house-interior.library-sofa-small-1`). Source slots map to existing materials only: `Couch_Blue` → `CharcoalGray`; `Black` → `DarkMetal`. Both prefabs have one renderer, no collider, `FloorProp` placement, `library`/`office` zones, exact scale range `1×`, and catalog status `Candidate`.
+
+Isolated previews (diagnostic only):
+
+- [Couch L](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_couch_l_source_2026-11-30.png)
+- [Couch Large 1](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_couch_large1_source_2026-11-30.png)
+- [Couch Large 2](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_couch_large2_source_2026-11-30.png)
+- [Couch Large 3](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_couch_large3_source_2026-11-30.png)
+- [Couch Medium 1](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_couch_medium1_source_2026-11-30.png)
+- [Couch Medium 2](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_couch_medium2_source_2026-11-30.png)
+- [Couch Small 1](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_couch_small1_source_2026-11-30.png)
+- [Couch Small 2](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_couch_small2_source_2026-11-30.png)
+- [Sofa Medium 1 neutral candidate](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_library_sofa_medium1_neutral_2026-12-03.png)
+- [Sofa Small 1 neutral candidate](../../../../../../Screenshots/ModelRenders/T40_Sofas/t40_quaternius_library_sofa_small1_neutral_2026-12-03.png)
