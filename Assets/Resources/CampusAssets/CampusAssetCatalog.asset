@@ -476,3 +476,188 @@ MonoBehaviour:
     colliderPolicy: 0
     gameplayAdapterTypeName: 
     status: 0
+  - assetId: kenney.furniture-kit.desk
+    prefab: {fileID: 3990327484049216863, guid: 7f1ead7b95bdb571daeacaf33e49fac7, type: 3}
+    category: 0
+    styleId: kenney-lowpoly
+    sourceUrl: https://kenney.nl/assets/furniture-kit
+    author: Kenney
+    sourceVersion: Furniture Kit
+    sourceFormat: FBX
+    sourceSha256: eb09dd20820cf755394a27459ae05bceebbda016a0a9e295fe3b89fb7dc06322
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 7.3447537, y: 3.844075, z: 3.9229999}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 1.9220375, z: 0}
+      m_Extent: {x: 3.6723769, y: 1.9220375, z: 1.9614999}
+    wrapperOffset: {x: -3.572377, y: -0, z: -1.8384999}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: KenneyFurnitureSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: kenney.furniture-kit.chair-desk
+    prefab: {fileID: 1420054280908433349, guid: 0dfeea52580127ad0af381f1b46673cc, type: 3}
+    category: 0
+    styleId: kenney-lowpoly
+    sourceUrl: https://kenney.nl/assets/furniture-kit
+    author: Kenney
+    sourceVersion: Furniture Kit
+    sourceFormat: FBX
+    sourceSha256: 61015377194c58d7371e30f718f9bf04332dfa8295949ad5de49f764d3f1a1ed
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 3.3495, y: 6.076, z: 3.14299}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 3.038, z: 0}
+      m_Extent: {x: 1.67475, y: 3.038, z: 1.571495}
+    wrapperOffset: {x: -1.67475, y: -0, z: -1.571495}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: KenneyFurnitureSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: kenney.furniture-kit.computer-screen
+    prefab: {fileID: 2341625743920618690, guid: f8bc43aad9b2a2cb3abb293486d9ddc6, type: 3}
+    category: 0
+    styleId: kenney-lowpoly
+    sourceUrl: https://kenney.nl/assets/furniture-kit
+    author: Kenney
+    sourceVersion: Furniture Kit
+    sourceFormat: FBX
+    sourceSha256: e8a9d52795ce8f7e22e48f10569cebf55aca8b81fef78bd811ba8b4e4b90adfc
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 3.92688, y: 2.942852, z: 1.04004}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 1.471426, z: 0}
+      m_Extent: {x: 1.96344, y: 1.471426, z: 0.52002}
+    wrapperOffset: {x: -1.96344, y: -0, z: -0.52002}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: KenneyFurnitureSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: kenney.furniture-kit.computer-keyboard
+    prefab: {fileID: 5691306291916828870, guid: 31d14e3dd9e20bdc5a8b6d4cd71c6a7b, type: 3}
+    category: 0
+    styleId: kenney-lowpoly
+    sourceUrl: https://kenney.nl/assets/furniture-kit
+    author: Kenney
+    sourceVersion: Furniture Kit
+    sourceFormat: FBX
+    sourceSha256: bc8914be6f74442690180cd2218b752007ff5ff0380305a28c893c2dd5a30612
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 2.822, y: 0.27556, z: 1.18192}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.13778, z: 0}
+      m_Extent: {x: 1.411, y: 0.13778, z: 0.59096}
+    wrapperOffset: {x: -1.411, y: -0, z: -0.59096}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: KenneyFurnitureSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: kenney.furniture-kit.laptop
+    prefab: {fileID: 9106053266226211072, guid: 643560bd9d2880cfa8ac8697660cae0e, type: 3}
+    category: 0
+    styleId: kenney-lowpoly
+    sourceUrl: https://kenney.nl/assets/furniture-kit
+    author: Kenney
+    sourceVersion: Furniture Kit
+    sourceFormat: FBX
+    sourceSha256: aa9ff35be52d46833a9881803295f26700cdbf982b204aae8afe09fc94ed2f06
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 2.6399999, y: 1.6180938, z: 2.4006515}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.8090469, z: 0}
+      m_Extent: {x: 1.3199999, y: 0.8090469, z: 1.2003257}
+    wrapperOffset: {x: -1.3199999, y: -0, z: -1.2003257}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: KenneyFurnitureSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
