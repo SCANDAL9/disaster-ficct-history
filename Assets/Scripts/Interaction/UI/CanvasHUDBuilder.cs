@@ -654,9 +654,23 @@ namespace FicctModulo236.Interaction
 
         public static void EnsureEventSystem()
         {
-            if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+            var es = Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>();
+            if (es == null)
             {
-                var esGo = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.EventSystems.StandaloneInputModule));
+                var esGo = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem));
+                es = esGo.GetComponent<UnityEngine.EventSystems.EventSystem>();
+            }
+            var inputSysType = System.Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
+            if (inputSysType != null)
+            {
+                if (es.GetComponent(inputSysType) == null)
+                    es.gameObject.AddComponent(inputSysType);
+                var legacy = es.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+                if (legacy != null) Object.Destroy(legacy);
+            }
+            else if (es.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>() == null)
+            {
+                es.gameObject.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
             }
         }
 
