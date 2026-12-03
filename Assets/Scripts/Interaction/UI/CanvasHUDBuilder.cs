@@ -663,10 +663,16 @@ namespace FicctModulo236.Interaction
             var inputSysType = System.Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
             if (inputSysType != null)
             {
-                if (es.GetComponent(inputSysType) == null)
-                    es.gameObject.AddComponent(inputSysType);
+                var module = es.GetComponent(inputSysType) ?? es.gameObject.AddComponent(inputSysType);
+                var assignMethod = inputSysType.GetMethod("AssignDefaultActions", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                assignMethod?.Invoke(module, null);
+
                 var legacy = es.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>();
-                if (legacy != null) Object.Destroy(legacy);
+                if (legacy != null)
+                {
+                    if (Application.isPlaying) Object.Destroy(legacy);
+                    else Object.DestroyImmediate(legacy);
+                }
             }
             else if (es.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>() == null)
             {
