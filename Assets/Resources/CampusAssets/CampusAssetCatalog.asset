@@ -661,3 +661,188 @@ MonoBehaviour:
     colliderPolicy: 0
     gameplayAdapterTypeName: 
     status: 0
+  - assetId: arst.school-assets.chair
+    prefab: {fileID: 2276352307336717989, guid: b1821ddd3a8f6f1bebe52f56687d716d, type: 3}
+    category: 0
+    styleId: arst-school-lowpoly
+    sourceUrl: https://assetstore.unity.com/packages/3d/environments/school-assets-195182
+    author: A.R.S|T.
+    sourceVersion: v2
+    sourceFormat: UnityPackage
+    sourceSha256: aa9ff35be52d46833a9881803295f26700cdbf982b204aae8afe09fc94ed2f06
+    licenseId: Unity-Asset-Store-Standard
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 0.61429006, y: 1.0084144, z: 0.75704396}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.5042072, z: 0}
+      m_Extent: {x: 0.30714503, y: 0.5042072, z: 0.37852198}
+    wrapperOffset: {x: -0.5134942, y: 0.0012555122, z: 3.349871}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: ArstSchoolUrpLit
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: arst.school-assets.chair-1
+    prefab: {fileID: 4937649997447260367, guid: 5c0b4d1e397e3a7a2b077eb2d3a67887, type: 3}
+    category: 0
+    styleId: arst-school-lowpoly
+    sourceUrl: https://assetstore.unity.com/packages/3d/environments/school-assets-195182
+    author: A.R.S|T.
+    sourceVersion: v2
+    sourceFormat: UnityPackage
+    sourceSha256: aa9ff35be52d46833a9881803295f26700cdbf982b204aae8afe09fc94ed2f06
+    licenseId: Unity-Asset-Store-Standard
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 0.79681045, y: 1.0084144, z: 1.3010489}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.5042072, z: 0}
+      m_Extent: {x: 0.39840522, y: 0.5042072, z: 0.65052444}
+    wrapperOffset: {x: 0.54626906, y: 0.0012555122, z: 3.1404147}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: ArstSchoolUrpLit
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: arst.school-assets.computer-1
+    prefab: {fileID: 8782951576585986504, guid: 8ddceb785bc3318a3aab1d5264e9e083, type: 3}
+    category: 0
+    styleId: arst-school-lowpoly
+    sourceUrl: https://assetstore.unity.com/packages/3d/environments/school-assets-195182
+    author: A.R.S|T.
+    sourceVersion: v2
+    sourceFormat: UnityPackage
+    sourceSha256: aa9ff35be52d46833a9881803295f26700cdbf982b204aae8afe09fc94ed2f06
+    licenseId: Unity-Asset-Store-Standard
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 0.25571793, y: 0.40574244, z: 0.49951994}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.20287122, z: 0}
+      m_Extent: {x: 0.12785897, y: 0.20287122, z: 0.24975997}
+    wrapperOffset: {x: 1.9714466, y: -0.023031503, z: 3.3736486}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: ArstSchoolUrpLit
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: arst.school-assets.laptop
+    prefab: {fileID: 4798192184632292411, guid: d7c77d0fac41201c6b076109993ab08b, type: 3}
+    category: 0
+    styleId: arst-school-lowpoly
+    sourceUrl: https://assetstore.unity.com/packages/3d/environments/school-assets-195182
+    author: A.R.S|T.
+    sourceVersion: v2
+    sourceFormat: UnityPackage
+    sourceSha256: aa9ff35be52d46833a9881803295f26700cdbf982b204aae8afe09fc94ed2f06
+    licenseId: Unity-Asset-Store-Standard
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 0.5286381, y: 0.41793233, z: 0.5737755}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.20896617, z: 0}
+      m_Extent: {x: 0.26431906, y: 0.20896617, z: 0.28688774}
+    wrapperOffset: {x: 2.8728173, y: 0.018137366, z: 4.470803}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: ArstSchoolUrpLit
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: arst.school-assets.board
+    prefab: {fileID: 8324193813697842357, guid: 9ade07936a3f439de87d8c06430ef4b0, type: 3}
+    category: 0
+    styleId: arst-school-lowpoly
+    sourceUrl: https://assetstore.unity.com/packages/3d/environments/school-assets-195182
+    author: A.R.S|T.
+    sourceVersion: v2
+    sourceFormat: UnityPackage
+    sourceSha256: aa9ff35be52d46833a9881803295f26700cdbf982b204aae8afe09fc94ed2f06
+    licenseId: Unity-Asset-Store-Standard
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 7.4307737, y: 2.4514089, z: 0.3611204}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 1.2257044, z: 0}
+      m_Extent: {x: 3.7153869, y: 1.2257044, z: 0.1805602}
+    wrapperOffset: {x: 4.2, y: 0.0038821697, z: 6.442705}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 1, y: 1}
+    zoneIds:
+    - classroom
+    - computer_lab
+    - office
+    materialProfileId: ArstSchoolUrpLit
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
