@@ -368,3 +368,111 @@ MonoBehaviour:
     colliderPolicy: 0
     gameplayAdapterTypeName: 
     status: 0
+  - assetId: quaternius.ultimate-nature.common-tree-1
+    prefab: {fileID: 5787799013160979532, guid: 7fed5cfd14a4c4ed2b3a6d3179ca704a, type: 3}
+    category: 4
+    styleId: quaternius-lowpoly
+    sourceUrl: https://quaternius.com/packs/ultimatenature.html
+    author: Quaternius
+    sourceVersion: Ultimate Nature Pack - Jun 2019
+    sourceFormat: FBX
+    sourceSha256: 0b744c9092a09bfb7228d5ecce26c665363e0f22725d3d89e356dc13789498c3
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 1.8891141, y: 2.4805617, z: 2.773136}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 1.2402809, z: 0}
+      m_Extent: {x: 0.9445571, y: 1.2402809, z: 1.386568}
+    wrapperOffset: {x: 0.026674708, y: 0.04246056, z: -0.21222943}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.85, y: 1.25}
+    zoneIds:
+    - campus
+    - plaza
+    materialProfileId: QuaterniusNatureSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: quaternius.ultimate-nature.palm-tree-2
+    prefab: {fileID: 3250677789344150202, guid: e2c6cbe3427056f02b531e844d83fbeb, type: 3}
+    category: 4
+    styleId: quaternius-lowpoly
+    sourceUrl: https://quaternius.com/packs/ultimatenature.html
+    author: Quaternius
+    sourceVersion: Ultimate Nature Pack - Jun 2019
+    sourceFormat: FBX
+    sourceSha256: 716e9e71270e56a8d2eeb69e48014a8ae390d20383e5f3b8f2c50a4d1dd4d815
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 2.3209083, y: 2.90905, z: 3.1781301}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 1.454525, z: 0}
+      m_Extent: {x: 1.1604542, y: 1.454525, z: 1.5890651}
+    wrapperOffset: {x: 0.08599903, y: 0.03541124, z: -1.4766055}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.85, y: 1.25}
+    zoneIds:
+    - campus
+    - plaza
+    materialProfileId: QuaterniusNatureSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
+  - assetId: quaternius.ultimate-nature.bush-1
+    prefab: {fileID: 4743756634547682906, guid: 6aa0193fb128e1ac99c578e354b8b599, type: 3}
+    category: 4
+    styleId: quaternius-lowpoly
+    sourceUrl: https://quaternius.com/packs/ultimatenature.html
+    author: Quaternius
+    sourceVersion: Ultimate Nature Pack - Jun 2019
+    sourceFormat: FBX
+    sourceSha256: ef4fd15c36fd95a19aa769a15b4acde2a22bbfea4ada7144ece5fd82c2e05a0f
+    licenseId: CC0-1.0
+    licenseUrl: https://creativecommons.org/publicdomain/zero/1.0/
+    attributionRequired: 0
+    attributionText: 
+    nominalDimensionsMeters: {x: 1.3284285, y: 1.2417477, z: 1.6900264}
+    sourceForwardAxis: {x: 0, y: 0, z: 1}
+    localBounds:
+      m_Center: {x: 0, y: 0.62087387, z: 0}
+      m_Extent: {x: 0.66421425, y: 0.62087387, z: 0.8450132}
+    wrapperOffset: {x: -0, y: 0.036264777, z: 0.000000116256956}
+    anchor: 0
+    anchorOffset: {x: 0, y: 0, z: 0}
+    allowedPlacementModes: 00000000i
+    allowedYawDegrees:
+    - 0
+    - 90
+    - 180
+    - 270
+    allowedScaleRange: {x: 0.85, y: 1.25}
+    zoneIds:
+    - campus
+    - plaza
+    materialProfileId: QuaterniusNatureSource
+    lodPolicy: 1
+    colliderPolicy: 0
+    gameplayAdapterTypeName: 
+    status: 0
