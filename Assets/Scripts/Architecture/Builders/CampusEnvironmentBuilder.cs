@@ -404,7 +404,7 @@ namespace FicctModulo236.Architecture
             if (water == null) return;
             CreateMeshObject("ElCurichi_Water", parent, water, _materials.CampusLagoonWater, true);
 
-            // Shore embankment ring around the lagoon so it reads as a basin rather than a flat floating plane.
+            // Shore embankment ring around the lagoon with organic radial variation.
             int n = outline.Length;
             var shoreVerts = new Vector3[n * 2];
             var shoreUvs = new Vector2[n * 2];
@@ -416,8 +416,9 @@ namespace FicctModulo236.Architecture
                 outward.y = 0f;
                 outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
 
-                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.14f, inner.z);
-                Vector3 outerBank = new Vector3(inner.x + outward.x * 1.8f, WaterY + 0.03f, inner.z + outward.z * 1.8f);
+                float bankWidth = 2.1f + Mathf.Sin(i * 1.7f) * 0.65f;
+                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.16f, inner.z);
+                Vector3 outerBank = new Vector3(inner.x + outward.x * bankWidth, WaterY + 0.04f, inner.z + outward.z * bankWidth);
 
                 shoreVerts[i * 2] = innerBank;
                 shoreVerts[i * 2 + 1] = outerBank;
@@ -440,8 +441,54 @@ namespace FicctModulo236.Architecture
             Mesh shore = CreateMesh(shoreVerts, shoreUvs, shoreTris, "ElCurichiShore", _protectedBounds);
             if (shore != null)
             {
-                CreateMeshObject("ElCurichi_Shore", parent, shore, _materials.LightGreyConcrete, true);
+                CreateMeshObject("ElCurichi_Shore", parent, shore, _materials.GrassGreen, true);
             }
+
+#if UNITY_EDITOR
+            var bushPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusBush1Visual.prefab");
+            var treePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusCommonTree1Visual.prefab");
+            var palmPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusPalmTree2Visual.prefab");
+
+            GameObject floraGroup = new GameObject("ElCurichi_Flora");
+            floraGroup.transform.SetParent(parent, false);
+
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 inner = vertices[i + 1];
+                Vector3 outward = (inner - center);
+                outward.y = 0f;
+                outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
+
+                if (bushPrefab != null && i % 2 == 0)
+                {
+                    Vector3 pos = inner + outward * (2.4f + (i % 3) * 0.5f);
+                    pos.y = WaterY + 0.02f;
+                    var bush = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(bushPrefab, floraGroup.transform);
+                    bush.name = $"LagoonBush_{i}";
+                    bush.transform.position = pos;
+                    bush.transform.rotation = Quaternion.Euler(0f, i * 47f, 0f);
+                    bush.transform.localScale = Vector3.one * (0.75f + (i % 3) * 0.2f);
+                }
+
+                if (i % 4 == 1)
+                {
+                    GameObject chosenTree = (i % 8 == 1 && palmPrefab != null) ? palmPrefab : treePrefab;
+                    if (chosenTree != null)
+                    {
+                        Vector3 pos = inner + outward * (4.2f + (i % 2) * 1.1f);
+                        pos.y = WaterY + 0.04f;
+                        var tree = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(chosenTree, floraGroup.transform);
+                        tree.name = $"LagoonTree_{i}";
+                        tree.transform.position = pos;
+                        tree.transform.rotation = Quaternion.Euler(0f, i * 63f, 0f);
+                        tree.transform.localScale = Vector3.one * (0.95f + (i % 3) * 0.15f);
+                    }
+                }
+            }
+#endif
         }
 
         private Vector3[] ToWorldPath(PixelPoint[] points, float y, float maxSegmentLength)
