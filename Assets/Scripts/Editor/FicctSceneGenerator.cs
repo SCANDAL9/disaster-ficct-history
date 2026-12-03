@@ -79,23 +79,23 @@ namespace FicctModulo236.Editor
             var moonObj = new GameObject("DirectionalMoon");
             var moon = moonObj.AddComponent<Light>();
             moon.type = LightType.Directional;
-            moon.color = new Color(0.48f, 0.58f, 0.75f);
-            moon.intensity = 0.35f;
+            moon.color = new Color(0.88f, 0.92f, 0.98f);
+            moon.intensity = 1.15f;
             moon.shadows = LightShadows.Soft;
             moonObj.transform.eulerAngles = new Vector3(55f, -32f, 0f);
 
-            // Cold ambient night sky fill
+            // Bright ambient sky fill
             var skyFillObj = new GameObject("DirectionalNightFill");
             var skyFill = skyFillObj.AddComponent<Light>();
             skyFill.type = LightType.Directional;
-            skyFill.color = new Color(0.12f, 0.16f, 0.28f);
-            skyFill.intensity = 0.15f;
+            skyFill.color = new Color(0.70f, 0.78f, 0.90f);
+            skyFill.intensity = 0.45f;
             skyFill.shadows = LightShadows.None;
             skyFillObj.transform.eulerAngles = new Vector3(38f, 142f, 0f);
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.16f, 0.18f, 0.24f);
-            RenderSettings.ambientIntensity = 0.80f;
+            RenderSettings.ambientLight = new Color(0.42f, 0.46f, 0.52f);
+            RenderSettings.ambientIntensity = 1.15f;
             DynamicGI.UpdateEnvironment();
         }
 

@@ -313,7 +313,7 @@ namespace FicctModulo236.Interaction
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero,
-                new Color(0f, 0f, 0f, 0.40f),
+                new Color(0f, 0f, 0f, 0.25f),
                 CanvasHUDBuilder.GetVignetteSprite());
             vignette.raycastTarget = false;
 
@@ -426,11 +426,13 @@ namespace FicctModulo236.Interaction
             rtGroup.sizeDelta = new Vector2(700f, 500f);
             rtGroup.anchoredPosition = new Vector2(130f, -30f);
 
-            // Row 1: Profile Header & Status
-            CreateLabel(_tab0Group.transform, "Sec1Title", new Vector2(-180f, 205f), new Vector2(300f, 24f), "<b>PERFIL GRÁFICO</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
-            
+            // Row 1: Profile Header & Status (hidden per single clean visual profile)
+            var sec1Title = CreateLabel(_tab0Group.transform, "Sec1Title", new Vector2(-180f, 205f), new Vector2(300f, 24f), "<b>PERFIL GRÁFICO</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
+            sec1Title.gameObject.SetActive(false);
+
             var statusPanel = CreateDialogPanel(_tab0Group.transform, "ThemeStatusPanel", new Vector2(175f, 205f), new Vector2(310f, 28f), FicctUITheme.ControlIdle, false, CanvasHUDBuilder.GetPillSprite());
-            _themeStatusText = CreateLabel(statusPanel.transform, "ThemeStatusText", Vector2.zero, new Vector2(300f, 24f), "Perfil: <b>Calidad Visual</b>", FicctUITheme.FontSizeValue, TextAnchor.MiddleCenter, FicctUITheme.TextAccent);
+            _themeStatusText = CreateLabel(statusPanel.transform, "ThemeStatusText", Vector2.zero, new Vector2(300f, 24f), "Perfil: <b>Estándar</b>", FicctUITheme.FontSizeValue, TextAnchor.MiddleCenter, FicctUITheme.TextAccent);
+            statusPanel.gameObject.SetActive(false);
 
             // CRITICAL: Opt1_ActualBtn and Opt2_PbrBtn are direct children of _optionsPanel for seam-test compatibility!
             _opt1Btn = CreateDialogButton(
@@ -660,8 +662,8 @@ namespace FicctModulo236.Interaction
 
             bool isTab0 = _currentTab == 0;
             if (_tab0Group != null) _tab0Group.SetActive(isTab0);
-            if (_opt1Btn != null) _opt1Btn.gameObject.SetActive(isTab0);
-            if (_opt2Btn != null) _opt2Btn.gameObject.SetActive(isTab0);
+            if (_opt1Btn != null) _opt1Btn.gameObject.SetActive(false);
+            if (_opt2Btn != null) _opt2Btn.gameObject.SetActive(false);
 
             if (_tab1Group != null) _tab1Group.SetActive(_currentTab == 1);
             if (_tab2Group != null) _tab2Group.SetActive(_currentTab == 2);
