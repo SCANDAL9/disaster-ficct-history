@@ -330,9 +330,11 @@ namespace FicctModulo236.Architecture
             {
                 for (int x = 0; x < size; x++)
                 {
-                    // Patchy macro lawn variation
-                    float patch = Mathf.Sin(x * 0.04f) * Mathf.Cos(y * 0.04f) * 0.12f;
-                    float patch2 = Mathf.Sin(x * 0.09f + y * 0.07f) * 0.08f;
+                    // Seamless periodic macro lawn variation (exact multiples of 2*PI over texture size)
+                    float u = (x / (float)size) * Mathf.PI * 2f;
+                    float v = (y / (float)size) * Mathf.PI * 2f;
+                    float patch = Mathf.Sin(u * 2f) * Mathf.Cos(v * 2f) * 0.08f;
+                    float patch2 = Mathf.Sin(u * 3f + v * 2f) * 0.05f;
 
                     // Micro grass blades (fine angled streaks)
                     int bladeSeed = (x * 47 + (y * 3) * 89);
