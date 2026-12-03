@@ -14,22 +14,22 @@ namespace FicctModulo236.Architecture
 
                 // West Study Plaza: Large open brick paved area (Photos 34, 36, 66, 67)
                 MeshHelper.CreateBox("MainBrickPlaza", ground.transform,
-                    new Vector3(-20.0f, -0.34f, 28.0f), new Vector3(22.0f, 0.14f, 62.0f), _mats.RedBrickPlaza);
+                    new Vector3(-20.0f, -0.335f, 28.0f), new Vector3(22.0f, 0.14f, 62.0f), _mats.RedBrickPlaza);
 
                 // Dedicated Raised Turf Beds (Photos 66, 68, 71)
                 // 1. West Garden Lawn (flanking west edge of study plaza)
                 MeshHelper.CreateBox("WestGardenLawn", ground.transform,
-                    new Vector3(-37.0f, -0.34f, 28.0f), new Vector3(12.0f, 0.14f, 62.0f), _mats.GrassGreen);
+                    new Vector3(-37.0f, -0.33f, 28.0f), new Vector3(12.0f, 0.14f, 62.0f), _mats.GrassGreen);
 
                 // 2. Rear Building Corridor Lawn Strip (Photo 68, between west facade and study plaza)
                 MeshHelper.CreateBox("RearCorridorLawn", ground.transform,
-                    new Vector3(-10.25f, -0.33f, 28.0f), new Vector3(2.5f, 0.16f, 44.0f), _mats.GrassGreen);
+                    new Vector3(-10.25f, -0.325f, 28.0f), new Vector3(2.5f, 0.16f, 44.0f), _mats.GrassGreen);
 
-                // 3. Front Entrance Green Lawns (flanking checkered apron)
+                // 3. Front Entrance Green Lawns (flanking checkered apron, raised 1.5cm to prevent z-fighting)
                 MeshHelper.CreateBox("FrontWestLawn", ground.transform,
-                    new Vector3(-16.0f, -0.34f, -9.5f), new Vector3(16.0f, 0.14f, 5.0f), _mats.GrassGreen);
+                    new Vector3(-16.0f, -0.325f, -9.5f), new Vector3(16.0f, 0.14f, 5.0f), _mats.GrassGreen);
                 MeshHelper.CreateBox("FrontEastLawn", ground.transform,
-                    new Vector3(16.0f, -0.34f, -9.5f), new Vector3(16.0f, 0.14f, 5.0f), _mats.GrassGreen);
+                    new Vector3(16.0f, -0.325f, -9.5f), new Vector3(16.0f, 0.14f, 5.0f), _mats.GrassGreen);
 
                 // 4. East Covered Walkway Green Belt
                 MeshHelper.CreateBox("EastWalkwayLawn", ground.transform,

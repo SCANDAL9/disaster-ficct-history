@@ -403,6 +403,45 @@ namespace FicctModulo236.Architecture
             Mesh water = CreateMesh(vertices, uv, triangles, "ElCurichiWaterSurface", _protectedBounds);
             if (water == null) return;
             CreateMeshObject("ElCurichi_Water", parent, water, _materials.CampusLagoonWater, true);
+
+            // Shore embankment ring around the lagoon so it reads as a basin rather than a flat floating plane.
+            int n = outline.Length;
+            var shoreVerts = new Vector3[n * 2];
+            var shoreUvs = new Vector2[n * 2];
+            var shoreTris = new int[n * 6];
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 inner = vertices[i + 1];
+                Vector3 outward = (inner - center);
+                outward.y = 0f;
+                outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
+
+                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.14f, inner.z);
+                Vector3 outerBank = new Vector3(inner.x + outward.x * 1.8f, WaterY + 0.03f, inner.z + outward.z * 1.8f);
+
+                shoreVerts[i * 2] = innerBank;
+                shoreVerts[i * 2 + 1] = outerBank;
+                shoreUvs[i * 2] = new Vector2(innerBank.x * 0.25f, innerBank.z * 0.25f);
+                shoreUvs[i * 2 + 1] = new Vector2(outerBank.x * 0.25f, outerBank.z * 0.25f);
+
+                int next = (i + 1) % n;
+                int a = i * 2;
+                int b = i * 2 + 1;
+                int c = next * 2;
+                int d = next * 2 + 1;
+
+                shoreTris[i * 6] = a;
+                shoreTris[i * 6 + 1] = b;
+                shoreTris[i * 6 + 2] = d;
+                shoreTris[i * 6 + 3] = a;
+                shoreTris[i * 6 + 4] = d;
+                shoreTris[i * 6 + 5] = c;
+            }
+            Mesh shore = CreateMesh(shoreVerts, shoreUvs, shoreTris, "ElCurichiShore", _protectedBounds);
+            if (shore != null)
+            {
+                CreateMeshObject("ElCurichi_Shore", parent, shore, _materials.LightGreyConcrete, true);
+            }
         }
 
         private Vector3[] ToWorldPath(PixelPoint[] points, float y, float maxSegmentLength)

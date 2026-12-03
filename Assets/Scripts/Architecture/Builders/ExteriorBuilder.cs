@@ -246,18 +246,32 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("PlanterBorder", hedge.transform,
                 new Vector3(0f, 0.12f, 0f), new Vector3(1.20f, 0.24f, 4.45f), _mats.LightGreyConcrete);
 
-            for (int i = 0; i < 7; i++)
-            {
-                float z = -1.75f + i * 0.58f;
-                float xOff = ((i % 2 == 0) ? 0.08f : -0.08f);
-                float r = 0.46f + (i % 3) * 0.06f;
+            GameObject bushPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusBush1Visual.prefab");
 
-                var puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                puff.name = $"Shrub_{i}";
-                puff.transform.SetParent(hedge.transform, false);
-                puff.transform.localPosition = new Vector3(xOff, 0.48f + (i % 2) * 0.06f, z);
-                puff.transform.localScale = new Vector3(r * 2.1f, r * 1.65f, r * 2.1f);
-                puff.GetComponent<MeshRenderer>().sharedMaterial = i % 2 == 0 ? _mats.FoliageDark : _mats.FoliageGreen;
+            for (int i = 0; i < 6; i++)
+            {
+                float z = -1.65f + i * 0.66f;
+                float xOff = ((i % 2 == 0) ? 0.06f : -0.06f);
+                float scale = 0.68f + (i % 3) * 0.08f;
+
+                GameObject shrub;
+                if (bushPrefab != null)
+                {
+                    shrub = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(bushPrefab, hedge.transform);
+                    shrub.transform.localPosition = new Vector3(xOff, 0.24f, z);
+                    shrub.transform.localRotation = Quaternion.Euler(0f, i * 57f, 0f);
+                    shrub.transform.localScale = Vector3.one * scale;
+                }
+                else
+                {
+                    shrub = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    shrub.transform.SetParent(hedge.transform, false);
+                    shrub.transform.localPosition = new Vector3(xOff, 0.48f + (i % 2) * 0.06f, z);
+                    shrub.transform.localScale = new Vector3(scale * 1.3f, scale * 1.0f, scale * 1.3f);
+                    shrub.GetComponent<MeshRenderer>().sharedMaterial = i % 2 == 0 ? _mats.FoliageDark : _mats.FoliageGreen;
+                }
+                shrub.name = $"Shrub_{i}";
             }
         }
 

@@ -147,7 +147,15 @@ namespace FicctModulo236.Interaction
 
         private void EnsureComponents()
         {
-            if (_rb == null) _rb = GetComponent<Rigidbody>();
+            if (_rb == null)
+            {
+                _rb = GetComponent<Rigidbody>();
+                if (_rb != null)
+                {
+                    _rb.interpolation = RigidbodyInterpolation.Interpolate;
+                    _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                }
+            }
             if (_audioSynth == null) _audioSynth = GetComponent<VehicleAudioSynthesizer>();
             if (_visuals == null) _visuals = GetComponent<VehicleVisuals>();
             if (_chaseCam == null) _chaseCam = GetComponent<VehicleChaseCamera>();

@@ -463,20 +463,20 @@ namespace FicctModulo236.Interaction
             _opt2BtnImg = _opt2Btn.GetComponent<Image>();
             _opt2BtnText = _opt2Btn.GetComponentInChildren<Text>();
 
-            // Row 2: Secondary Controls
-            CreateLabel(_tab0Group.transform, "Sec2Title", new Vector2(-180f, 40f), new Vector2(300f, 24f), "<b>ILUMINACIÓN Y CÁMARA</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
+            // Row 2: Secondary Controls (moved up to fill removed shader profile row)
+            CreateLabel(_tab0Group.transform, "Sec2Title", new Vector2(-180f, 195f), new Vector2(300f, 24f), "<b>ILUMINACIÓN Y CÁMARA</b>", FicctUITheme.FontSizeLabel, TextAnchor.MiddleLeft, FicctUITheme.TextPrimary);
 
-            _flashlightBtn = CreateDialogButton(_tab0Group.transform, "FlashlightBtn", new Vector2(-225f, -10f), new Vector2(215f, 42f), "Linterna [F]: <b>APAGADA</b>", FicctUITheme.ControlIdle, ToggleFlashlight, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
+            _flashlightBtn = CreateDialogButton(_tab0Group.transform, "FlashlightBtn", new Vector2(-225f, 145f), new Vector2(215f, 42f), "Linterna [F]: <b>APAGADA</b>", FicctUITheme.ControlIdle, ToggleFlashlight, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
             _flashlightBtnText = _flashlightBtn.GetComponentInChildren<Text>();
 
-            _shadowsBtn = CreateDialogButton(_tab0Group.transform, "ShadowsBtn", new Vector2(0f, -10f), new Vector2(215f, 42f), "Sombras: <b>ALTA</b>", FicctUITheme.ControlIdle, CycleShadows, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
+            _shadowsBtn = CreateDialogButton(_tab0Group.transform, "ShadowsBtn", new Vector2(0f, 145f), new Vector2(215f, 42f), "Sombras: <b>ALTA</b>", FicctUITheme.ControlIdle, CycleShadows, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
             _shadowsBtnText = _shadowsBtn.GetComponentInChildren<Text>();
 
-            _camModeBtn = CreateDialogButton(_tab0Group.transform, "CamModeBtn", new Vector2(225f, -10f), new Vector2(215f, 42f), "Cámara [V]: <b>1RA PERS.</b>", FicctUITheme.ControlIdle, ToggleViewMode, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
+            _camModeBtn = CreateDialogButton(_tab0Group.transform, "CamModeBtn", new Vector2(225f, 145f), new Vector2(215f, 42f), "Cámara [V]: <b>1RA PERS.</b>", FicctUITheme.ControlIdle, ToggleViewMode, FicctUITheme.FontSizeButton, CanvasHUDBuilder.GetRoundedButtonSprite());
             _camModeBtnText = _camModeBtn.GetComponentInChildren<Text>();
 
             // Note Card (Concise help)
-            var notePanel = CreateDialogPanel(_tab0Group.transform, "NotePanel", new Vector2(0f, -120f), new Vector2(665f, 75f), new Color(0.04f, 0.06f, 0.09f, 0.70f), false, CanvasHUDBuilder.GetGrungeCardSprite());
+            var notePanel = CreateDialogPanel(_tab0Group.transform, "NotePanel", new Vector2(0f, 35f), new Vector2(665f, 75f), new Color(0.04f, 0.06f, 0.09f, 0.70f), false, CanvasHUDBuilder.GetGrungeCardSprite());
             CreateLabel(
                 notePanel.transform,
                 "NoteText",
