@@ -246,8 +246,10 @@ namespace FicctModulo236.Architecture
             MeshHelper.CreateBox("PlanterBorder", hedge.transform,
                 new Vector3(0f, 0.12f, 0f), new Vector3(1.20f, 0.24f, 4.45f), _mats.LightGreyConcrete);
 
+#if UNITY_EDITOR
             GameObject bushPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusBush1Visual.prefab");
+#endif
 
             for (int i = 0; i < 6; i++)
             {
@@ -255,7 +257,8 @@ namespace FicctModulo236.Architecture
                 float xOff = ((i % 2 == 0) ? 0.06f : -0.06f);
                 float scale = 0.68f + (i % 3) * 0.08f;
 
-                GameObject shrub;
+                GameObject shrub = null;
+#if UNITY_EDITOR
                 if (bushPrefab != null)
                 {
                     shrub = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(bushPrefab, hedge.transform);
@@ -263,7 +266,8 @@ namespace FicctModulo236.Architecture
                     shrub.transform.localRotation = Quaternion.Euler(0f, i * 57f, 0f);
                     shrub.transform.localScale = Vector3.one * scale;
                 }
-                else
+#endif
+                if (shrub == null)
                 {
                     shrub = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                     shrub.transform.SetParent(hedge.transform, false);
