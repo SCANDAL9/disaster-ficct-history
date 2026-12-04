@@ -410,6 +410,20 @@ namespace FicctModulo236.Architecture
             var waterZone = waterObj.AddComponent<WaterZone>();
             waterZone.Configure(WaterY);
 
+            // Solid basin bed beneath the water so the player and vehicles never fall into the void.
+            var bedVerts = new Vector3[vertices.Length];
+            bedVerts[0] = new Vector3(center.x, WaterY - 0.85f, center.z);
+            for (int i = 0; i < outline.Length; i++)
+            {
+                Vector3 p = vertices[i + 1];
+                bedVerts[i + 1] = new Vector3(p.x, WaterY - 0.16f, p.z);
+            }
+            Mesh bed = CreateMesh(bedVerts, uv, triangles, "ElCurichiBed", _protectedBounds);
+            if (bed != null)
+            {
+                CreateMeshObject("ElCurichi_Bed", parent, bed, _materials.GrassGreen, true);
+            }
+
             // Shore embankment ring around the lagoon with organic radial variation.
             int n = outline.Length;
             var shoreVerts = new Vector3[n * 2];

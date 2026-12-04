@@ -105,7 +105,7 @@ namespace FicctModulo236.Architecture
             Textures.GetGrassTexture(), Vector2.one, 0.12f, 0.0f);
 
         public Material CampusLagoonWater => GetOrCreate("CampusLagoonWater",
-            new Color(0.09f, 0.22f, 0.24f), 0.82f, 0.10f);
+            new Color(0.08f, 0.26f, 0.22f), 0.35f, 0.0f);
 
         public Material FoliageGreen => GetOrCreateTextured("FoliageGreen",
             Textures.GetFoliageTexture(),
