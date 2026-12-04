@@ -436,9 +436,9 @@ namespace FicctModulo236.Architecture
                 outward.y = 0f;
                 outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
 
-                float bankWidth = 2.1f + Mathf.Sin(i * 1.7f) * 0.65f;
-                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.16f, inner.z);
-                Vector3 outerBank = new Vector3(inner.x + outward.x * bankWidth, WaterY + 0.04f, inner.z + outward.z * bankWidth);
+                float bankWidth = 3.4f + Mathf.Sin(i * 1.7f) * 1.15f;
+                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.12f, inner.z);
+                Vector3 outerBank = new Vector3(inner.x + outward.x * bankWidth, WaterY + 0.12f, inner.z + outward.z * bankWidth);
 
                 shoreVerts[i * 2] = innerBank;
                 shoreVerts[i * 2 + 1] = outerBank;
@@ -482,29 +482,43 @@ namespace FicctModulo236.Architecture
                 outward.y = 0f;
                 outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
 
-                if (bushPrefab != null && i % 2 == 0)
+                // Shore rocks to break up the polygon edge
+                if (i % 2 == 0)
                 {
-                    Vector3 pos = inner + outward * (2.4f + (i % 3) * 0.5f);
-                    pos.y = WaterY + 0.02f;
+                    var rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    rock.name = $"LagoonRock_{i}";
+                    rock.transform.SetParent(floraGroup.transform, false);
+                    Vector3 rockPos = inner + outward * (0.4f + (i % 3) * 0.35f);
+                    rockPos.y = WaterY + 0.02f;
+                    rock.transform.position = rockPos;
+                    rock.transform.rotation = Quaternion.Euler(i * 17f, i * 43f, i * 11f);
+                    rock.transform.localScale = new Vector3(1.1f + (i % 3) * 0.45f, 0.55f + (i % 2) * 0.25f, 0.95f + (i % 3) * 0.35f);
+                    rock.GetComponent<MeshRenderer>().sharedMaterial = _materials.LightGreyConcrete;
+                }
+
+                if (bushPrefab != null)
+                {
+                    Vector3 pos = inner + outward * (2.6f + (i % 3) * 0.7f);
+                    pos.y = WaterY + 0.08f;
                     var bush = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(bushPrefab, floraGroup.transform);
                     bush.name = $"LagoonBush_{i}";
                     bush.transform.position = pos;
                     bush.transform.rotation = Quaternion.Euler(0f, i * 47f, 0f);
-                    bush.transform.localScale = Vector3.one * (0.75f + (i % 3) * 0.2f);
+                    bush.transform.localScale = Vector3.one * (0.95f + (i % 3) * 0.35f);
                 }
 
-                if (i % 4 == 1)
+                if (i % 2 == 1)
                 {
-                    GameObject chosenTree = (i % 8 == 1 && palmPrefab != null) ? palmPrefab : treePrefab;
+                    GameObject chosenTree = (i % 4 == 1 && palmPrefab != null) ? palmPrefab : treePrefab;
                     if (chosenTree != null)
                     {
-                        Vector3 pos = inner + outward * (4.2f + (i % 2) * 1.1f);
-                        pos.y = WaterY + 0.04f;
+                        Vector3 pos = inner + outward * (4.5f + (i % 3) * 1.3f);
+                        pos.y = WaterY + 0.10f;
                         var tree = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(chosenTree, floraGroup.transform);
                         tree.name = $"LagoonTree_{i}";
                         tree.transform.position = pos;
                         tree.transform.rotation = Quaternion.Euler(0f, i * 63f, 0f);
-                        tree.transform.localScale = Vector3.one * (0.95f + (i % 3) * 0.15f);
+                        tree.transform.localScale = Vector3.one * (1.15f + (i % 3) * 0.25f);
                     }
                 }
             }
