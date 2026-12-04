@@ -407,7 +407,7 @@ namespace FicctModulo236.Architecture
             waterCol.sharedMesh = water;
             waterCol.convex = true;
             waterCol.isTrigger = true;
-            var waterZone = waterObj.AddComponent<FicctModulo236.Interaction.WaterZone>();
+            var waterZone = waterObj.AddComponent<WaterZone>();
             waterZone.Configure(WaterY);
 
             // Shore embankment ring around the lagoon with organic radial variation.

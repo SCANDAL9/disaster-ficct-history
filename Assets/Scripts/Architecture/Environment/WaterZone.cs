@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace FicctModulo236.Interaction
+namespace FicctModulo236.Architecture
 {
     /// <summary>
     /// Applies hydrodynamic drag and buoyancy to vehicles and slows down
