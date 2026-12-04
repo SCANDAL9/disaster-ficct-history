@@ -402,7 +402,13 @@ namespace FicctModulo236.Architecture
             // The outline is deliberately digitized as a convex, water-only silhouette.
             Mesh water = CreateMesh(vertices, uv, triangles, "ElCurichiWaterSurface", _protectedBounds);
             if (water == null) return;
-            CreateMeshObject("ElCurichi_Water", parent, water, _materials.CampusLagoonWater, true);
+            GameObject waterObj = CreateMeshObject("ElCurichi_Water", parent, water, _materials.CampusLagoonWater, false);
+            var waterCol = waterObj.AddComponent<MeshCollider>();
+            waterCol.sharedMesh = water;
+            waterCol.convex = true;
+            waterCol.isTrigger = true;
+            var waterZone = waterObj.AddComponent<FicctModulo236.Interaction.WaterZone>();
+            waterZone.Configure(WaterY);
 
             // Shore embankment ring around the lagoon with organic radial variation.
             int n = outline.Length;

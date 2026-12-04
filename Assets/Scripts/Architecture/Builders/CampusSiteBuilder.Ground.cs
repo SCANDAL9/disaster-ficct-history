@@ -8,9 +8,8 @@ namespace FicctModulo236.Architecture
             {
                 GameObject ground = MeshHelper.CreateGroup("GroundPlanes", parent);
 
-                // Campus general ground (lawn / terrain)
-                MeshHelper.CreateBox("CampusBaseGround", ground.transform,
-                    new Vector3(0f, -0.50f, 20f), new Vector3(120f, 0.20f, 110f), _mats.GrassGreen);
+                // Campus general ground (subdivided terrain with gentle outer hills, flat inside campus core)
+                BuildUndulatingGrassTerrain(ground.transform);
 
                 // West Study Plaza: Large open brick paved area (Photos 34, 36, 66, 67)
                 MeshHelper.CreateBox("MainBrickPlaza", ground.transform,
@@ -82,6 +81,75 @@ namespace FicctModulo236.Architecture
                     new Vector3(-11.5f, -0.265f, 22.0f), new Vector3(0.60f, 0.02f, 0.60f), _mats.MetalGrate);
                 MeshHelper.CreateBox("StormGrate_Front", ground.transform,
                     new Vector3(-11.5f, -0.265f, 6.0f), new Vector3(0.60f, 0.02f, 0.60f), _mats.MetalGrate);
+            }
+
+            private void BuildUndulatingGrassTerrain(Transform parent)
+            {
+                const int segX = 48;
+                const int segZ = 44;
+                const float width = 120f;
+                const float depth = 110f;
+                const float centerX = 0f;
+                const float centerZ = 20f;
+                const float baseY = -0.40f;
+
+                int cols = segX + 1;
+                int rows = segZ + 1;
+                var verts = new Vector3[cols * rows];
+                var uvs = new Vector2[cols * rows];
+                var tris = new int[segX * segZ * 6];
+
+                for (int r = 0; r < rows; r++)
+                {
+                    float tz = r / (float)segZ;
+                    float z = centerZ - depth * 0.5f + tz * depth;
+                    for (int c = 0; c < cols; c++)
+                    {
+                        float tx = c / (float)segX;
+                        float x = centerX - width * 0.5f + tx * width;
+
+                        // Keep campus core (buildings, plazas, roads) flat; blend relief smoothly outside
+                        float dx = Mathf.Max(0f, Mathf.Abs(x - (-1.5f)) - 34f);
+                        float dz = Mathf.Max(0f, Mathf.Abs(z - 20.5f) - 44f);
+                        float edgeDist = Mathf.Sqrt(dx * dx + dz * dz);
+                        float mask = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edgeDist / 12f));
+
+                        float hill = (Mathf.PerlinNoise((x + 100f) * 0.045f, (z + 100f) * 0.045f) - 0.35f) * 2.4f;
+                        float y = baseY + hill * mask;
+
+                        int idx = r * cols + c;
+                        verts[idx] = new Vector3(x, y, z);
+                        uvs[idx] = new Vector2(tx, tz);
+                    }
+                }
+
+                int t = 0;
+                for (int r = 0; r < segZ; r++)
+                {
+                    for (int c = 0; c < segX; c++)
+                    {
+                        int a = r * cols + c;
+                        int b = a + 1;
+                        int d = (r + 1) * cols + c;
+                        int e = d + 1;
+
+                        tris[t++] = a; tris[t++] = d; tris[t++] = e;
+                        tris[t++] = a; tris[t++] = e; tris[t++] = b;
+                    }
+                }
+
+                var mesh = new Mesh { name = "CampusBaseGroundMesh" };
+                mesh.vertices = verts;
+                mesh.uv = uvs;
+                mesh.triangles = tris;
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+
+                var go = new GameObject("CampusBaseGround");
+                go.transform.SetParent(parent, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = _mats.GrassGreen;
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
     }
 }
