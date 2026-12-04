@@ -108,19 +108,8 @@ namespace FicctModulo236.Architecture
         {
             get
             {
-                var waterShader = Shader.Find("FICCT/URP/CampusWater");
-                if (waterShader != null)
-                {
-                    return GetOrCreateWithShader("CampusLagoonWater", waterShader, m =>
-                    {
-                        m.SetColor("_ShallowColor", new Color(0.14f, 0.42f, 0.38f, 0.78f));
-                        m.SetColor("_DeepColor", new Color(0.05f, 0.18f, 0.22f, 0.94f));
-                        m.SetFloat("_WaveSpeed", 0.65f);
-                        m.SetFloat("_WaveScale", 0.18f);
-                    });
-                }
                 return GetOrCreate("CampusLagoonWater",
-                    new Color(0.08f, 0.26f, 0.22f), 0.35f, 0.0f);
+                    new Color(0.08f, 0.34f, 0.32f, 0.78f), 0.55f, 0.0f, true);
             }
         }
 
