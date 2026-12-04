@@ -461,7 +461,7 @@ namespace FicctModulo236.Architecture
             Mesh shore = CreateMesh(shoreVerts, shoreUvs, shoreTris, "ElCurichiShore", _protectedBounds);
             if (shore != null)
             {
-                CreateMeshObject("ElCurichi_Shore", parent, shore, _materials.GrassGreen, true);
+                CreateMeshObject("ElCurichi_Shore", parent, shore, _materials.LagoonShoreSand, true);
             }
 
 #if UNITY_EDITOR
