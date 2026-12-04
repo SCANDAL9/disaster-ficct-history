@@ -21,7 +21,7 @@ namespace FicctModulo236.Architecture
         private const float RoadY = -0.36f;
         private const float CurbY = -0.32f;
         private const float SidewalkY = -0.31f;
-        private const float WaterY = -0.37f;
+        private const float WaterY = -0.22f;
         private const float CurbWidth = 0.25f;
         private const float GrassTileMeters = 2.0f;
         private const float RoadTileMeters = 4.0f;
@@ -393,10 +393,23 @@ namespace FicctModulo236.Architecture
                 Vector3 point = _layout.ToWorld(outline[i], WaterY);
                 vertices[i + 1] = point;
                 uv[i + 1] = new Vector2(point.x / 2f, point.z / 2f);
-                int next = (i + 1) % outline.Length;
+                int next = (i + 1) % n;
                 triangles[i * 3] = 0;
                 triangles[i * 3 + 1] = i + 1;
                 triangles[i * 3 + 2] = next + 1;
+            }
+            // Ensure upward-facing normals so water is never culled from above
+            if (outline.Length >= 2)
+            {
+                Vector3 e1 = vertices[1] - vertices[0];
+                Vector3 e2 = vertices[2] - vertices[0];
+                if (Vector3.Cross(e1, e2).y < 0f)
+                {
+                    for (int t = 0; t < triangles.Length; t += 3)
+                    {
+                        (triangles[t + 1], triangles[t + 2]) = (triangles[t + 2], triangles[t + 1]);
+                    }
+                }
             }
 
             // The outline is deliberately digitized as a convex, water-only silhouette.
