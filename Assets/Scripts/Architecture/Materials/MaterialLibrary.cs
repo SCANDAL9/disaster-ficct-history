@@ -109,16 +109,16 @@ namespace FicctModulo236.Architecture
             get
             {
                 var mat = GetOrCreate("CampusLagoonWater",
-                    new Color(0.08f, 0.34f, 0.34f), 0.60f, 0.0f);
-                mat.SetColor("_BaseColor", new Color(0.08f, 0.34f, 0.34f));
+                    new Color(0.22f, 0.25f, 0.17f), 0.55f, 0.0f);
+                mat.SetColor("_BaseColor", new Color(0.22f, 0.25f, 0.17f));
                 mat.SetFloat("_Surface", 0f);
-                mat.SetFloat("_Smoothness", 0.60f);
+                mat.SetFloat("_Smoothness", 0.55f);
                 return mat;
             }
         }
 
         public Material LagoonShoreSand => GetOrCreate("LagoonShoreSand",
-            new Color(0.44f, 0.38f, 0.29f), 0.15f, 0.0f);
+            new Color(0.32f, 0.28f, 0.21f), 0.12f, 0.0f);
 
         public Material FoliageGreen => GetOrCreateTextured("FoliageGreen",
             Textures.GetFoliageTexture(),

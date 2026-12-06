@@ -464,6 +464,42 @@ namespace FicctModulo236.Architecture
                 CreateMeshObject("ElCurichi_Shore", parent, shore, _materials.LagoonShoreSand, true);
             }
 
+            // Perimeter low curb wall (blue on pedestrian side, red on road side) and brick walkway matching UAGRM photos
+            GameObject perimeterGroup = new GameObject("ElCurichi_Perimeter");
+            perimeterGroup.transform.SetParent(parent, false);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p0 = vertices[i + 1];
+                Vector3 p1 = vertices[((i + 1) % n) + 1];
+                Vector3 o0 = (p0 - center); o0.y = 0f; o0 = o0.sqrMagnitude > 0.001f ? o0.normalized : Vector3.forward;
+                Vector3 o1 = (p1 - center); o1.y = 0f; o1 = o1.sqrMagnitude > 0.001f ? o1.normalized : Vector3.forward;
+
+                float bw0 = 3.4f + Mathf.Sin(i * 1.7f) * 1.15f;
+                float bw1 = 3.4f + Mathf.Sin(((i + 1) % n) * 1.7f) * 1.15f;
+                Vector3 c0 = new Vector3(p0.x + o0.x * bw0, WaterY + 0.24f, p0.z + o0.z * bw0);
+                Vector3 c1 = new Vector3(p1.x + o1.x * bw1, WaterY + 0.24f, p1.z + o1.z * bw1);
+                Vector3 seg = c1 - c0;
+                float segLen = seg.magnitude;
+                if (segLen < 0.1f) continue;
+
+                var curb = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                curb.name = $"LagoonCurb_{i}";
+                curb.transform.SetParent(perimeterGroup.transform, false);
+                curb.transform.position = (c0 + c1) * 0.5f;
+                curb.transform.rotation = Quaternion.LookRotation(seg.normalized, Vector3.up);
+                curb.transform.localScale = new Vector3(0.32f, 0.38f, segLen + 0.15f);
+                curb.GetComponent<MeshRenderer>().sharedMaterial = (i < n / 2) ? _materials.MuralBlue : _materials.CoralRed;
+
+                Vector3 wOut = Vector3.Cross(Vector3.up, seg.normalized).normalized;
+                var walk = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                walk.name = $"LagoonWalk_{i}";
+                walk.transform.SetParent(perimeterGroup.transform, false);
+                walk.transform.position = (c0 + c1) * 0.5f + wOut * 1.35f + Vector3.down * 0.14f;
+                walk.transform.rotation = curb.transform.rotation;
+                walk.transform.localScale = new Vector3(2.4f, 0.12f, segLen + 0.35f);
+                walk.GetComponent<MeshRenderer>().sharedMaterial = _materials.RedBrickPlaza;
+            }
+
 #if UNITY_EDITOR
             var bushPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusBush1Visual.prefab");
@@ -482,43 +518,30 @@ namespace FicctModulo236.Architecture
                 outward.y = 0f;
                 outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
 
-                // Shore rocks to break up the polygon edge
-                if (i % 2 == 0)
-                {
-                    var rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    rock.name = $"LagoonRock_{i}";
-                    rock.transform.SetParent(floraGroup.transform, false);
-                    Vector3 rockPos = inner + outward * (0.4f + (i % 3) * 0.35f);
-                    rockPos.y = WaterY + 0.02f;
-                    rock.transform.position = rockPos;
-                    rock.transform.rotation = Quaternion.Euler(i * 17f, i * 43f, i * 11f);
-                    rock.transform.localScale = new Vector3(1.1f + (i % 3) * 0.45f, 0.55f + (i % 2) * 0.25f, 0.95f + (i % 3) * 0.35f);
-                    rock.GetComponent<MeshRenderer>().sharedMaterial = _materials.LightGreyConcrete;
-                }
-
+                // Shoreline reeds/bushes and large shade trees matching UAGRM lagoon photos
                 if (bushPrefab != null)
                 {
-                    Vector3 pos = inner + outward * (2.6f + (i % 3) * 0.7f);
-                    pos.y = WaterY + 0.08f;
+                    Vector3 pos = inner + outward * (1.1f + (i % 3) * 0.55f);
+                    pos.y = WaterY + 0.02f;
                     var bush = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(bushPrefab, floraGroup.transform);
                     bush.name = $"LagoonBush_{i}";
                     bush.transform.position = pos;
                     bush.transform.rotation = Quaternion.Euler(0f, i * 47f, 0f);
-                    bush.transform.localScale = Vector3.one * (0.95f + (i % 3) * 0.35f);
+                    bush.transform.localScale = Vector3.one * (1.1f + (i % 3) * 0.4f);
                 }
 
-                if (i % 2 == 1)
+                if (i % 2 == 0)
                 {
-                    GameObject chosenTree = (i % 4 == 1 && palmPrefab != null) ? palmPrefab : treePrefab;
+                    GameObject chosenTree = (i % 6 == 0 && palmPrefab != null) ? palmPrefab : treePrefab;
                     if (chosenTree != null)
                     {
-                        Vector3 pos = inner + outward * (4.5f + (i % 3) * 1.3f);
-                        pos.y = WaterY + 0.10f;
+                        Vector3 pos = inner + outward * (2.6f + (i % 3) * 1.1f);
+                        pos.y = WaterY + 0.06f;
                         var tree = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(chosenTree, floraGroup.transform);
                         tree.name = $"LagoonTree_{i}";
                         tree.transform.position = pos;
                         tree.transform.rotation = Quaternion.Euler(0f, i * 63f, 0f);
-                        tree.transform.localScale = Vector3.one * (1.15f + (i % 3) * 0.25f);
+                        tree.transform.localScale = Vector3.one * (1.85f + (i % 3) * 0.35f);
                     }
                 }
             }
