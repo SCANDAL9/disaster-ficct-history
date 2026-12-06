@@ -109,7 +109,7 @@ namespace FicctModulo236.Architecture
             get
             {
                 var mat = GetOrCreate("CampusLagoonWater",
-                    new Color(0.08f, 0.34f, 0.34f), 0.60f, 0.0f, false);
+                    new Color(0.08f, 0.34f, 0.34f), 0.60f, 0.0f);
                 mat.SetColor("_BaseColor", new Color(0.08f, 0.34f, 0.34f));
                 mat.SetFloat("_Surface", 0f);
                 mat.SetFloat("_Smoothness", 0.60f);
