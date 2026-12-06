@@ -46,3 +46,5 @@ sysinfo.txt
 crashlytics-build.properties
 .DS_Store
 Thumbs.db
+*.log
+Screenshots/
