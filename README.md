@@ -43,3 +43,9 @@ Repositorio de prueba en **Unity `6000.6.7f1`** con el modelado arquitectónico 
    ```
 2. Si necesitas recompilar `Builds/FICCT_Modulo236.x86_64`, usa **`FICCT → Rebuild Scene and Build Linux Player`** en el editor o el flag `-executeMethod FicctModulo236.Editor.FicctSceneGenerator.BuildSceneAndLinuxPlayer`.
    *(En NixOS no ejecutes `./Builds/FICCT_Modulo236.x86_64` directo sin FHS, porque SDL no encuentra las librerías de Wayland/X11 fuera del entorno FHS).*
+
+## Documentación del proyecto
+
+- [STRUCTURE.md](STRUCTURE.md) — Estructura oficial de carpetas y dónde ubicar nuevos archivos.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Flujo de issues, ramas, reglas de Unity y PRs.
+- [ASSETS.md](ASSETS.md) — Inventario de packs externos y licencias en `Assets/Art/External/`.
