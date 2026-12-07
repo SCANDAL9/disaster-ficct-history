@@ -519,6 +519,18 @@ namespace FicctModulo236.Architecture
         /// </summary>
         public void BuildGrassTuft(Transform parent, Vector3 pos, float scale = 1.0f, bool allowFlower = true)
         {
+#if UNITY_EDITOR
+            var grassPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/grass_1.prefab");
+            if (grassPrefab != null)
+            {
+                var gObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(grassPrefab, parent);
+                gObj.name = "GrassTuft_3D";
+                gObj.transform.localPosition = pos;
+                gObj.transform.localRotation = Quaternion.Euler(0f, (pos.x * 37f + pos.z * 73f) % 360f, 0f);
+                gObj.transform.localScale = Vector3.one * (0.95f * scale);
+                return;
+            }
+#endif
             GameObject tuft = MeshHelper.CreateGroup("GrassTuft", parent, pos);
 
             float bladeH = 0.22f * scale;

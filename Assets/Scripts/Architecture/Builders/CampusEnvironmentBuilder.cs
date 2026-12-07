@@ -456,7 +456,7 @@ namespace FicctModulo236.Architecture
             Mesh bed = CreateMesh(bedVerts, bedUvs, bedTris, "ElCurichiBed", _protectedBounds);
             if (bed != null)
             {
-                GameObject bedObj = CreateMeshObject("ElCurichi_Bed", parent, bed, _materials.GrassGreen, true);
+                GameObject bedObj = CreateMeshObject("ElCurichi_Bed", parent, bed, _materials.LagoonBedRock, true);
                 var safetyFloor = bedObj.AddComponent<BoxCollider>();
                 safetyFloor.center = new Vector3(center.x, WaterY - 2.25f, center.z);
                 safetyFloor.size = new Vector3(95f, 0.8f, 85f);
@@ -583,6 +583,137 @@ namespace FicctModulo236.Architecture
                         tree.transform.rotation = Quaternion.Euler(0f, i * 63f, 0f);
                         tree.transform.localScale = Vector3.one * (1.85f + (i % 3) * 0.35f);
                     }
+                }
+            }
+#endif
+            BuildForestAndPaths(parent);
+        }
+
+        private void BuildForestAndPaths(Transform parent)
+        {
+#if UNITY_EDITOR
+            string[] pinePaths =
+            {
+                "Assets/Pine Trees/Prefabs/pine_tree_1.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_2.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_3.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_4_fall.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_5_fall.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_6_fall.prefab"
+            };
+            var pines = new List<GameObject>();
+            foreach (var p in pinePaths)
+            {
+                var go = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(p);
+                if (go != null) pines.Add(go);
+            }
+            var brokenPine = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/broken_pine.prefab");
+            var stump = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/stump7.prefab");
+            var bush1 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_01.prefab");
+            var bush2 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_02.prefab");
+            var bush3 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_03.prefab");
+            var bush4 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_4_fall.prefab");
+            var bush5 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_5_fall.prefab");
+            var bush6 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_6_fall.prefab");
+            var grassPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/grass_1.prefab");
+            var rock4 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/rock4.prefab");
+            var rock5 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/rock5.prefab");
+            if (pines.Count == 0) return;
+
+            GameObject forestGroup = new GameObject("CampusForest_And_Paths");
+            forestGroup.transform.SetParent(parent, false);
+
+            var rng = new System.Random(2362026);
+            int treeCount = 0;
+            for (int i = 0; i < 650; i++)
+            {
+                float x = -225f + (float)rng.NextDouble() * 330f;
+                float z = -75f + (float)rng.NextDouble() * 280f;
+
+                // Keep clear of lagoon basin & immediate core campus
+                float ldx = (x - (-157.17f)) / 52f;
+                float ldz = (z - 133.30f) / 46f;
+                if (ldx * ldx + ldz * ldz < 1.0f) continue;
+                if (x > -55f && x < 55f && z > -40f && z < 95f) continue;
+
+                Vector3 pos = new Vector3(x, -0.46f, z);
+                bool blocked = false;
+                foreach (var b in _protectedBounds)
+                {
+                    if (b.Contains(new Vector3(x, b.center.y, z))) { blocked = true; break; }
+                }
+                if (blocked) continue;
+
+                GameObject prefab = (i % 19 == 0 && brokenPine != null) ? brokenPine
+                    : (i % 23 == 0 && stump != null) ? stump
+                    : pines[rng.Next(pines.Count)];
+                var tree = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(prefab, forestGroup.transform);
+                tree.name = $"ForestPine_{treeCount++}";
+                tree.transform.position = pos;
+                tree.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                float scale = 0.85f + (float)rng.NextDouble() * 0.75f;
+                tree.transform.localScale = Vector3.one * scale;
+
+                // Add undergrowth (bushes, grass tufts, rocks) around trees
+                if (i % 2 == 0)
+                {
+                    GameObject[] bushes = { bush1, bush2, bush3, bush4, bush5, bush6 };
+                    GameObject bPref = bushes[rng.Next(bushes.Length)];
+                    if (bPref != null)
+                    {
+                        var bObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(bPref, forestGroup.transform);
+                        bObj.transform.position = pos + new Vector3((float)(rng.NextDouble() - 0.5) * 3.8f, 0f, (float)(rng.NextDouble() - 0.5) * 3.8f);
+                        bObj.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                        bObj.transform.localScale = Vector3.one * (0.9f + (float)rng.NextDouble() * 0.7f);
+                    }
+                }
+                if (grassPrefab != null)
+                {
+                    for (int g = 0; g < 2; g++)
+                    {
+                        var gObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(grassPrefab, forestGroup.transform);
+                        gObj.transform.position = pos + new Vector3((float)(rng.NextDouble() - 0.5) * 6.5f, 0f, (float)(rng.NextDouble() - 0.5) * 6.5f);
+                        gObj.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                        gObj.transform.localScale = Vector3.one * (1.2f + (float)rng.NextDouble() * 1.1f);
+                    }
+                }
+                if (i % 7 == 0 && (rock4 != null || rock5 != null))
+                {
+                    var rPref = (i % 2 == 0 && rock4 != null) ? rock4 : rock5;
+                    var rObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(rPref, forestGroup.transform);
+                    rObj.transform.position = pos + new Vector3((float)(rng.NextDouble() - 0.5) * 4.0f, 0f, (float)(rng.NextDouble() - 0.5) * 4.0f);
+                    rObj.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                }
+            }
+
+            // Dense 3D grass carpet across all free forest ground
+            if (grassPrefab != null)
+            {
+                for (int g = 0; g < 15000; g++)
+                {
+                    float gx = -225f + (float)rng.NextDouble() * 330f;
+                    float gz = -75f + (float)rng.NextDouble() * 280f;
+                    float ldx = (gx - (-157.17f)) / 50f;
+                    float ldz = (gz - 133.30f) / 44f;
+                    if (ldx * ldx + ldz * ldz < 1.0f) continue;
+                    if (gx > -42f && gx < 48f && gz > -28f && gz < 72f) continue;
+
+                    var hits = Physics.RaycastAll(new Vector3(gx, 12f, gz), Vector3.down, 20f);
+                    if (hits.Length == 0) continue;
+                    RaycastHit topHit = hits[0];
+                    for (int h = 1; h < hits.Length; h++)
+                    {
+                        if (hits[h].point.y > topHit.point.y)
+                            topHit = hits[h];
+                    }
+                    string hitName = topHit.collider.gameObject.name;
+                    if (hitName != "CampusBaseGround" && !hitName.StartsWith("Landscape_"))
+                        continue;
+
+                    var gObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(grassPrefab, forestGroup.transform);
+                    gObj.transform.position = topHit.point;
+                    gObj.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                    gObj.transform.localScale = Vector3.one * (1.4f + (float)rng.NextDouble() * 1.2f);
                 }
             }
 #endif
