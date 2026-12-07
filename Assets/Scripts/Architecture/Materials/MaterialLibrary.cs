@@ -109,10 +109,16 @@ namespace FicctModulo236.Architecture
             get
             {
                 var mat = GetOrCreate("CampusLagoonWater",
-                    new Color(0.22f, 0.25f, 0.17f), 0.55f, 0.0f);
-                mat.SetColor("_BaseColor", new Color(0.22f, 0.25f, 0.17f));
-                mat.SetFloat("_Surface", 0f);
-                mat.SetFloat("_Smoothness", 0.55f);
+                    new Color(0.14f, 0.34f, 0.30f, 0.58f), 0.85f, 0.05f);
+                mat.SetColor("_BaseColor", new Color(0.14f, 0.34f, 0.30f, 0.58f));
+                mat.SetFloat("_Surface", 1f);
+                mat.SetFloat("_Blend", 0f);
+                mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.SetFloat("_ZWrite", 0f);
+                mat.SetFloat("_Smoothness", 0.85f);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
                 return mat;
             }
         }

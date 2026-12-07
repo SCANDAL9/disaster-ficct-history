@@ -403,25 +403,63 @@ namespace FicctModulo236.Architecture
             Mesh water = CreateMesh(vertices, uv, triangles, "ElCurichiWaterSurface", _protectedBounds);
             if (water == null) return;
             GameObject waterObj = CreateMeshObject("ElCurichi_Water", parent, water, _materials.CampusLagoonWater, false);
-            var waterCol = waterObj.AddComponent<MeshCollider>();
-            waterCol.sharedMesh = water;
-            waterCol.convex = true;
+            var waterCol = waterObj.AddComponent<BoxCollider>();
+            waterCol.center = new Vector3(center.x, WaterY - 0.70f, center.z);
+            waterCol.size = new Vector3(90f, 1.50f, 80f);
             waterCol.isTrigger = true;
             var waterZone = waterObj.AddComponent<WaterZone>();
             waterZone.Configure(WaterY);
 
-            // Solid basin bed beneath the water so the player and vehicles never fall into the void.
-            var bedVerts = new Vector3[vertices.Length];
-            bedVerts[0] = new Vector3(center.x, WaterY - 0.85f, center.z);
-            for (int i = 0; i < outline.Length; i++)
+            // Procedural multi-ring basin bed with gradual depth from shore to center.
+            const int bedRings = 6;
+            int ringPoints = outline.Length;
+            var bedVerts = new Vector3[1 + bedRings * ringPoints];
+            var bedUvs = new Vector2[bedVerts.Length];
+            var bedTris = new int[ringPoints * 3 + (bedRings - 1) * ringPoints * 6];
+            bedVerts[0] = new Vector3(center.x, WaterY - 2.00f, center.z);
+            bedUvs[0] = new Vector2(center.x * 0.1f, center.z * 0.1f);
+            for (int r = 0; r < bedRings; r++)
             {
-                Vector3 p = vertices[i + 1];
-                bedVerts[i + 1] = new Vector3(p.x, WaterY - 0.16f, p.z);
+                float tRing = (r + 1) / (float)bedRings;
+                float depthY = Mathf.Lerp(WaterY - 2.00f, WaterY - 0.16f, tRing * tRing);
+                for (int i = 0; i < ringPoints; i++)
+                {
+                    Vector3 p = Vector3.Lerp(center, vertices[i + 1], tRing);
+                    int idx = 1 + r * ringPoints + i;
+                    bedVerts[idx] = new Vector3(p.x, depthY, p.z);
+                    bedUvs[idx] = new Vector2(p.x * 0.1f, p.z * 0.1f);
+                }
             }
-            Mesh bed = CreateMesh(bedVerts, uv, triangles, "ElCurichiBed", _protectedBounds);
+            int bt = 0;
+            for (int i = 0; i < ringPoints; i++)
+            {
+                int next = (i + 1) % ringPoints;
+                bedTris[bt++] = 0;
+                bedTris[bt++] = 1 + i;
+                bedTris[bt++] = 1 + next;
+            }
+            for (int r = 0; r < bedRings - 1; r++)
+            {
+                int row0 = 1 + r * ringPoints;
+                int row1 = 1 + (r + 1) * ringPoints;
+                for (int i = 0; i < ringPoints; i++)
+                {
+                    int next = (i + 1) % ringPoints;
+                    bedTris[bt++] = row0 + i;
+                    bedTris[bt++] = row1 + i;
+                    bedTris[bt++] = row1 + next;
+                    bedTris[bt++] = row0 + i;
+                    bedTris[bt++] = row1 + next;
+                    bedTris[bt++] = row0 + next;
+                }
+            }
+            Mesh bed = CreateMesh(bedVerts, bedUvs, bedTris, "ElCurichiBed", _protectedBounds);
             if (bed != null)
             {
-                CreateMeshObject("ElCurichi_Bed", parent, bed, _materials.GrassGreen, true);
+                GameObject bedObj = CreateMeshObject("ElCurichi_Bed", parent, bed, _materials.GrassGreen, true);
+                var safetyFloor = bedObj.AddComponent<BoxCollider>();
+                safetyFloor.center = new Vector3(center.x, WaterY - 2.25f, center.z);
+                safetyFloor.size = new Vector3(95f, 0.8f, 85f);
             }
 
             // Shore embankment ring around the lagoon with organic radial variation.
@@ -437,8 +475,8 @@ namespace FicctModulo236.Architecture
                 outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
 
                 float bankWidth = 3.4f + Mathf.Sin(i * 1.7f) * 1.15f;
-                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.12f, inner.z);
-                Vector3 outerBank = new Vector3(inner.x + outward.x * bankWidth, WaterY + 0.12f, inner.z + outward.z * bankWidth);
+                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.16f, inner.z);
+                Vector3 outerBank = new Vector3(inner.x + outward.x * bankWidth, WaterY - 0.14f, inner.z + outward.z * bankWidth);
 
                 shoreVerts[i * 2] = innerBank;
                 shoreVerts[i * 2 + 1] = outerBank;
@@ -476,8 +514,8 @@ namespace FicctModulo236.Architecture
 
                 float bw0 = 3.4f + Mathf.Sin(i * 1.7f) * 1.15f;
                 float bw1 = 3.4f + Mathf.Sin(((i + 1) % n) * 1.7f) * 1.15f;
-                Vector3 c0 = new Vector3(p0.x + o0.x * bw0, WaterY + 0.24f, p0.z + o0.z * bw0);
-                Vector3 c1 = new Vector3(p1.x + o1.x * bw1, WaterY + 0.24f, p1.z + o1.z * bw1);
+                Vector3 c0 = new Vector3(p0.x + o0.x * bw0, WaterY - 0.06f, p0.z + o0.z * bw0);
+                Vector3 c1 = new Vector3(p1.x + o1.x * bw1, WaterY - 0.06f, p1.z + o1.z * bw1);
                 Vector3 seg = c1 - c0;
                 float segLen = seg.magnitude;
                 if (segLen < 0.1f) continue;
@@ -487,14 +525,16 @@ namespace FicctModulo236.Architecture
                 curb.transform.SetParent(perimeterGroup.transform, false);
                 curb.transform.position = (c0 + c1) * 0.5f;
                 curb.transform.rotation = Quaternion.LookRotation(seg.normalized, Vector3.up);
-                curb.transform.localScale = new Vector3(0.32f, 0.38f, segLen + 0.15f);
-                curb.GetComponent<MeshRenderer>().sharedMaterial = (i < n / 2) ? _materials.MuralBlue : _materials.CoralRed;
+                curb.transform.localScale = new Vector3(0.32f, 0.18f, segLen + 0.15f);
+                curb.GetComponent<MeshRenderer>().sharedMaterial = (i < n / 2) ? _materials.RoyalBlue : _materials.CoralRed;
+                var curbCol = curb.GetComponent<Collider>();
+                if (curbCol != null) curbCol.enabled = false;
 
                 Vector3 wOut = Vector3.Cross(Vector3.up, seg.normalized).normalized;
                 var walk = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 walk.name = $"LagoonWalk_{i}";
                 walk.transform.SetParent(perimeterGroup.transform, false);
-                walk.transform.position = (c0 + c1) * 0.5f + wOut * 1.35f + Vector3.down * 0.14f;
+                walk.transform.position = (c0 + c1) * 0.5f + wOut * 1.35f + Vector3.down * 0.13f;
                 walk.transform.rotation = curb.transform.rotation;
                 walk.transform.localScale = new Vector3(2.4f, 0.12f, segLen + 0.35f);
                 walk.GetComponent<MeshRenderer>().sharedMaterial = _materials.RedBrickPlaza;

@@ -85,13 +85,13 @@ namespace FicctModulo236.Architecture
 
             private void BuildUndulatingGrassTerrain(Transform parent)
             {
-                const int segX = 48;
-                const int segZ = 44;
-                const float width = 120f;
-                const float depth = 110f;
-                const float centerX = 0f;
-                const float centerZ = 20f;
-                const float baseY = -0.40f;
+                const int segX = 64;
+                const int segZ = 56;
+                const float width = 420f;
+                const float depth = 340f;
+                const float centerX = -60f;
+                const float centerZ = 70f;
+                const float baseY = -0.58f;
 
                 int cols = segX + 1;
                 int rows = segZ + 1;
@@ -114,8 +114,18 @@ namespace FicctModulo236.Architecture
                         float edgeDist = Mathf.Sqrt(dx * dx + dz * dz);
                         float mask = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edgeDist / 12f));
 
-                        float hill = (Mathf.PerlinNoise((x + 100f) * 0.045f, (z + 100f) * 0.045f) - 0.35f) * 2.4f;
+                        float hill = (Mathf.PerlinNoise((x + 100f) * 0.045f, (z + 100f) * 0.045f) - 0.5f) * 0.30f;
                         float y = baseY + hill * mask;
+
+                        // Depress the El Curichi lagoon basin so CampusBaseGround never blocks immersion
+                        float ldx = (x - (-157.17f)) / 44f;
+                        float ldz = (z - 133.30f) / 38f;
+                        float lagoonDist = Mathf.Sqrt(ldx * ldx + ldz * ldz);
+                        if (lagoonDist < 1.0f)
+                        {
+                            float basin = Mathf.SmoothStep(1f, 0f, lagoonDist);
+                            y = Mathf.Min(y, Mathf.Lerp(baseY, -2.40f, basin));
+                        }
 
                         int idx = r * cols + c;
                         verts[idx] = new Vector3(x, y, z);
