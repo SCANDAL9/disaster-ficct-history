@@ -31,9 +31,7 @@ namespace FicctModulo236.Architecture
             BuildGroundPlanes(site.transform);
             BuildCoveredWalkway(site.transform);
             BuildOutdoorStudyArea(site.transform);
-            _buildingsBuilder.BuildAdjacentOldBuilding(site.transform);
             _buildingsBuilder.BuildRearPlazaAndSportsCourt(site.transform);
-            _buildingsBuilder.BuildOppositeBuilding225(site.transform);
             BuildParkingAndVehicles(site.transform);
             BuildLandscapingAndTrees(site.transform);
 
