@@ -4,12 +4,12 @@ namespace FicctModulo236.Architecture
 {
     public sealed partial class CampusSiteBuilder
     {
-    private void BuildGroundPlanes(Transform parent)
+    private void BuildGroundPlanes(Transform parent, Transform worldRoot)
             {
                 GameObject ground = MeshHelper.CreateGroup("GroundPlanes", parent);
 
                 // Campus general ground (subdivided terrain with gentle outer hills, flat inside campus core)
-                BuildUndulatingGrassTerrain(ground.transform);
+                BuildUndulatingGrassTerrain(worldRoot);
 
                 // West Study Plaza: Large open brick paved area (Photos 34, 36, 66, 67)
                 MeshHelper.CreateBox("MainBrickPlaza", ground.transform,

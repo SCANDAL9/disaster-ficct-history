@@ -24,20 +24,30 @@ namespace FicctModulo236.Architecture
             _buildingsBuilder = new SurroundingBuildingsBuilder(mats, _vehicleBuilder);
         }
 
-        public GameObject Build(Transform parent)
+        public GameObject Build(Transform parent, Transform worldRoot = null)
         {
+            Transform envRoot = worldRoot != null ? worldRoot : parent;
             GameObject site = MeshHelper.CreateGroup("CampusSite", parent);
 
-            BuildGroundPlanes(site.transform);
+            BuildGroundPlanes(site.transform, envRoot);
             BuildCoveredWalkway(site.transform);
             BuildOutdoorStudyArea(site.transform);
             _buildingsBuilder.BuildRearPlazaAndSportsCourt(site.transform);
             BuildParkingAndVehicles(site.transform);
             BuildLandscapingAndTrees(site.transform);
 
-            var protectedBounds = GetProtectedBounds(parent);
-            new CampusEnvironmentBuilder(_mats, protectedBounds).Build(site.transform);
+            if (worldRoot == null)
+            {
+                var protectedBounds = GetProtectedBounds(envRoot);
+                new CampusEnvironmentBuilder(_mats, protectedBounds).Build(site.transform);
+            }
             return site;
+        }
+
+        public void BuildEnvironment(Transform worldRoot)
+        {
+            var protectedBounds = GetProtectedBounds(worldRoot);
+            new CampusEnvironmentBuilder(_mats, protectedBounds).Build(worldRoot);
         }
 
         private static List<Bounds> GetProtectedBounds(Transform parent)

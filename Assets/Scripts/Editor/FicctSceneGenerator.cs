@@ -48,9 +48,22 @@ namespace FicctModulo236.Editor
             var root = new GameObject("Modulo236_FICCT_World");
             FicctUrpPipelineSetup.EnsureGlobalPostProcessVolume(root.transform);
 
-            new ExteriorBuilder(mats).Build(root.transform);
-            new InteriorBuilder(mats).Build(root.transform);
-            new CampusSiteBuilder(mats).Build(root.transform);
+            var campusPivot = new GameObject("Modulo236_CampusPivot");
+            campusPivot.transform.SetParent(root.transform, false);
+            campusPivot.transform.position = new Vector3(0f, 0f, 20f);
+
+            var campusContent = new GameObject("Modulo236_CampusContent");
+            campusContent.transform.SetParent(campusPivot.transform, false);
+            campusContent.transform.localPosition = new Vector3(0f, 0f, -20f);
+
+            new ExteriorBuilder(mats).Build(campusContent.transform);
+            new InteriorBuilder(mats).Build(campusContent.transform);
+            var siteBuilder = new CampusSiteBuilder(mats);
+            siteBuilder.Build(campusContent.transform, root.transform);
+
+            // Rotate Module 236, plaza, parking, and vehicles 180° around (0, 0, 20) while keeping El Curichi fixed.
+            campusPivot.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            siteBuilder.BuildEnvironment(root.transform);
 
             SceneGameplayBinder.BindAll(root);
 
