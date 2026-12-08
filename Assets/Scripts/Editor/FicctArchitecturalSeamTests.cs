@@ -41,7 +41,6 @@ namespace FicctModulo236.Editor
                 TestVehicleSeatedCharacterPoseSeam();
                 TestVehicleWheelSuspensionContactSeam();
                 TestQuaterniusCarVisualAssembly();
-                TestDuhglessMotorcycleVisualAssembly();
                 TestCanvasHudMigrationSeam();
                 TestFirstPersonControllerInputBoundarySeam();
                 TestUrpPipelineAndMaterialsSeam();
@@ -1122,25 +1121,7 @@ namespace FicctModulo236.Editor
                 if (carContacts != 4)
                     throw new Exception($"[SEAM FAIL] Car suspension must detect all four wheel contacts over uneven support patches; got {carContacts}.");
 
-                var motorcycleObject = new GameObject("TestMotorcycleWheelContact");
-                testObjects.Add(motorcycleObject);
-                var motorcycle = motorcycleObject.AddComponent<DriveableVehicle>();
-                Transform motoFront = CreateWheelAnchor(motorcycleObject.transform, "Wheel_Front", new Vector3(0f, 0.30f, 0.65f));
-                Transform motoRear = CreateWheelAnchor(motorcycleObject.transform, "Wheel_Rear", new Vector3(0f, 0.30f, -0.65f));
-                motorcycle.InitializeVehicle(VehicleType.Motorcycle, "Test Motorcycle", motoFront, null, motoRear, null, null, null, null, Vector3.zero, Vector3.left);
-                AddWheelGroundPatch(testObjects, motoFront.position);
-                AddWheelGroundPatch(testObjects, motoRear.position);
-                motorcycle.SetBeingDrivenForTesting(true);
-                motorcycle.SetInputProvider(new MockVehicleSeamInput());
-                Physics.SyncTransforms();
-                motorcycle.SendMessage("Update");
-                motorcycle.SendMessage("FixedUpdate");
-
-                int motorcycleContacts = (int)groundedWheelCount.GetValue(motorcycle);
-                if (motorcycleContacts != 2)
-                    throw new Exception($"[SEAM FAIL] Motorcycle suspension must detect both wheel contacts; got {motorcycleContacts}.");
-
-                Debug.Log("[SEAM-TEST] PASSED: Car and motorcycle suspension ground contacts verified at their wheels.");
+                Debug.Log("[SEAM-TEST] PASSED: Car suspension ground contacts verified at their wheels.");
             }
             finally
             {

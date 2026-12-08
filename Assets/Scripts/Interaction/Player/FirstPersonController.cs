@@ -34,6 +34,7 @@ namespace FicctModulo236.Interaction
 
         public Camera PlayerCamera => _view != null ? _view.PlayerCamera : (_cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true)));
         public bool IsThirdPerson => _view != null && _view.IsThirdPerson;
+        public bool IsInVehicle => _inVehicle;
         public string ActivePrompt => _interaction != null ? _interaction.ActivePrompt : "";
         public PlayerLocomotion Locomotion => _locomotion;
         public PlayerViewController ViewController => _view;
@@ -90,10 +91,11 @@ namespace FicctModulo236.Interaction
             if (characterBody != null)
             {
                 characterBody.SetActive(seated || IsThirdPerson);
-                characterBody.transform.localPosition = Vector3.zero;
+                var anim = characterBody.GetComponentInChildren<Animator>();
+                bool isHumanoid = anim != null && anim.isHuman;
+                characterBody.transform.localPosition = (seated && !isHumanoid) ? new Vector3(0f, -0.85f, 0f) : Vector3.zero;
                 characterBody.transform.localRotation = Quaternion.identity;
 
-                var anim = characterBody.GetComponentInChildren<Animator>();
                 if (anim != null)
                 {
                     anim.enabled = true;

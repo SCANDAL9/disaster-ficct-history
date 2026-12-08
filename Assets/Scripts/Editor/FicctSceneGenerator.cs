@@ -68,7 +68,7 @@ namespace FicctModulo236.Editor
             campusPivot.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             siteBuilder.BuildEnvironment(root.transform);
             SetupCurichiWaterVolume(root.transform);
-            SetupCampusElectricTruck(root.transform);
+            SetupCampusFleet(root.transform);
 
             SceneGameplayBinder.BindAll(root);
 
@@ -217,7 +217,21 @@ namespace FicctModulo236.Editor
             Debug.Log($"[FICCT] WebGpuWater interactive volume integrated at {waterVolumeObj.transform.position} with optimized extent (42, 2.5, 36).");
         }
 
-        private static void SetupCampusElectricTruck(Transform root)
+        [MenuItem("FICCT/Vehicles/Deploy Electric Fleet to Parking")]
+        public static void DeployCampusFleetMenu()
+        {
+            var world = GameObject.Find("Modulo236_FICCT_World");
+            if (world == null)
+            {
+                Debug.LogError("[FICCT] Modulo236_FICCT_World not found in active scene.");
+                return;
+            }
+            SetupCampusFleet(world.transform);
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            EditorSceneManager.SaveOpenScenes();
+        }
+
+        public static void SetupCampusFleet(Transform root)
         {
             const string prefabPath = "Assets/Ezereal Assets/Ezereal Car Controller/Prefabs/Electric Truck - Ready To Drive.prefab";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
@@ -227,85 +241,161 @@ namespace FicctModulo236.Editor
                 return;
             }
 
-            var truckObj = PrefabUtility.InstantiatePrefab(prefab) as GameObject ?? UnityEngine.Object.Instantiate(prefab);
-            truckObj.name = "Campus_ElectricTruck";
-            truckObj.transform.SetParent(root, false);
-            // Placed naturally in ParkingLotEast stall 7 facing the driveway / access aisle
-            truckObj.transform.position = new Vector3(-13.60f, 0.25f, -3.00f);
-            truckObj.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
 
-            // 1. Remove duplicate camera and audio listener to preserve single authoritative scene camera
-            var dupCamTr = truckObj.transform.Find("Cameras/Main Camera");
-            if (dupCamTr != null)
+            (string name, Vector3 pos, Color color, string colorName)[] slots = new[]
             {
-                UnityEngine.Object.DestroyImmediate(dupCamTr.gameObject);
-            }
+                ("Campus_ElectricTruck_White", new Vector3(-13.60f, 0.25f, 26.50f), new Color(0.92f, 0.92f, 0.92f, 1f), "Blanco Glaciar"),
+                ("Campus_ElectricTruck_Navy", new Vector3(-13.60f, 0.25f, 22.50f), new Color(0.08f, 0.18f, 0.38f, 1f), "Azul Marino"),
+                ("Campus_ElectricTruck_Crimson", new Vector3(-13.60f, 0.25f, 18.50f), new Color(0.65f, 0.08f, 0.12f, 1f), "Rojo Carmesí"),
+                ("Campus_ElectricTruck_Charcoal", new Vector3(-13.60f, 0.25f, 14.50f), new Color(0.20f, 0.21f, 0.23f, 1f), "Gris Grafito"),
+                ("Campus_ElectricTruck_Silver", new Vector3(-13.60f, 0.25f, 10.20f), new Color(0.70f, 0.72f, 0.75f, 1f), "Plata Satinado"),
+                ("Campus_ElectricTruck_Olive", new Vector3(-13.60f, 0.25f, 6.00f), new Color(0.18f, 0.32f, 0.20f, 1f), "Verde Oliva"),
+                ("Campus_ElectricTruck_Black", new Vector3(-13.60f, 0.25f, 1.50f), new Color(0.05f, 0.05f, 0.06f, 1f), "Negro Obsidiana"),
+                ("Campus_ElectricTruck", new Vector3(-13.60f, 0.25f, -3.00f), Color.white, "Blanco Perla")
+            };
 
-            // 2. Remove demo reload / cursor scripts to prevent hijacking scene lifecycle
-            var restartScript = truckObj.GetComponentInChildren(typeof(Ezereal.Restart));
-            if (restartScript != null)
+            foreach (var slot in slots)
             {
-                UnityEngine.Object.DestroyImmediate(restartScript);
-            }
-
-            var hideCursorScript = truckObj.GetComponentInChildren(typeof(Ezereal.HideCursor));
-            if (hideCursorScript != null)
-            {
-                UnityEngine.Object.DestroyImmediate(hideCursorScript);
-            }
-
-            // 3. Add and configure the architectural boarding/driving adapter
-            var driveable = truckObj.GetComponent<EzerealDriveableVehicle>();
-            if (driveable == null)
-            {
-                driveable = truckObj.AddComponent<EzerealDriveableVehicle>();
-            }
-
-            // 4. Ensure Cinemachine vehicle cameras track and look at the physical truck body
-            var targetTr = truckObj.transform.Find("Electric Truck");
-            var camsTr = truckObj.transform.Find("Cameras");
-            if (camsTr != null && targetTr != null)
-            {
-                foreach (Transform camTr in camsTr)
+                var existing = root.Find(slot.name);
+                GameObject truckObj;
+                if (existing != null)
                 {
-                    var vcam = camTr.GetComponent<CinemachineCamera>();
-                    if (vcam != null)
+                    truckObj = existing.gameObject;
+                }
+                else
+                {
+                    truckObj = PrefabUtility.InstantiatePrefab(prefab) as GameObject ?? UnityEngine.Object.Instantiate(prefab);
+                    truckObj.name = slot.name;
+                    truckObj.transform.SetParent(root, false);
+                }
+
+                truckObj.transform.position = slot.pos;
+                truckObj.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+
+                // 1. Remove duplicate camera and audio listener to preserve single authoritative scene camera
+                var dupCamTr = truckObj.transform.Find("Cameras/Main Camera");
+                if (dupCamTr != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(dupCamTr.gameObject);
+                }
+
+                // 2. Remove demo reload / cursor scripts to prevent hijacking scene lifecycle
+                var restartScript = truckObj.GetComponentInChildren(typeof(Ezereal.Restart));
+                if (restartScript != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(restartScript);
+                }
+
+                var hideCursorScript = truckObj.GetComponentInChildren(typeof(Ezereal.HideCursor));
+                if (hideCursorScript != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(hideCursorScript);
+                }
+
+                // 3. Add and configure the architectural boarding/driving adapter
+                var driveable = truckObj.GetComponent<EzerealDriveableVehicle>();
+                if (driveable == null)
+                {
+                    driveable = truckObj.AddComponent<EzerealDriveableVehicle>();
+                }
+
+                // 4. Ensure Cinemachine vehicle cameras track and look at the physical truck body
+                var targetTr = truckObj.transform.Find("Electric Truck");
+                var camsTr = truckObj.transform.Find("Cameras");
+                if (camsTr != null && targetTr != null)
+                {
+                    foreach (Transform camTr in camsTr)
                     {
-                        vcam.Target.TrackingTarget = targetTr;
-                        vcam.Target.LookAtTarget = targetTr;
-                        vcam.Priority.Enabled = true;
-                        vcam.Priority.Value = (camTr.name == "Close Free Camera") ? 50 : 0;
+                        var vcam = camTr.GetComponent<CinemachineCamera>();
+                        if (vcam != null)
+                        {
+                            vcam.Target.TrackingTarget = targetTr;
+                            vcam.Target.LookAtTarget = targetTr;
+                            vcam.Priority.Enabled = true;
+                            vcam.Priority.Value = (camTr.name == "Close Free Camera") ? 50 : 0;
+                        }
                     }
                 }
+
+                var camCtrl = truckObj.GetComponentInChildren<EzerealCameraController>(true);
+                if (camCtrl != null)
+                {
+                    camCtrl.ResolveCameras();
+                    camCtrl.SetCameraView(CameraViews.close);
+                }
+
+                // 5. Update vehicle dashboard HUD controls text with clear, localized instructions
+                var controlsTmp = truckObj.transform.Find("Overlay Canvas/Background/Controls (TMP)")?.GetComponent<TMP_Text>();
+                if (controlsTmp != null)
+                {
+                    controlsTmp.text = "<b>CONTROLES DE CONDUCCIÓN</b>\n\n" +
+                                       "<b>W</b> - Acelerar (D)\n" +
+                                       "<b>S</b> - Frenar / Retroceso (R)\n" +
+                                       "<b>A / D</b> - Girar dirección\n" +
+                                       "<b>Espacio</b> - Freno de mano\n" +
+                                       "<b>V</b> - Cambiar cámara (5 vistas)\n" +
+                                       "<b>L</b> - Luces (Bajas / Mantener Altas)\n" +
+                                       "<b>H</b> - Luces de emergencia\n" +
+                                       "<b>Q</b> - Señalizador de giro\n" +
+                                       "<b>E</b> - Salir del vehículo";
+                }
+
+                // 6. Create or load the vehicle paint material and apply to body panels
+                string safeName = slot.name.Replace("Campus_ElectricTruck_", "").Replace("Campus_ElectricTruck", "DefaultWhite");
+                string matPath = $"Assets/Art/Materials/Vehicles/Mat_TruckPaint_{safeName}.mat";
+                Material paintMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                if (paintMat == null)
+                {
+                    paintMat = new Material(shader != null ? shader : Shader.Find("Universal Render Pipeline/Lit"));
+                    paintMat.name = $"Mat_TruckPaint_{safeName}";
+                    paintMat.color = slot.color;
+                    paintMat.SetFloat("_Metallic", 0.85f);
+                    paintMat.SetFloat("_Smoothness", 0.80f);
+                    AssetDatabase.CreateAsset(paintMat, matPath);
+                }
+                else
+                {
+                    paintMat.color = slot.color;
+                    paintMat.SetFloat("_Metallic", 0.85f);
+                    paintMat.SetFloat("_Smoothness", 0.80f);
+                    EditorUtility.SetDirty(paintMat);
+                }
+
+                ApplyPaintMaterialToTruck(truckObj, paintMat);
+
+                driveable.ResolveReferences();
+                driveable.SetUnoccupiedState();
             }
 
-            var camCtrl = truckObj.GetComponentInChildren<EzerealCameraController>(true);
-            if (camCtrl != null)
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[FICCT] Ezereal Electric Truck fleet (8 vehicles) deployed into ParkingLotEast.");
+        }
+
+        private static void ApplyPaintMaterialToTruck(GameObject truckObj, Material paintMat)
+        {
+            if (truckObj == null || paintMat == null) return;
+            var renderers = truckObj.GetComponentsInChildren<MeshRenderer>(true);
+            foreach (var r in renderers)
             {
-                camCtrl.ResolveCameras();
-                camCtrl.SetCameraView(CameraViews.close);
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] != null &&
+                        (mats[i].name.Contains("Main Color") || mats[i].name.Contains("Door") || mats[i].name.Contains("Hood") || mats[i].name.StartsWith("Mat_TruckPaint")) &&
+                        !mats[i].name.Contains("Hinge") && !mats[i].name.Contains("Handle"))
+                    {
+                        mats[i] = paintMat;
+                        changed = true;
+                    }
+                }
+                if (changed)
+                {
+                    r.sharedMaterials = mats;
+                    EditorUtility.SetDirty(r);
+                }
             }
-
-            // 5. Update vehicle dashboard HUD controls text with clear, localized instructions
-            var controlsTmp = truckObj.transform.Find("Overlay Canvas/Background/Controls (TMP)")?.GetComponent<TMP_Text>();
-            if (controlsTmp != null)
-            {
-                controlsTmp.text = "<b>CONTROLES DE CONDUCCIÓN</b>\n\n" +
-                                   "<b>W</b> - Acelerar (D)\n" +
-                                   "<b>S</b> - Frenar / Retroceso (R)\n" +
-                                   "<b>A / D</b> - Girar dirección\n" +
-                                   "<b>Espacio</b> - Freno de mano\n" +
-                                   "<b>V</b> - Cambiar cámara (5 vistas)\n" +
-                                   "<b>L</b> - Luces (Bajas / Mantener Altas)\n" +
-                                   "<b>H</b> - Luces de emergencia\n" +
-                                   "<b>Q</b> - Señalizador de giro\n" +
-                                   "<b>E</b> - Salir del vehículo";
-            }
-
-            driveable.ResolveReferences();
-            driveable.SetUnoccupiedState();
-
-            Debug.Log($"[FICCT] Ezereal Electric Truck integrated into ParkingLotEast at {truckObj.transform.position}.");
         }
 
         private static void CreatePlayer(Transform parent, MaterialLibrary mats)

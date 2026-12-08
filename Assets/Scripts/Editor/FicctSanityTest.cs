@@ -580,43 +580,36 @@ namespace FicctModulo236.Editor
 
         private static void TestDriveableVehicles()
         {
-            var vehicles = UnityEngine.Object.FindObjectsByType<DriveableVehicle>(FindObjectsSortMode.None);
-            if (vehicles.Length < 8)
-                throw new Exception($"[TEST FAIL] Expected >= 8 vehicles, found {vehicles.Length}");
+            // Verify no motorcycles exist in scene
+            var allObjects = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+            foreach (var go in allObjects)
+            {
+                if (go.name.Contains("Motorcycle") || go.name.Contains("Duhgless"))
+                    throw new Exception($"[TEST FAIL] Motorcycle remnant found in scene: {go.name}");
+            }
 
-            int cars = 0;
-            int motos = 0;
+            var vehicles = UnityEngine.Object.FindObjectsByType<EzerealDriveableVehicle>(FindObjectsSortMode.None);
+            if (vehicles.Length == 0)
+                throw new Exception("[TEST FAIL] Expected EzerealDriveableVehicle fleet, found none");
 
             foreach (var v in vehicles)
             {
-                var rb = v.GetComponent<Rigidbody>();
+                var rb = v.GetComponentInChildren<Rigidbody>(true);
                 if (rb == null || rb.mass <= 0f)
                     throw new Exception($"[TEST FAIL] Vehicle {v.name} missing valid Rigidbody");
 
-                var cols = v.GetComponents<Collider>();
-                if (cols.Length == 0)
-                    throw new Exception($"[TEST FAIL] Vehicle {v.name} missing physical Colliders");
+                var cols = v.GetComponentsInChildren<WheelCollider>(true);
+                if (cols.Length != 4)
+                    throw new Exception($"[TEST FAIL] Vehicle {v.name} expected 4 WheelColliders, found {cols.Length}");
 
-                // Verify prompt
-                if (!v.PromptLabel.Contains("[E]"))
+                if (string.IsNullOrEmpty(v.PromptLabel) || !v.PromptLabel.Contains("[E]"))
                     throw new Exception($"[TEST FAIL] Vehicle {v.name} invalid prompt: {v.PromptLabel}");
 
-                // Verify detailed visual model (either imported mesh hierarchy or legacy procedural parts)
-                var visuals = v.transform.Find("Visuals");
-                bool hasImportedModel = visuals != null && (visuals.Find("DuhglessMotorcycleModel") != null || visuals.Find("QuaterniusCarModel") != null || visuals.GetComponentInChildren<MeshRenderer>() != null);
-                if (visuals == null || (!hasImportedModel && visuals.childCount < 10))
-                    throw new Exception($"[TEST FAIL] Vehicle {v.name} lacks detailed visual parts (childCount={visuals?.childCount ?? 0})");
-
-                if (v.PromptLabel.Contains("Moto")) motos++;
-                else cars++;
+                if (v.CarController == null)
+                    throw new Exception($"[TEST FAIL] Vehicle {v.name} missing EzerealCarController component");
             }
 
-            if (motos < 2)
-                throw new Exception($"[TEST FAIL] Expected >= 2 motorcycles, found {motos}");
-            if (cars < 6)
-                throw new Exception($"[TEST FAIL] Expected >= 6 cars/SUVs, found {cars}");
-
-            Debug.Log($"[FICCT-TEST] PASSED: Verified {vehicles.Length} driveable vehicles ({cars} cars/SUVs, {motos} motorcycles) with detailed procedural geometry, physics, and interaction.");
+            Debug.Log($"[FICCT-TEST] PASSED: Verified {vehicles.Length} Ezereal electric vehicles with 0 motorcycles.");
         }
 
         private static void TestVehicleDrivingSimulation()
@@ -625,61 +618,31 @@ namespace FicctModulo236.Editor
             if (player == null)
                 throw new Exception("[TEST FAIL] Player FirstPersonController not found in scene");
 
-            var vehicles = UnityEngine.Object.FindObjectsByType<DriveableVehicle>(FindObjectsSortMode.None);
-            DriveableVehicle testCar = null;
-            DriveableVehicle testMoto = null;
+            var vehicles = UnityEngine.Object.FindObjectsByType<EzerealDriveableVehicle>(FindObjectsSortMode.None);
+            if (vehicles.Length == 0)
+                throw new Exception("[TEST FAIL] Could not find Ezereal test vehicle for driving simulation");
 
-            foreach (var v in vehicles)
-            {
-                if (v.PromptLabel.Contains("Moto") && testMoto == null) testMoto = v;
-                if (!v.PromptLabel.Contains("Moto") && testCar == null) testCar = v;
-            }
-
-            if (testCar == null || testMoto == null)
-                throw new Exception("[TEST FAIL] Could not find test car and motorcycle for driving simulation");
-
-            // 1. Test Car Enter, Simulation, and Exit
+            var testTruck = vehicles[0];
             Vector3 originalPlayerPos = player.transform.position;
-            testCar.Enter(player);
+            testTruck.Enter(player);
 
-            if (!testCar.IsBeingDriven)
-                throw new Exception($"[TEST FAIL] Car {testCar.name} failed to set IsBeingDriven on Enter");
-            if (player.enabled)
-                throw new Exception("[TEST FAIL] Player controller was not disabled when entering vehicle");
+            if (!testTruck.IsBeingDriven)
+                throw new Exception($"[TEST FAIL] Vehicle {testTruck.name} failed to set IsBeingDriven on Enter");
+            if (player.Locomotion != null && player.Locomotion.enabled)
+                throw new Exception("[TEST FAIL] Player locomotion was not disabled when entering vehicle");
+            if (!player.IsInVehicle)
+                throw new Exception("[TEST FAIL] Player IsInVehicle was false when entering vehicle");
 
-            // Simulate car physics steps
-            var carRb = testCar.GetComponent<Rigidbody>();
-            carRb.AddForce(testCar.transform.forward * 4000f, ForceMode.Impulse);
-            Physics.simulationMode = SimulationMode.Script;
-            Physics.Simulate(0.05f);
-            Physics.Simulate(0.05f);
-            Physics.simulationMode = SimulationMode.FixedUpdate;
+            testTruck.Exit();
+            if (testTruck.IsBeingDriven)
+                throw new Exception($"[TEST FAIL] Vehicle {testTruck.name} failed to reset IsBeingDriven on Exit");
+            if (player.Locomotion != null && !player.Locomotion.enabled)
+                throw new Exception("[TEST FAIL] Player locomotion was not re-enabled when exiting vehicle");
+            if (player.IsInVehicle)
+                throw new Exception("[TEST FAIL] Player IsInVehicle was true after exiting vehicle");
 
-            testCar.Exit();
-            if (testCar.IsBeingDriven)
-                throw new Exception($"[TEST FAIL] Car {testCar.name} failed to reset IsBeingDriven on Exit");
-            if (!player.enabled)
-                throw new Exception("[TEST FAIL] Player controller was not re-enabled when exiting vehicle");
-
-            // 2. Test Motorcycle Enter, Simulation, and Exit
-            testMoto.Enter(player);
-            if (!testMoto.IsBeingDriven)
-                throw new Exception($"[TEST FAIL] Moto {testMoto.name} failed to set IsBeingDriven on Enter");
-
-            var motoRb = testMoto.GetComponent<Rigidbody>();
-            motoRb.AddForce(testMoto.transform.forward * 1000f, ForceMode.Impulse);
-            Physics.simulationMode = SimulationMode.Script;
-            Physics.Simulate(0.05f);
-            Physics.simulationMode = SimulationMode.FixedUpdate;
-
-            testMoto.Exit();
-            if (testMoto.IsBeingDriven)
-                throw new Exception($"[TEST FAIL] Moto {testMoto.name} failed to reset IsBeingDriven on Exit");
-
-            // Restore player pos
             player.transform.position = originalPlayerPos;
-
-            Debug.Log($"[FICCT-TEST] PASSED: Simulated driving cycle (Enter, Physics drive, Steering, Exit) successfully for Car ({testCar.name}) and Motorcycle ({testMoto.name}).");
+            Debug.Log($"[FICCT-TEST] PASSED: Simulated driving cycle (Enter, Exit) successfully for {testTruck.name}.");
         }
 
         private class MockPlayerInputProvider : IPlayerInputProvider
@@ -719,9 +682,13 @@ namespace FicctModulo236.Editor
                 throw new Exception("[TEST FAIL] MockPlayerInputProvider failed state verification");
 
             // 2. Verify Vehicle Input Provider Mocking
+            GameObject transientVehicleObj = null;
             var vehicle = UnityEngine.Object.FindAnyObjectByType<DriveableVehicle>();
             if (vehicle == null)
-                throw new Exception("[TEST FAIL] DriveableVehicle not found in scene");
+            {
+                transientVehicleObj = new GameObject("TransientTestVehicle");
+                vehicle = transientVehicleObj.AddComponent<DriveableVehicle>();
+            }
 
             var mockVehicleInput = new MockVehicleInputProvider
             {
@@ -748,7 +715,14 @@ namespace FicctModulo236.Editor
 
             // Restore unified provider
             player.SetInputProvider(unified);
-            vehicle.SetInputProvider(vehicle.GetComponent<UnifiedInputProvider>() ?? vehicle.gameObject.AddComponent<UnifiedInputProvider>());
+            if (transientVehicleObj != null)
+            {
+                UnityEngine.Object.DestroyImmediate(transientVehicleObj);
+            }
+            else
+            {
+                vehicle.SetInputProvider(vehicle.GetComponent<UnifiedInputProvider>() ?? vehicle.gameObject.AddComponent<UnifiedInputProvider>());
+            }
 
             Debug.Log("[FICCT-TEST] PASSED: Input boundary verified. IPlayerInputProvider and IVehicleInputProvider successfully decoupled hardware from gameplay simulation.");
         }
