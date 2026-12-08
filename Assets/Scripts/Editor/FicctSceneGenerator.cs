@@ -65,6 +65,7 @@ namespace FicctModulo236.Editor
             campusPivot.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             siteBuilder.BuildEnvironment(root.transform);
             SetupCurichiWaterVolume(root.transform);
+            SetupCampusElectricTruck(root.transform);
 
             SceneGameplayBinder.BindAll(root);
 
@@ -186,6 +187,56 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log($"[FICCT] WebGpuWater interactive volume integrated at {waterVolumeObj.transform.position} with extent (45, 2.5, 39).");
+        }
+
+        private static void SetupCampusElectricTruck(Transform root)
+        {
+            const string prefabPath = "Assets/Ezereal Assets/Ezereal Car Controller/Prefabs/Electric Truck - Ready To Drive.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[FICCT] Ezereal Electric Truck prefab not found at {prefabPath}");
+                return;
+            }
+
+            var truckObj = PrefabUtility.InstantiatePrefab(prefab) as GameObject ?? UnityEngine.Object.Instantiate(prefab);
+            truckObj.name = "Campus_ElectricTruck";
+            truckObj.transform.SetParent(root, false);
+            // Placed naturally in ParkingLotEast stall 7 facing the driveway / access aisle
+            truckObj.transform.position = new Vector3(-13.60f, 0.25f, -3.00f);
+            truckObj.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+
+            // 1. Remove duplicate camera and audio listener to preserve single authoritative scene camera
+            var dupCamTr = truckObj.transform.Find("Cameras/Main Camera");
+            if (dupCamTr != null)
+            {
+                UnityEngine.Object.DestroyImmediate(dupCamTr.gameObject);
+            }
+
+            // 2. Remove demo reload / cursor scripts to prevent hijacking scene lifecycle
+            var restartScript = truckObj.GetComponentInChildren(typeof(Ezereal.Restart));
+            if (restartScript != null)
+            {
+                UnityEngine.Object.DestroyImmediate(restartScript);
+            }
+
+            var hideCursorScript = truckObj.GetComponentInChildren(typeof(Ezereal.HideCursor));
+            if (hideCursorScript != null)
+            {
+                UnityEngine.Object.DestroyImmediate(hideCursorScript);
+            }
+
+            // 3. Add and configure the architectural boarding/driving adapter
+            var driveable = truckObj.GetComponent<EzerealDriveableVehicle>();
+            if (driveable == null)
+            {
+                driveable = truckObj.AddComponent<EzerealDriveableVehicle>();
+            }
+
+            driveable.ResolveReferences();
+            driveable.SetUnoccupiedState();
+
+            Debug.Log($"[FICCT] Ezereal Electric Truck integrated into ParkingLotEast at {truckObj.transform.position}.");
         }
 
         private static void CreatePlayer(Transform parent, MaterialLibrary mats)

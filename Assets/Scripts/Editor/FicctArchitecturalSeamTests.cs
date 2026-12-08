@@ -47,6 +47,7 @@ namespace FicctModulo236.Editor
                 TestUrpPipelineAndMaterialsSeam();
                 TestUrpPostProcessVolumeSeam();
                 TestWebGpuWaterCurichiSeam();
+                TestEzerealCarControllerSeam();
                 TestBuiltInFallbackConvertsTransientMaterials();
                 TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges();
                 TestTextureThemeSwitcherAndOptionsHudSeam();
@@ -1657,6 +1658,66 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[SEAM-TEST] PASSED: WebGpuWater Curichi lagoon integration, URP textures, and player interaction verified.");
+        }
+
+        public static void TestEzerealCarControllerSeam()
+        {
+            var truckObj = GameObject.Find("Campus_ElectricTruck");
+            if (truckObj == null)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck GameObject is missing from scene.");
+
+            var driveable = truckObj.GetComponent<EzerealDriveableVehicle>();
+            if (driveable == null)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck is missing EzerealDriveableVehicle component.");
+
+            var carCtrl = truckObj.GetComponentInChildren<Ezereal.EzerealCarController>(true);
+            if (carCtrl == null)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck is missing EzerealCarController component.");
+
+            var rb = truckObj.GetComponentInChildren<Rigidbody>(true);
+            if (rb == null)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck is missing Rigidbody component on Electric Truck.");
+
+            var wheelColliders = truckObj.GetComponentsInChildren<WheelCollider>(true);
+            if (wheelColliders == null || wheelColliders.Length != 4)
+                throw new Exception($"[SEAM FAIL] Campus_ElectricTruck expected 4 WheelColliders, found {wheelColliders?.Length ?? 0}.");
+
+            // Verify no duplicate Main Camera or AudioListener on truck
+            var dupCam = truckObj.transform.Find("Cameras/Main Camera");
+            if (dupCam != null)
+                throw new Exception("[SEAM FAIL] Duplicate Main Camera was not pruned from Campus_ElectricTruck Cameras root.");
+
+            var audioListeners = truckObj.GetComponentsInChildren<AudioListener>(true);
+            if (audioListeners != null && audioListeners.Length > 0)
+                throw new Exception($"[SEAM FAIL] Campus_ElectricTruck must not contain duplicate AudioListeners (found {audioListeners.Length}).");
+
+            // Verify rogue demo scripts were pruned
+            var restartScript = truckObj.GetComponentInChildren(typeof(Ezereal.Restart));
+            if (restartScript != null)
+                throw new Exception("[SEAM FAIL] Ezereal.Restart demo script was not pruned from Campus_ElectricTruck.");
+
+            // Verify default unoccupied state
+            if (driveable.IsBeingDriven)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck should not be in IsBeingDriven state initially.");
+
+            var pi = truckObj.GetComponentInChildren<UnityEngine.InputSystem.PlayerInput>(true);
+            if (pi != null && pi.enabled)
+                throw new Exception("[SEAM FAIL] Vehicle PlayerInput should be disabled when unoccupied.");
+
+            var camerasRoot = truckObj.transform.Find("Cameras");
+            if (camerasRoot != null && camerasRoot.gameObject.activeSelf)
+                throw new Exception("[SEAM FAIL] Vehicle Cameras root should be inactive when unoccupied.");
+
+            var overlayCanvas = truckObj.transform.Find("Overlay Canvas");
+            if (overlayCanvas != null && overlayCanvas.gameObject.activeSelf)
+                throw new Exception("[SEAM FAIL] Vehicle Overlay Canvas should be inactive when unoccupied.");
+
+            // Verify IInteractable prompt
+            var interactable = driveable as IInteractable;
+            if (interactable == null || string.IsNullOrEmpty(interactable.PromptLabel) || !interactable.PromptLabel.Contains("Conducir"))
+                throw new Exception($"[SEAM FAIL] EzerealDriveableVehicle PromptLabel expected to mention 'Conducir', got: '{interactable?.PromptLabel}'.");
+
+            Debug.Log("[SEAM-TEST] PASSED: Ezereal Car Controller integration, camera arbitration, input arbitration, and interaction seam verified.");
         }
 
         public static void TestBuiltInFallbackConvertsTransientMaterials()

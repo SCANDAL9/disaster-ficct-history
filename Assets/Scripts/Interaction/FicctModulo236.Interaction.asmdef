@@ -2,6 +2,7 @@
     "name": "FicctModulo236.Interaction",
     "rootNamespace": "FicctModulo236.Interaction",
     "references": [
+        "Ezereal.CarController",
         "FicctModulo236.Architecture",
         "Unity.Cinemachine",
         "Unity.InputSystem",

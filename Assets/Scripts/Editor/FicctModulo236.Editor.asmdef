@@ -4,6 +4,7 @@
     "references": [
         "AbstractOcclusion.WebGpuWater",
         "AbstractOcclusion.WebGpuWater.Editor",
+        "Ezereal.CarController",
         "FicctModulo236.Architecture",
         "FicctModulo236.Interaction",
         "Unity.Cinemachine",
