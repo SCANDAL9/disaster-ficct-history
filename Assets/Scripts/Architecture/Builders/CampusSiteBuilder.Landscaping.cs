@@ -41,6 +41,10 @@ namespace FicctModulo236.Architecture
                 // 1. West Garden Lawn (dense 3D grass tufts with natural variation & wildflowers)
                 _foliageBuilder.BuildGrassField(flora.transform, new Vector3(-36.5f, -0.25f, 28.0f), new Vector2(10.0f, 54.0f), 500, 1.05f, 1.65f);
 
+                // 2. Front West and East Entrance Lawns (cleanly contained within raised garden beds)
+                _foliageBuilder.BuildGrassField(flora.transform, new Vector3(-18.30f, -0.23f, -7.76f), new Vector2(23.0f, 7.5f), 150, 0.90f, 1.30f);
+                _foliageBuilder.BuildGrassField(flora.transform, new Vector3(13.68f, -0.23f, -8.10f), new Vector2(14.0f, 7.0f), 100, 0.90f, 1.30f);
+
                 // Manicured hedges along covered walkway canopy & East road boundary
                 _foliageBuilder.BuildGardenHedge(flora.transform,
                     new Vector3(22.0f, -0.26f, -4.5f), new Vector3(22.0f, -0.26f, 45.5f), 0.72f, 0.45f);

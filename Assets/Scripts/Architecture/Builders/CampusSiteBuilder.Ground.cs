@@ -24,25 +24,33 @@ namespace FicctModulo236.Architecture
                 MeshHelper.CreateBox("RearCorridorLawn", ground.transform,
                     new Vector3(-10.25f, -0.325f, 28.0f), new Vector3(2.5f, 0.16f, 44.0f), _mats.GrassGreen);
 
-                // 3. Front Entrance Green Lawns (flanking checkered apron, raised 1.5cm to prevent z-fighting)
+                // 3. Front Entrance Green Lawns (raised garden beds with concrete curbs to prevent z-fighting)
                 MeshHelper.CreateBox("FrontWestLawn", ground.transform,
-                    new Vector3(-16.0f, -0.325f, -9.5f), new Vector3(16.0f, 0.14f, 5.0f), _mats.GrassGreen);
+                    new Vector3(-18.30f, -0.30f, -7.76f), new Vector3(25.4f, 0.14f, 9.25f), _mats.GrassGreen);
                 MeshHelper.CreateBox("FrontEastLawn", ground.transform,
-                    new Vector3(16.0f, -0.325f, -9.5f), new Vector3(16.0f, 0.14f, 5.0f), _mats.GrassGreen);
+                    new Vector3(13.68f, -0.30f, -8.10f), new Vector3(16.15f, 0.14f, 8.60f), _mats.GrassGreen);
 
                 // 4. East Covered Walkway Green Belt
                 MeshHelper.CreateBox("EastWalkwayLawn", ground.transform,
                     new Vector3(22.0f, -0.34f, 20.0f), new Vector3(2.5f, 0.14f, 52.0f), _mats.GrassGreen);
 
-                // Front entrance checkered apron (Photos 02, 58)
+                // Front entrance checkered apron (Photos 02, 58) - central pedestrian access without overlapping lawns
                 MeshHelper.CreateBox("FrontCheckeredApron", ground.transform,
-                    new Vector3(0f, -0.34f, -7.5f), new Vector3(48.0f, 0.14f, 9.0f), _mats.TileFloor);
+                    new Vector3(0f, -0.33f, -8.10f), new Vector3(10.8f, 0.14f, 8.60f), _mats.TileFloor);
 
-                // West & North concrete curbs enclosing the study plaza
+                // Curbs flanking the central checkered walkway
+                MeshHelper.CreateBox("FrontWalkwayWestCurb", ground.transform,
+                    new Vector3(-5.50f, -0.25f, -8.10f), new Vector3(0.20f, 0.22f, 8.60f), _mats.LightGreyConcrete);
+                MeshHelper.CreateBox("FrontWalkwayEastCurb", ground.transform,
+                    new Vector3(5.50f, -0.25f, -8.10f), new Vector3(0.20f, 0.22f, 8.60f), _mats.LightGreyConcrete);
+
+                // Concrete curbs enclosing the study plaza (West, North, and South boundary)
                 MeshHelper.CreateBox("PlazaWestCurb", ground.transform,
                     new Vector3(-31.0f, -0.28f, 25.0f), new Vector3(0.35f, 0.18f, 68.0f), _mats.LightGreyConcrete);
                 MeshHelper.CreateBox("PlazaNorthCurb", ground.transform,
                     new Vector3(-20.0f, -0.28f, 59.0f), new Vector3(22.0f, 0.18f, 0.35f), _mats.LightGreyConcrete);
+                MeshHelper.CreateBox("PlazaSouthCurb", ground.transform,
+                    new Vector3(-20.0f, -0.26f, -2.95f), new Vector3(22.0f, 0.20f, 0.35f), _mats.LightGreyConcrete);
 
                 // Front drainage ditch and yellow safety curb (Photos 58, 64)
                 MeshHelper.CreateBox("StreetDrainDitch", ground.transform,
