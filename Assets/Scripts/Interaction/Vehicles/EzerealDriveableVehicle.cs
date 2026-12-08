@@ -14,7 +14,7 @@ namespace FicctModulo236.Interaction
     public class EzerealDriveableVehicle : MonoBehaviour, IInteractable
     {
         [Header("Seat & Exit Offsets")]
-        [SerializeField] private Vector3 driverSeatLocalPos = new Vector3(-0.44f, 0.70f, 0.0f);
+        [SerializeField] private Vector3 driverSeatLocalPos = new Vector3(-0.44f, 1.45f, -0.05f);
         [SerializeField] private Vector3 exitOffsetLocal = new Vector3(-2.2f, 0.10f, 0.0f);
         [SerializeField] private string vehicleDisplayName = "Camioneta Eléctrica";
 
@@ -124,16 +124,24 @@ namespace FicctModulo236.Interaction
             _driver = player;
             _isBeingDriven = true;
 
-            // 1. Position and seat driver in vehicle
-            player.SetInVehicle(true, transform, driverSeatLocalPos);
+            // 1. Position and seat driver inside the vehicle Rigidbody frame
+            var seatParent = carController != null && carController.vehicleRB != null ? carController.vehicleRB.transform : transform;
+            player.SetInVehicle(true, seatParent, driverSeatLocalPos);
 
             // 2. Enable vehicle inputs
             if (vehiclePlayerInput != null)
                 vehiclePlayerInput.enabled = true;
 
-            // 3. Activate vehicle camera rig
+            // 3. Activate vehicle camera rig and configure active chase camera view
             if (camerasRoot != null)
                 camerasRoot.SetActive(true);
+
+            var camCtrl = GetComponentInChildren<EzerealCameraController>(true);
+            if (camCtrl != null)
+            {
+                camCtrl.ResolveCameras();
+                camCtrl.SetCameraView(CameraViews.close);
+            }
 
             // 4. Show vehicle overlay dashboard
             if (overlayCanvas != null)
@@ -149,8 +157,9 @@ namespace FicctModulo236.Interaction
 
             ResolveReferences();
 
-            // 1. Calculate safe exit position on driver's side
-            Vector3 exitPos = transform.TransformPoint(exitOffsetLocal);
+            // 1. Calculate safe exit position on driver's side relative to active vehicle position
+            var refTr = carController != null && carController.vehicleRB != null ? carController.vehicleRB.transform : transform;
+            Vector3 exitPos = refTr.TransformPoint(exitOffsetLocal);
             if (Physics.Raycast(exitPos + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 5f))
             {
                 exitPos = hit.point + Vector3.up * 0.1f;
@@ -159,7 +168,7 @@ namespace FicctModulo236.Interaction
             // 2. Return driver to ground and reactivate player locomotion
             var driverRef = _driver;
             driverRef.transform.position = exitPos;
-            driverRef.transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y - 90f, 0f);
+            driverRef.transform.rotation = Quaternion.Euler(0f, refTr.eulerAngles.y - 90f, 0f);
             driverRef.SetInVehicle(false, null);
 
             // 3. Reset vehicle inputs and cameras

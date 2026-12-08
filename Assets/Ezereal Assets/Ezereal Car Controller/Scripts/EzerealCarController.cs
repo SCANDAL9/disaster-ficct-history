@@ -165,116 +165,188 @@ namespace Ezereal
             //Debug.Log("Acceleration: " + currentAccelerationValue.ToString());
         }
 
+        public void SetGear(AutomaticGears newGear)
+        {
+            if (currentGear == newGear) return;
+            currentGear = newGear;
+            switch (currentGear)
+            {
+                case AutomaticGears.Reverse:
+                    UpdateGearText("R");
+                    if (isStarted && ezerealLightController != null)
+                        ezerealLightController.ReverseLightsOn();
+                    break;
+                case AutomaticGears.Neutral:
+                    UpdateGearText("N");
+                    if (isStarted && ezerealLightController != null)
+                        ezerealLightController.ReverseLightsOff();
+                    break;
+                case AutomaticGears.Drive:
+                    UpdateGearText("D");
+                    if (isStarted && ezerealLightController != null)
+                        ezerealLightController.ReverseLightsOff();
+                    break;
+            }
+        }
+
+        private void ApplyMotorTorque(float torque)
+        {
+            if (driveType == DriveTypes.RWD)
+            {
+                rearLeftWheelCollider.motorTorque = torque;
+                rearRightWheelCollider.motorTorque = torque;
+                frontLeftWheelCollider.motorTorque = 0;
+                frontRightWheelCollider.motorTorque = 0;
+            }
+            else if (driveType == DriveTypes.FWD)
+            {
+                frontLeftWheelCollider.motorTorque = torque;
+                frontRightWheelCollider.motorTorque = torque;
+                rearLeftWheelCollider.motorTorque = 0;
+                rearRightWheelCollider.motorTorque = 0;
+            }
+            else // AWD
+            {
+                frontLeftWheelCollider.motorTorque = torque;
+                frontRightWheelCollider.motorTorque = torque;
+                rearLeftWheelCollider.motorTorque = torque;
+                rearRightWheelCollider.motorTorque = torque;
+            }
+        }
+
+        private void ApplyBrakeTorque(float bTorque)
+        {
+            frontLeftWheelCollider.brakeTorque = bTorque;
+            frontRightWheelCollider.brakeTorque = bTorque;
+            rearLeftWheelCollider.brakeTorque = bTorque * 0.75f;
+            rearRightWheelCollider.brakeTorque = bTorque * 0.75f;
+        }
+
         void Acceleration()
         {
-            if (isStarted)
+            if (!isStarted)
             {
-                if (currentGear == AutomaticGears.Drive)
-                {
-                    // Calculate how close the car is to top speed
-                    // as a number from zero to one
-                    speedFactor = Mathf.InverseLerp(0, maxForwardSpeed, currentSpeed);
+                ApplyMotorTorque(0f);
+                return;
+            }
 
-                    // Use that to calculate how much torque is available 
-                    // (zero torque at top speed)
+            // Arcade Automatic Transmission:
+            // S / Brake when stopped or moving forward very slowly shifts to Reverse and accelerates backward.
+            // W / Accelerate when stopped or reversing very slowly shifts to Drive and accelerates forward.
+
+            if (currentGear == AutomaticGears.Drive)
+            {
+                // Auto-reverse trigger: holding S (brake) while vehicle is stopped or moving forward < 1.5 km/h
+                if (currentBrakeValue > 0.1f && currentSpeed <= 1.5f && currentAccelerationValue < 0.05f)
+                {
+                    SetGear(AutomaticGears.Reverse);
+                }
+                else
+                {
+                    speedFactor = Mathf.InverseLerp(0, maxForwardSpeed, currentSpeed);
                     float currentMotorTorque = Mathf.Lerp(horsePower, 0, speedFactor);
 
                     if (currentAccelerationValue > 0f && currentSpeed < maxForwardSpeed)
                     {
-                        if (driveType == DriveTypes.RWD)
-                        {
-                            rearLeftWheelCollider.motorTorque = currentMotorTorque * currentAccelerationValue;
-                            rearRightWheelCollider.motorTorque = currentMotorTorque * currentAccelerationValue;
-                        }
-                        else if (driveType == DriveTypes.FWD)
-                        {
-                            frontLeftWheelCollider.motorTorque = currentMotorTorque * currentAccelerationValue;
-                            frontRightWheelCollider.motorTorque = currentMotorTorque * currentAccelerationValue;
-                        }
-                        else if (driveType == DriveTypes.AWD)
-                        {
-                            frontLeftWheelCollider.motorTorque = currentMotorTorque * currentAccelerationValue;
-                            frontRightWheelCollider.motorTorque = currentMotorTorque * currentAccelerationValue;
-                            rearLeftWheelCollider.motorTorque = currentMotorTorque * currentAccelerationValue;
-                            rearRightWheelCollider.motorTorque = currentMotorTorque * currentAccelerationValue;
-                        }
+                        ApplyMotorTorque(currentMotorTorque * currentAccelerationValue);
                     }
                     else
                     {
-                        frontLeftWheelCollider.motorTorque = 0;
-                        frontRightWheelCollider.motorTorque = 0;
-                        rearLeftWheelCollider.motorTorque = 0;
-                        rearRightWheelCollider.motorTorque = 0;
+                        ApplyMotorTorque(0f);
                     }
                 }
-
-                if (currentGear == AutomaticGears.Reverse)
-                {
-                    if (currentAccelerationValue > 0f && currentSpeed > -maxReverseSpeed)
-                    {
-                        currentAccelerationValue = 1; //Invert Acceleration value
-
-                        if (driveType == DriveTypes.RWD)
-                        {
-                            rearLeftWheelCollider.motorTorque = -currentAccelerationValue * horsePower;
-                            rearRightWheelCollider.motorTorque = -currentAccelerationValue * horsePower;
-                        }
-                        else if (driveType == DriveTypes.FWD)
-                        {
-                            frontLeftWheelCollider.motorTorque = -currentAccelerationValue * horsePower;
-                            frontRightWheelCollider.motorTorque = -currentAccelerationValue * horsePower;
-                        }
-                        else if (driveType == DriveTypes.AWD)
-                        {
-                            frontLeftWheelCollider.motorTorque = -currentAccelerationValue * horsePower;
-                            frontRightWheelCollider.motorTorque = -currentAccelerationValue * horsePower;
-                            rearLeftWheelCollider.motorTorque = -currentAccelerationValue * horsePower;
-                            rearRightWheelCollider.motorTorque = -currentAccelerationValue * horsePower;
-                        }
-
-                    }
-                    else
-                    {
-                        frontLeftWheelCollider.motorTorque = 0;
-                        frontRightWheelCollider.motorTorque = 0;
-                        rearLeftWheelCollider.motorTorque = 0;
-                        rearRightWheelCollider.motorTorque = 0;
-                    }
-                }
-
-                UpdateAccelerationSlider();
             }
+
+            if (currentGear == AutomaticGears.Reverse)
+            {
+                // Auto-drive trigger: pressing W (accelerate) while stopped or reversing < 1.5 km/h
+                if (currentAccelerationValue > 0.1f && currentSpeed >= -1.5f && currentBrakeValue < 0.05f)
+                {
+                    SetGear(AutomaticGears.Drive);
+                }
+                else
+                {
+                    // In reverse, pressing S / Brake accelerates backward
+                    float revInput = currentBrakeValue;
+                    if (revInput > 0f && currentSpeed > -maxReverseSpeed)
+                    {
+                        ApplyMotorTorque(-revInput * horsePower);
+                    }
+                    else
+                    {
+                        ApplyMotorTorque(0f);
+                    }
+                }
+            }
+
+            if (currentGear == AutomaticGears.Neutral)
+            {
+                ApplyMotorTorque(0f);
+            }
+
+            UpdateAccelerationSlider();
         }
 
         void OnBrake(InputValue brakeValue)
         {
             currentBrakeValue = brakeValue.Get<float>();
-            //Debug.Log("Brake:" + currentBrakeValue.ToString());
-
-            if (isStarted && ezerealLightController != null)
-            {
-                if (currentBrakeValue > 0)
-                {
-                    ezerealLightController.BrakeLightsOn();
-                }
-                else
-                {
-                    ezerealLightController.BrakeLightsOff();
-                }
-            }
         }
 
         void Braking()
         {
-            if (currentBrakeValue > 0f)
+            if (!isStarted)
             {
-                frontLeftWheelCollider.brakeTorque = currentBrakeValue * brakePower;
-                frontRightWheelCollider.brakeTorque = currentBrakeValue * brakePower;
+                ApplyBrakeTorque(0f);
+                return;
+            }
+
+            bool isBraking = false;
+
+            if (currentGear == AutomaticGears.Drive)
+            {
+                // Moving forward: holding S acts as true brake
+                if (currentBrakeValue > 0f && currentSpeed > 1.5f)
+                {
+                    ApplyBrakeTorque(currentBrakeValue * brakePower);
+                    isBraking = true;
+                }
+                else
+                {
+                    ApplyBrakeTorque(0f);
+                }
+            }
+            else if (currentGear == AutomaticGears.Reverse)
+            {
+                // Moving backward: pressing W acts as brake to slow down
+                if (currentAccelerationValue > 0f && currentSpeed < -1.5f)
+                {
+                    ApplyBrakeTorque(currentAccelerationValue * brakePower);
+                    isBraking = true;
+                }
+                else
+                {
+                    ApplyBrakeTorque(0f);
+                }
             }
             else
             {
-                frontLeftWheelCollider.brakeTorque = 0;
-                frontRightWheelCollider.brakeTorque = 0;
+                if (currentBrakeValue > 0f)
+                {
+                    ApplyBrakeTorque(currentBrakeValue * brakePower);
+                    isBraking = true;
+                }
+                else
+                {
+                    ApplyBrakeTorque(0f);
+                }
+            }
+
+            if (ezerealLightController != null)
+            {
+                if (isBraking)
+                    ezerealLightController.BrakeLightsOn();
+                else
+                    ezerealLightController.BrakeLightsOff();
             }
         }
 
@@ -369,21 +441,12 @@ namespace Ezereal
             switch (currentGear)
             {
                 case AutomaticGears.Reverse:
-                    //Debug.Log("Reverse, can't go any lower");
                     break;
-
                 case AutomaticGears.Neutral:
-                    currentGear--;
-                    UpdateGearText("R");
-                    if (isStarted && ezerealLightController != null)
-                    {
-                        ezerealLightController.ReverseLightsOn();
-                    }
+                    SetGear(AutomaticGears.Reverse);
                     break;
-
                 case AutomaticGears.Drive:
-                    currentGear--;
-                    UpdateGearText("N");
+                    SetGear(AutomaticGears.Neutral);
                     break;
             }
         }
@@ -393,21 +456,12 @@ namespace Ezereal
             switch (currentGear)
             {
                 case AutomaticGears.Reverse:
-                    currentGear++;
-                    UpdateGearText("N");
-
-                    if (isStarted && ezerealLightController != null)
-                    {
-                        ezerealLightController.ReverseLightsOff();
-                    }
-
+                    SetGear(AutomaticGears.Neutral);
                     break;
                 case AutomaticGears.Neutral:
-                    currentGear++;
-                    UpdateGearText("D");
+                    SetGear(AutomaticGears.Drive);
                     break;
                 case AutomaticGears.Drive:
-                    //Debug.Log("Drive, can't go any higher");
                     break;
             }
         }

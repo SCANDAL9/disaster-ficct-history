@@ -3,6 +3,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using TMPro;
+using Unity.Cinemachine;
+using Ezereal;
 using FicctModulo236.Architecture;
 using FicctModulo236.Interaction;
 
@@ -256,6 +259,47 @@ namespace FicctModulo236.Editor
             if (driveable == null)
             {
                 driveable = truckObj.AddComponent<EzerealDriveableVehicle>();
+            }
+
+            // 4. Ensure Cinemachine vehicle cameras track and look at the physical truck body
+            var targetTr = truckObj.transform.Find("Electric Truck");
+            var camsTr = truckObj.transform.Find("Cameras");
+            if (camsTr != null && targetTr != null)
+            {
+                foreach (Transform camTr in camsTr)
+                {
+                    var vcam = camTr.GetComponent<CinemachineCamera>();
+                    if (vcam != null)
+                    {
+                        vcam.Target.TrackingTarget = targetTr;
+                        vcam.Target.LookAtTarget = targetTr;
+                        vcam.Priority.Enabled = true;
+                        vcam.Priority.Value = (camTr.name == "Close Free Camera") ? 50 : 0;
+                    }
+                }
+            }
+
+            var camCtrl = truckObj.GetComponentInChildren<EzerealCameraController>(true);
+            if (camCtrl != null)
+            {
+                camCtrl.ResolveCameras();
+                camCtrl.SetCameraView(CameraViews.close);
+            }
+
+            // 5. Update vehicle dashboard HUD controls text with clear, localized instructions
+            var controlsTmp = truckObj.transform.Find("Overlay Canvas/Background/Controls (TMP)")?.GetComponent<TMP_Text>();
+            if (controlsTmp != null)
+            {
+                controlsTmp.text = "<b>CONTROLES DE CONDUCCIÓN</b>\n\n" +
+                                   "<b>W</b> - Acelerar (D)\n" +
+                                   "<b>S</b> - Frenar / Retroceso (R)\n" +
+                                   "<b>A / D</b> - Girar dirección\n" +
+                                   "<b>Espacio</b> - Freno de mano\n" +
+                                   "<b>V</b> - Cambiar cámara (5 vistas)\n" +
+                                   "<b>L</b> - Luces (Bajas / Mantener Altas)\n" +
+                                   "<b>H</b> - Luces de emergencia\n" +
+                                   "<b>Q</b> - Señalizador de giro\n" +
+                                   "<b>E</b> - Salir del vehículo";
             }
 
             driveable.ResolveReferences();

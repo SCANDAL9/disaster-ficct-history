@@ -60,19 +60,24 @@ namespace FicctModulo236.Interaction
         {
             if (_controller != null) _controller.enabled = !inVehicle;
             if (_locomotion != null) _locomotion.enabled = !inVehicle;
-            if (_view != null) _view.enabled = !inVehicle;
+            if (_view != null)
+            {
+                _view.SetInVehicle(inVehicle);
+                _view.enabled = !inVehicle;
+            }
 
             if (inVehicle && vehicleRoot != null)
             {
-                transform.SetParent(vehicleRoot, true);
-                transform.position = vehicleRoot.TransformPoint(seatLocalPos);
-                transform.rotation = vehicleRoot.rotation;
+                transform.SetParent(vehicleRoot, false);
+                transform.localPosition = seatLocalPos;
+                transform.localRotation = Quaternion.identity;
                 ApplySeatedPose(true);
             }
             else
             {
                 ApplySeatedPose(false);
                 transform.SetParent(null, true);
+                transform.localScale = Vector3.one;
                 if (characterBody != null)
                     characterBody.SetActive(IsThirdPerson);
             }
@@ -83,21 +88,32 @@ namespace FicctModulo236.Interaction
         {
             if (characterBody != null)
             {
-                var anim = characterBody.GetComponentInChildren<Animator>();
-                if (anim != null)
-                    anim.enabled = !seated;
-
                 characterBody.SetActive(seated || IsThirdPerson);
                 characterBody.transform.localPosition = seated ? new Vector3(0f, SeatedBodyOffsetY, 0f) : Vector3.zero;
                 characterBody.transform.localRotation = Quaternion.identity;
+
+                var anim = characterBody.GetComponentInChildren<Animator>();
+                if (anim != null)
+                {
+                    // For humanoid skinned mesh rigs with an Animator, keep animator enabled
+                    // to avoid horrific bone bindpose mutations
+                    anim.enabled = true;
+                    if (seated)
+                        anim.SetFloat("Speed", 0f);
+                }
             }
 
-            Quaternion legRot = seated ? Quaternion.Euler(-75f, 0f, 0f) : Quaternion.identity;
-            Quaternion armRot = seated ? Quaternion.Euler(-55f, 0f, 0f) : Quaternion.identity;
-            if (leftLeg != null) leftLeg.localRotation = legRot;
-            if (rightLeg != null) rightLeg.localRotation = legRot;
-            if (leftArm != null) leftArm.localRotation = armRot;
-            if (rightArm != null) rightArm.localRotation = armRot;
+            // Only apply crude bone euler rotations to procedural box rigs without an Animator
+            var hasHumanoidAnim = characterBody != null && characterBody.GetComponentInChildren<Animator>() != null;
+            if (!hasHumanoidAnim)
+            {
+                Quaternion legRot = seated ? Quaternion.Euler(-75f, 0f, 0f) : Quaternion.identity;
+                Quaternion armRot = seated ? Quaternion.Euler(-55f, 0f, 0f) : Quaternion.identity;
+                if (leftLeg != null) leftLeg.localRotation = legRot;
+                if (rightLeg != null) rightLeg.localRotation = legRot;
+                if (leftArm != null) leftArm.localRotation = armRot;
+                if (rightArm != null) rightArm.localRotation = armRot;
+            }
         }
 
         public void BindCharacterRig(GameObject body, Transform lArm, Transform rArm, Transform lLeg, Transform rLeg)

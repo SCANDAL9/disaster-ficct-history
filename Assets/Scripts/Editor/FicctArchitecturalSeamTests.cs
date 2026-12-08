@@ -1717,6 +1717,35 @@ namespace FicctModulo236.Editor
             if (interactable == null || string.IsNullOrEmpty(interactable.PromptLabel) || !interactable.PromptLabel.Contains("Conducir"))
                 throw new Exception($"[SEAM FAIL] EzerealDriveableVehicle PromptLabel expected to mention 'Conducir', got: '{interactable?.PromptLabel}'.");
 
+            // Verify Camera arbitration & targeting
+            var camsTr = truckObj.transform.Find("Cameras");
+            var truckBodyTr = truckObj.transform.Find("Electric Truck");
+            if (camsTr != null && truckBodyTr != null)
+            {
+                foreach (Transform camTr in camsTr)
+                {
+                    var vcam = camTr.GetComponent<Unity.Cinemachine.CinemachineCamera>();
+                    if (vcam != null)
+                    {
+                        if (vcam.Target.TrackingTarget != truckBodyTr)
+                            throw new Exception($"[SEAM FAIL] Camera {camTr.name} TrackingTarget is not Electric Truck.");
+                        if (vcam.Target.LookAtTarget != truckBodyTr)
+                            throw new Exception($"[SEAM FAIL] Camera {camTr.name} LookAtTarget is not Electric Truck.");
+                    }
+                }
+            }
+
+            // Verify automatic transmission gear switching
+            carCtrl.SetGear(Ezereal.AutomaticGears.Drive);
+            if (carCtrl.currentGear != Ezereal.AutomaticGears.Drive)
+                throw new Exception("[SEAM FAIL] EzerealCarController failed to set Drive gear.");
+
+            carCtrl.SetGear(Ezereal.AutomaticGears.Reverse);
+            if (carCtrl.currentGear != Ezereal.AutomaticGears.Reverse)
+                throw new Exception("[SEAM FAIL] EzerealCarController failed to set Reverse gear.");
+
+            carCtrl.SetGear(Ezereal.AutomaticGears.Drive);
+
             Debug.Log("[SEAM-TEST] PASSED: Ezereal Car Controller integration, camera arbitration, input arbitration, and interaction seam verified.");
         }
 

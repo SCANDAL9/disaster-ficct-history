@@ -256,6 +256,21 @@ namespace FicctModulo236.Interaction
             }
         }
 
+        public void SetInVehicle(bool inVehicle)
+        {
+            if (inVehicle)
+            {
+                if (firstPersonVcam != null)
+                    firstPersonVcam.gameObject.SetActive(false);
+                if (thirdPersonVcam != null)
+                    thirdPersonVcam.gameObject.SetActive(false);
+            }
+            else
+            {
+                ApplyViewMode();
+            }
+        }
+
         private void ApplyViewMode()
         {
             if (_characterBody != null)
