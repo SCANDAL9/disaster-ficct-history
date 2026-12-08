@@ -14,7 +14,7 @@ namespace FicctModulo236.Interaction
     public class EzerealDriveableVehicle : MonoBehaviour, IInteractable
     {
         [Header("Seat & Exit Offsets")]
-        [SerializeField] private Vector3 driverSeatLocalPos = new Vector3(-0.44f, 1.45f, -0.05f);
+        [SerializeField] private Vector3 driverSeatLocalPos = new Vector3(-0.46f, -0.38f, 0.05f);
         [SerializeField] private Vector3 exitOffsetLocal = new Vector3(-2.2f, 0.10f, 0.0f);
         [SerializeField] private string vehicleDisplayName = "Camioneta Eléctrica";
 

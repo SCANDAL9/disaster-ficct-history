@@ -9,18 +9,32 @@ namespace Ezereal
         [SerializeField] private CameraViews currentCameraView = CameraViews.close;
         [SerializeField] private GameObject[] cameras; // In order: cockpit, close, far, locked, wheel
 
+        [Header("GTA Style Orbit & Auto-Recenter")]
+        [SerializeField] private float mouseSensitivity = 0.15f;
+        [SerializeField] private float recenterDelay = 1.0f;
+        [SerializeField] private float recenterSpeed = 3.0f;
+        [SerializeField] private float minPitch = -15f;
+        [SerializeField] private float maxPitch = 55f;
+
+        private float _lastLookTime;
+        private CinemachineOrbitalFollow _activeOrbital;
+
         public CameraViews CurrentCameraView => currentCameraView;
 
         private void Awake()
         {
             ResolveCameras();
+            ConfigureCameraModes();
             SetCameraView(CameraViews.close);
         }
 
         private void OnEnable()
         {
             ResolveCameras();
+            ConfigureCameraModes();
             SetCameraView(currentCameraView);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
 
         public void ResolveCameras()
@@ -48,6 +62,60 @@ namespace Ezereal
             }
         }
 
+        public void ConfigureCameraModes()
+        {
+            if (cameras == null) return;
+
+            for (int i = 0; i < cameras.Length; i++)
+            {
+                if (cameras[i] == null) continue;
+                var orbital = cameras[i].GetComponent<CinemachineOrbitalFollow>();
+                if (orbital != null)
+                {
+                    var ts = orbital.TrackerSettings;
+                    ts.BindingMode = Unity.Cinemachine.TargetTracking.BindingMode.LockToTargetWithWorldUp;
+                    ts.PositionDamping = new Vector3(0.1f, 0.1f, 0.1f);
+                    ts.RotationDamping = new Vector3(0.5f, 0.5f, 0.5f);
+                    orbital.TrackerSettings = ts;
+                }
+            }
+        }
+
+        private void Update()
+        {
+            if (_activeOrbital == null) return;
+
+            Vector2 lookInput = Vector2.zero;
+            if (Mouse.current != null)
+            {
+                lookInput = Mouse.current.delta.ReadValue();
+            }
+            else
+            {
+                lookInput = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 15f;
+            }
+
+            if (lookInput.sqrMagnitude > 0.005f)
+            {
+                _lastLookTime = Time.time;
+                _activeOrbital.HorizontalAxis.Value += lookInput.x * mouseSensitivity;
+                _activeOrbital.VerticalAxis.Value = Mathf.Clamp(
+                    _activeOrbital.VerticalAxis.Value - lookInput.y * mouseSensitivity,
+                    minPitch,
+                    maxPitch
+                );
+            }
+            else if (Time.time - _lastLookTime > recenterDelay)
+            {
+                // Smoothly recenter horizontal heading directly behind vehicle (0 in LockToTargetWithWorldUp)
+                _activeOrbital.HorizontalAxis.Value = Mathf.Lerp(
+                    _activeOrbital.HorizontalAxis.Value,
+                    0f,
+                    Time.deltaTime * recenterSpeed
+                );
+            }
+        }
+
         void OnSwitchCamera()
         {
             if (cameras == null || cameras.Length == 0) return;
@@ -58,6 +126,7 @@ namespace Ezereal
         public void SetCameraView(CameraViews view)
         {
             currentCameraView = view;
+            _activeOrbital = null;
             if (cameras == null) return;
 
             for (int i = 0; i < cameras.Length; i++)
@@ -71,6 +140,12 @@ namespace Ezereal
                     {
                         vcam.Priority.Value = isActive ? 50 : 0;
                         vcam.Priority.Enabled = true;
+                    }
+
+                    if (isActive)
+                    {
+                        _activeOrbital = cameras[i].GetComponent<CinemachineOrbitalFollow>();
+                        _lastLookTime = Time.time;
                     }
                 }
             }

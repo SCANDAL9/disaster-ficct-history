@@ -15,8 +15,6 @@ namespace FicctModulo236.Interaction
     [RequireComponent(typeof(PlayerHUD))]
     public sealed class FirstPersonController : MonoBehaviour
     {
-        private const float SeatedBodyOffsetY = -0.85f;
-
         [Header("Character Rig References")]
         [SerializeField] private GameObject characterBody;
         [SerializeField] private Transform leftArm;
@@ -32,6 +30,7 @@ namespace FicctModulo236.Interaction
         private IPlayerInputProvider _inputProvider;
         private Camera _cam;
         private Light _flashlight;
+        private bool _inVehicle;
 
         public Camera PlayerCamera => _view != null ? _view.PlayerCamera : (_cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true)));
         public bool IsThirdPerson => _view != null && _view.IsThirdPerson;
@@ -58,6 +57,7 @@ namespace FicctModulo236.Interaction
 
         public void SetInVehicle(bool inVehicle, Transform vehicleRoot, Vector3 seatLocalPos = default)
         {
+            _inVehicle = inVehicle;
             if (_controller != null) _controller.enabled = !inVehicle;
             if (_locomotion != null) _locomotion.enabled = !inVehicle;
             if (_view != null)
@@ -81,7 +81,8 @@ namespace FicctModulo236.Interaction
                 if (characterBody != null)
                     characterBody.SetActive(IsThirdPerson);
             }
-            this.enabled = !inVehicle;
+            // Keep component enabled so LateUpdate handles continuous seated bone posing
+            this.enabled = true;
         }
 
         private void ApplySeatedPose(bool seated)
@@ -89,26 +90,85 @@ namespace FicctModulo236.Interaction
             if (characterBody != null)
             {
                 characterBody.SetActive(seated || IsThirdPerson);
-                characterBody.transform.localPosition = seated ? new Vector3(0f, SeatedBodyOffsetY, 0f) : Vector3.zero;
+                characterBody.transform.localPosition = Vector3.zero;
                 characterBody.transform.localRotation = Quaternion.identity;
 
                 var anim = characterBody.GetComponentInChildren<Animator>();
                 if (anim != null)
                 {
-                    // For humanoid skinned mesh rigs with an Animator, keep animator enabled
-                    // to avoid horrific bone bindpose mutations
                     anim.enabled = true;
                     if (seated)
                         anim.SetFloat("Speed", 0f);
                 }
             }
 
-            // Only apply crude bone euler rotations to procedural box rigs without an Animator
-            var hasHumanoidAnim = characterBody != null && characterBody.GetComponentInChildren<Animator>() != null;
-            if (!hasHumanoidAnim)
+            if (seated)
             {
-                Quaternion legRot = seated ? Quaternion.Euler(-75f, 0f, 0f) : Quaternion.identity;
-                Quaternion armRot = seated ? Quaternion.Euler(-55f, 0f, 0f) : Quaternion.identity;
+                ApplyVehicleSeatedBones();
+            }
+            else
+            {
+                if (characterBody != null)
+                {
+                    var anim = characterBody.GetComponentInChildren<Animator>();
+                    if (anim != null && anim.isHuman)
+                    {
+                        var lUL = anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+                        var rUL = anim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+                        var lLL = anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+                        var rLL = anim.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+                        if (rUL != null) rUL.localRotation = Quaternion.Euler(0.30f, 0.01f, 2.03f);
+                        if (lUL != null) lUL.localRotation = Quaternion.Euler(359.70f, 179.99f, 182.03f);
+                        if (rLL != null) rLL.localRotation = Quaternion.Euler(3.90f, 0f, 0f);
+                        if (lLL != null) lLL.localRotation = Quaternion.Euler(3.90f, 0f, 0f);
+                    }
+                }
+
+                if (leftLeg != null) leftLeg.localRotation = Quaternion.identity;
+                if (rightLeg != null) rightLeg.localRotation = Quaternion.identity;
+                if (leftArm != null) leftArm.localRotation = Quaternion.identity;
+                if (rightArm != null) rightArm.localRotation = Quaternion.identity;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_inVehicle)
+            {
+                ApplyVehicleSeatedBones();
+            }
+        }
+
+        private void ApplyVehicleSeatedBones()
+        {
+            if (characterBody == null) return;
+            var anim = characterBody.GetComponentInChildren<Animator>();
+            if (anim != null && anim.isHuman)
+            {
+                var lUL = anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+                var rUL = anim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+                var lLL = anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+                var rLL = anim.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+
+                if (rUL != null) rUL.localRotation = Quaternion.Euler(-75f, 0f, 0f);
+                if (lUL != null) lUL.localRotation = Quaternion.Euler(0f, 180f, 180f) * Quaternion.Euler(-75f, 0f, 0f);
+                if (rLL != null) rLL.localRotation = Quaternion.Euler(85f, 0f, 0f);
+                if (lLL != null) lLL.localRotation = Quaternion.Euler(85f, 0f, 0f);
+
+                var lUA = anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                var rUA = anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                var lLA = anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                var rLA = anim.GetBoneTransform(HumanBodyBones.RightLowerArm);
+
+                if (rUA != null) rUA.localRotation = Quaternion.Euler(-20f, 10f, 65f);
+                if (rLA != null) rLA.localRotation = Quaternion.Euler(50f, 0f, 0f);
+                if (lUA != null) lUA.localRotation = Quaternion.Euler(-20f, -10f, 65f);
+                if (lLA != null) lLA.localRotation = Quaternion.Euler(50f, 0f, 0f);
+            }
+            else
+            {
+                Quaternion legRot = Quaternion.Euler(-75f, 0f, 0f);
+                Quaternion armRot = Quaternion.Euler(-55f, 0f, 0f);
                 if (leftLeg != null) leftLeg.localRotation = legRot;
                 if (rightLeg != null) rightLeg.localRotation = legRot;
                 if (leftArm != null) leftArm.localRotation = armRot;
@@ -149,6 +209,12 @@ namespace FicctModulo236.Interaction
 
             _locomotion.Initialize(_controller, characterBody, leftArm, rightArm, leftLeg, rightLeg);
             _view.Initialize(_cam, characterBody);
+
+            var campus = GameObject.Find("Campus_Content") ?? GameObject.Find("Modulo236_FICCT_World");
+            if (campus != null)
+            {
+                SceneGameplayBinder.EnsureBuildingVisibility(campus);
+            }
         }
 
         private void OnApplicationFocus(bool hasFocus)
@@ -159,6 +225,8 @@ namespace FicctModulo236.Interaction
 
         private void Update()
         {
+            if (_inVehicle) return;
+
             PlayerInputState input = _inputProvider != null ? _inputProvider.GetPlayerInput() : default;
 
             // 1. Pause & Settings Menu Toggle (ESC / Gamepad Start)
