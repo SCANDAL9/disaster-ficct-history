@@ -110,17 +110,32 @@ namespace FicctModulo236.Interaction
             {
                 if (characterBody != null)
                 {
-                    var anim = characterBody.GetComponentInChildren<Animator>();
-                    if (anim != null && anim.isHuman)
+                    var anim = characterBody.GetComponentInChildren<Animator>(true);
+                    if (anim != null)
                     {
-                        var lUL = anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
-                        var rUL = anim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-                        var lLL = anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
-                        var rLL = anim.GetBoneTransform(HumanBodyBones.RightLowerLeg);
-                        if (rUL != null) rUL.localRotation = Quaternion.Euler(0.30f, 0.01f, 2.03f);
-                        if (lUL != null) lUL.localRotation = Quaternion.Euler(359.70f, 179.99f, 182.03f);
-                        if (rLL != null) rLL.localRotation = Quaternion.Euler(3.90f, 0f, 0f);
-                        if (lLL != null) lLL.localRotation = Quaternion.Euler(3.90f, 0f, 0f);
+                        anim.enabled = true;
+                        if (anim.isHuman)
+                        {
+                            var lUL = anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+                            var rUL = anim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+                            var lLL = anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+                            var rLL = anim.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+                            if (rUL != null) rUL.localRotation = Quaternion.Euler(0.30f, 0.01f, 2.03f);
+                            if (lUL != null) lUL.localRotation = Quaternion.Euler(359.70f, 179.99f, 182.03f);
+                            if (rLL != null) rLL.localRotation = Quaternion.Euler(3.90f, 0f, 0f);
+                            if (lLL != null) lLL.localRotation = Quaternion.Euler(3.90f, 0f, 0f);
+
+                            var lUA = anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                            var rUA = anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                            var lLA = anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                            var rLA = anim.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                            if (lUA != null) lUA.localRotation = new Quaternion(0.17870995f, 0.027966414f, 0.90344393f, 0.38867685f);
+                            if (rUA != null) rUA.localRotation = new Quaternion(0.17870995f, 0.027966414f, 0.90344393f, 0.38867685f);
+                            if (lLA != null) lLA.localRotation = new Quaternion(0.37416065f, 0f, 0f, 0.92736393f);
+                            if (rLA != null) rLA.localRotation = new Quaternion(0.37416065f, 0f, 0f, 0.92736393f);
+
+                            anim.Rebind();
+                        }
                     }
                 }
 
@@ -209,6 +224,28 @@ namespace FicctModulo236.Interaction
 
             _locomotion.Initialize(_controller, characterBody, leftArm, rightArm, leftLeg, rightLeg);
             _view.Initialize(_cam, characterBody);
+
+            if (characterBody != null)
+            {
+                var anim = characterBody.GetComponentInChildren<Animator>(true);
+                if (anim != null)
+                {
+                    anim.enabled = true;
+                    if (!_inVehicle)
+                    {
+                        ApplySeatedPose(false);
+                    }
+                }
+            }
+
+            // Fallback: If player accidentally spawned away from the entrance (e.g. residual editor test), reset to ground floor entrance
+            if (!_inVehicle && Vector3.Distance(transform.position, new Vector3(0f, 0.2f, -9.5f)) > 25f)
+            {
+                if (_controller != null) _controller.enabled = false;
+                transform.position = new Vector3(0f, 0.2f, -9.5f);
+                transform.rotation = Quaternion.identity;
+                if (_controller != null) _controller.enabled = true;
+            }
 
             var campus = GameObject.Find("Campus_Content") ?? GameObject.Find("Modulo236_FICCT_World");
             if (campus != null)

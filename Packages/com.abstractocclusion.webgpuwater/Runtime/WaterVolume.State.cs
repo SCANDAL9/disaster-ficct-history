@@ -68,7 +68,7 @@ namespace AbstractOcclusion.WebGpuWater
         // Default false = the square footprint every existing body uses. Serialized so it survives
         // play mode / domain reload (ApplyMeshDetail runs from the serialized state).
         [SerializeField, HideInInspector] internal bool discSurface;
-        const int DiscSurfaceMinSegments = 24; // angular floor so a low sim res still reads round
+        const int DiscSurfaceMinSegments = 64; // angular floor so a low sim res still reads round
 
         bool _paused;
         float _stepDebt;     // fractional solver steps owed (frame-rate-independent stepping)
