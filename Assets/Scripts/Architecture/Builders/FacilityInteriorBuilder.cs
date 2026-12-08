@@ -999,78 +999,14 @@ namespace FicctModulo236.Architecture
         {
             GameObject hall = MeshHelper.CreateGroup("EntranceHall_PB01", parent);
 
-            // 1. Entrance Rubber Mat / Runner
-            MeshHelper.CreateBox("Tapete_Ingreso", hall.transform,
-                new Vector3(0.40f, fy + 0.03f, zStart + 2.0f),
-                new Vector3(2.40f, 0.02f, 3.00f), _mats.CharcoalGray, false);
+            // Student Waiting Benches oriented horizontally with respect to the building facade (rotY = 0f)
+            // Symmetrically placed leaving clear central circulation towards elevator & stairs
+            BuildStudentBench(hall.transform, new Vector3(-1.40f, fy, zStart + 2.20f), 0f);
+            BuildStudentBench(hall.transform, new Vector3(-1.40f, fy, zStart + 4.20f), 0f);
+            BuildStudentBench(hall.transform, new Vector3(1.80f, fy, zStart + 2.20f), 0f);
+            BuildStudentBench(hall.transform, new Vector3(1.80f, fy, zStart + 4.20f), 0f);
 
-            // 2. Entrance Glass Doors and Steel Frame at zStart + 0.8m
-            GameObject glassDoors = MeshHelper.CreateGroup("Puertas_Vidrio_Acceso", hall.transform);
-            // Frame posts
-            MeshHelper.CreateBox("Marco_Izq", glassDoors.transform,
-                new Vector3(-1.20f, fy + 1.25f, zStart + 0.80f),
-                new Vector3(0.10f, 2.50f, 0.10f), _mats.EntranceDoorSteelFrame);
-            MeshHelper.CreateBox("Marco_Der", glassDoors.transform,
-                new Vector3(2.00f, fy + 1.25f, zStart + 0.80f),
-                new Vector3(0.10f, 2.50f, 0.10f), _mats.EntranceDoorSteelFrame);
-            MeshHelper.CreateBox("Marco_Dintel", glassDoors.transform,
-                new Vector3(0.40f, fy + 2.45f, zStart + 0.80f),
-                new Vector3(3.20f, 0.10f, 0.10f), _mats.EntranceDoorSteelFrame);
-            // Glass Panels
-            MeshHelper.CreateBox("Vidrio_Puerta_1", glassDoors.transform,
-                new Vector3(-0.35f, fy + 1.20f, zStart + 0.80f),
-                new Vector3(1.50f, 2.30f, 0.04f), _mats.GreenGlass);
-            MeshHelper.CreateBox("Vidrio_Puerta_2", glassDoors.transform,
-                new Vector3(1.15f, fy + 1.20f, zStart + 0.80f),
-                new Vector3(1.50f, 2.30f, 0.04f), _mats.GreenGlass);
-
-            // 3. Security Guard Desk & Monitor at X = 2.40m, Z = zStart + 3.20m
-            GameObject security = MeshHelper.CreateGroup("Puesto_Seguridad", hall.transform);
-            MeshHelper.CreateBox("Escritorio_Guardia", security.transform,
-                new Vector3(2.40f, fy + 0.40f, zStart + 3.20f),
-                new Vector3(1.20f, 0.80f, 0.70f), _mats.DeskWhite);
-            MeshHelper.CreateBox("Monitor_Seguridad", security.transform,
-                new Vector3(2.40f, fy + 1.00f, zStart + 3.20f),
-                new Vector3(0.50f, 0.35f, 0.08f), _mats.MonitorScreen);
-            MeshHelper.CreateBox("Silla_Guardia", security.transform,
-                new Vector3(2.40f, fy + 0.30f, zStart + 3.80f),
-                new Vector3(0.50f, 0.60f, 0.50f), _mats.DarkMetal);
-
-            // 4. University Information Totem / Directory at X = -1.60m, Z = zStart + 3.00m
-            GameObject totem = MeshHelper.CreateGroup("Totem_Informativo_FICCT", hall.transform);
-            MeshHelper.CreateBox("Base_Totem", totem.transform,
-                new Vector3(-1.60f, fy + 1.10f, zStart + 3.00f),
-                new Vector3(0.80f, 2.20f, 0.15f), _mats.DarkMetal);
-            MeshHelper.CreateTextSign("Rotulo_Totem", totem.transform,
-                new Vector3(-1.60f, fy + 1.70f, zStart + 2.90f),
-                new Vector3(0f, 180f, 0f),
-                "FICCT - CARRERAS\n- ING. INFORMATICA\n- ING. DE SISTEMAS\n- ING. EN REDES",
-                _mats, new Color(0.08f, 0.12f, 0.22f), Color.white, 0.75f, 0.80f);
-
-            // 5. Turnstiles / Access Gates at Z = zStart + 5.00m
-            GameObject turnstiles = MeshHelper.CreateGroup("Control_Acceso_Torniquetes", hall.transform);
-            float[] turnstileXs = new float[] { -0.60f, 0.40f, 1.40f };
-            foreach (float tx in turnstileXs)
-            {
-                MeshHelper.CreateBox($"Torniquete_{tx:F1}", turnstiles.transform,
-                    new Vector3(tx, fy + 0.50f, zStart + 5.00f),
-                    new Vector3(0.30f, 1.00f, 0.80f), _mats.AluminumMetal);
-            }
-
-            // 6. Student Waiting Benches along walls (in entrance porch area before circulation core)
-            BuildStudentBench(hall.transform, new Vector3(-2.10f, fy, zStart + 2.00f), 90f);
-            BuildStudentBench(hall.transform, new Vector3(-2.10f, fy, zStart + 3.40f), 90f);
-            BuildStudentBench(hall.transform, new Vector3(2.90f, fy, zStart + 2.00f), -90f);
-
-            // 7. Academic Bulletin Boards in entrance waiting area (photo 38, east wall, clear of elevator lobby)
-            MeshHelper.CreateBox("Cartelera_Informativa_1", hall.transform,
-                new Vector3(3.35f, fy + 1.60f, zStart + 3.60f),
-                new Vector3(0.06f, 1.20f, 0.70f), _mats.CorkBoard);
-            MeshHelper.CreateBox("Cartelera_Informativa_2", hall.transform,
-                new Vector3(3.35f, fy + 1.60f, zStart + 4.40f),
-                new Vector3(0.06f, 1.20f, 0.70f), _mats.CorkBoard);
-
-            // 8. Ceiling Strip Fluorescent Lights with Atmosphere
+            // Ceiling Strip Fluorescent Lights with Atmosphere
             GameObject lightsGroup = MeshHelper.CreateGroup("Luminarias_Cenitales", hall.transform);
             float[] lightZs = new float[] { zStart + 2.50f, zStart + 6.00f, zStart + 9.50f, zStart + 12.50f };
             for (int i = 0; i < lightZs.Length; i++)
