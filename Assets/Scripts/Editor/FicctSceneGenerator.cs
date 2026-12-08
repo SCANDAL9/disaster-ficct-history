@@ -64,6 +64,7 @@ namespace FicctModulo236.Editor
             // Rotate Module 236, plaza, parking, and vehicles 180° around (0, 0, 20) while keeping El Curichi fixed.
             campusPivot.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             siteBuilder.BuildEnvironment(root.transform);
+            SetupCurichiWaterVolume(root.transform);
 
             SceneGameplayBinder.BindAll(root);
 
@@ -112,6 +113,81 @@ namespace FicctModulo236.Editor
             DynamicGI.UpdateEnvironment();
         }
 
+        private static void SetupCurichiWaterVolume(Transform root)
+        {
+            var curichiWater = root.Find("MappedCampusEnvironment/ElCurichi_Water");
+            if (curichiWater == null)
+            {
+                Debug.LogWarning("[FICCT] ElCurichi_Water not found in MappedCampusEnvironment.");
+                return;
+            }
+
+            // Disable procedural flat mesh renderer to prevent z-fighting with GPU simulated surface,
+            // while preserving BoxCollider and WaterZone for physics drag & splash triggering.
+            var mr = curichiWater.GetComponent<MeshRenderer>();
+            if (mr != null) mr.enabled = false;
+
+            // Center of El Curichi lagoon from its bounding collider or layout
+            var col = curichiWater.GetComponent<BoxCollider>();
+            Vector3 center = col != null ? col.center : new Vector3(-157.17f, -0.22f, 133.30f);
+
+            const string prefabPath = "Assets/WebGpuWater/Waters/WaterVolumePrefab/WaterVolume.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                // Auto-create prefab if missing
+                var builderType = typeof(AbstractOcclusion.WebGpuWater.WaterVolume).Assembly.GetType("AbstractOcclusion.WebGpuWater.Editor.WaterSceneBuilder")
+                                  ?? Type.GetType("AbstractOcclusion.WebGpuWater.Editor.WaterSceneBuilder, AbstractOcclusion.WebGpuWater.Editor");
+                if (builderType == null)
+                {
+                    foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                    {
+                        if (asm.FullName.Contains("WebGpuWater.Editor"))
+                        {
+                            builderType = asm.GetType("AbstractOcclusion.WebGpuWater.Editor.WaterSceneBuilder");
+                            break;
+                        }
+                    }
+                }
+                var method = builderType?.GetMethod("CreateWaterVolumePrefab", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                method?.Invoke(null, null);
+                prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            }
+
+            if (prefab == null)
+            {
+                Debug.LogError("[FICCT] Could not load or generate WaterVolume prefab at " + prefabPath);
+                return;
+            }
+
+            var waterVolumeObj = PrefabUtility.InstantiatePrefab(prefab) as GameObject ?? UnityEngine.Object.Instantiate(prefab);
+            waterVolumeObj.name = "ElCurichi_WaterVolume";
+            waterVolumeObj.transform.SetParent(root, false);
+            waterVolumeObj.transform.position = new Vector3(center.x, -0.22f, center.z);
+            waterVolumeObj.transform.rotation = Quaternion.identity;
+
+            var wv = waterVolumeObj.GetComponent<AbstractOcclusion.WebGpuWater.WaterVolume>();
+            if (wv != null)
+            {
+                var so = new SerializedObject(wv);
+                var extentProp = so.FindProperty("volumeExtent");
+                if (extentProp != null)
+                {
+                    extentProp.vector3Value = new Vector3(45f, 2.5f, 39f);
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                var preset = AssetDatabase.LoadAssetAtPath<AbstractOcclusion.WebGpuWater.WaterLookPreset>(
+                    "Packages/com.abstractocclusion.webgpuwater/Presets/Coastal - Tropical Lagoon.asset");
+                if (preset != null)
+                {
+                    wv.ApplyLookPreset(preset);
+                }
+            }
+
+            Debug.Log($"[FICCT] WebGpuWater interactive volume integrated at {waterVolumeObj.transform.position} with extent (45, 2.5, 39).");
+        }
+
         private static void CreatePlayer(Transform parent, MaterialLibrary mats)
         {
             var player = new GameObject("Player_FirstPerson");
@@ -119,6 +195,7 @@ namespace FicctModulo236.Editor
             player.transform.SetParent(parent, false);
             player.transform.position = new Vector3(0f, 0.2f, -9.5f);
             player.transform.rotation = Quaternion.identity;
+            player.AddComponent<AbstractOcclusion.WebGpuWater.WaterInteractable>();
 
             var cc = player.AddComponent<CharacterController>();
             cc.height = 1.75f;

@@ -2,6 +2,8 @@
     "name": "FicctModulo236.Editor",
     "rootNamespace": "FicctModulo236.Editor",
     "references": [
+        "AbstractOcclusion.WebGpuWater",
+        "AbstractOcclusion.WebGpuWater.Editor",
         "FicctModulo236.Architecture",
         "FicctModulo236.Interaction",
         "Unity.Cinemachine",

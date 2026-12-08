@@ -46,6 +46,7 @@ namespace FicctModulo236.Editor
                 TestFirstPersonControllerInputBoundarySeam();
                 TestUrpPipelineAndMaterialsSeam();
                 TestUrpPostProcessVolumeSeam();
+                TestWebGpuWaterCurichiSeam();
                 TestBuiltInFallbackConvertsTransientMaterials();
                 TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges();
                 TestTextureThemeSwitcherAndOptionsHudSeam();
@@ -1598,6 +1599,64 @@ namespace FicctModulo236.Editor
                 throw new Exception("[SEAM FAIL] At least one scene camera must enable URP post-processing.");
 
             Debug.Log("[SEAM-TEST] PASSED: Saved scene volume profile persists ACES, Bloom, Vignette, and camera post-processing.");
+        }
+
+        public static void TestWebGpuWaterCurichiSeam()
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urpAsset))
+                throw new Exception("[SEAM FAIL] Active render pipeline is not UniversalRenderPipelineAsset.");
+
+            if (!urpAsset.supportsCameraDepthTexture)
+                throw new Exception("[SEAM FAIL] URP asset must have supportsCameraDepthTexture enabled for WebGpuWater.");
+
+            if (!urpAsset.supportsCameraOpaqueTexture)
+                throw new Exception("[SEAM FAIL] URP asset must have supportsCameraOpaqueTexture enabled for WebGpuWater.");
+
+            var waterVolumeObj = GameObject.Find("ElCurichi_WaterVolume");
+            if (waterVolumeObj == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_WaterVolume GameObject is missing from scene.");
+
+            var wv = waterVolumeObj.GetComponent<AbstractOcclusion.WebGpuWater.WaterVolume>();
+            if (wv == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_WaterVolume does not have a WaterVolume component.");
+
+            var above = waterVolumeObj.transform.Find("Water (above)");
+            var under = waterVolumeObj.transform.Find("Water (under)");
+            if (above == null || under == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_WaterVolume missing surface renderers 'Water (above)' or 'Water (under)'.");
+
+            var aboveMr = above.GetComponent<MeshRenderer>();
+            var underMr = under.GetComponent<MeshRenderer>();
+            if (aboveMr == null || aboveMr.sharedMaterial == null || aboveMr.sharedMaterial.shader == null || !aboveMr.sharedMaterial.shader.name.Contains("Water"))
+                throw new Exception("[SEAM FAIL] Water (above) renderer is missing valid WebGpuWater material/shader.");
+            if (underMr == null || underMr.sharedMaterial == null || underMr.sharedMaterial.shader == null || !underMr.sharedMaterial.shader.name.Contains("Water"))
+                throw new Exception("[SEAM FAIL] Water (under) renderer is missing valid WebGpuWater material/shader.");
+
+            var curichiWater = GameObject.Find("ElCurichi_Water");
+            if (curichiWater == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_Water is missing from scene.");
+
+            var col = curichiWater.GetComponent<BoxCollider>();
+            if (col == null || !col.isTrigger)
+                throw new Exception("[SEAM FAIL] ElCurichi_Water must retain its trigger BoxCollider for immersion.");
+
+            var waterZone = curichiWater.GetComponent<FicctModulo236.Architecture.WaterZone>();
+            if (waterZone == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_Water must retain its WaterZone component.");
+
+            var curichiMr = curichiWater.GetComponent<MeshRenderer>();
+            if (curichiMr != null && curichiMr.enabled)
+                throw new Exception("[SEAM FAIL] ElCurichi_Water placeholder MeshRenderer should be disabled to prevent z-fighting with WaterVolume.");
+
+            var player = GameObject.Find("Player_FirstPerson");
+            if (player != null)
+            {
+                var interactable = player.GetComponent<AbstractOcclusion.WebGpuWater.WaterInteractable>();
+                if (interactable == null)
+                    throw new Exception("[SEAM FAIL] Player_FirstPerson does not have WaterInteractable attached.");
+            }
+
+            Debug.Log("[SEAM-TEST] PASSED: WebGpuWater Curichi lagoon integration, URP textures, and player interaction verified.");
         }
 
         public static void TestBuiltInFallbackConvertsTransientMaterials()
