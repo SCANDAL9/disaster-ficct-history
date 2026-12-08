@@ -115,6 +115,7 @@ namespace FicctModulo236.Editor
         private static void CreatePlayer(Transform parent, MaterialLibrary mats)
         {
             var player = new GameObject("Player_FirstPerson");
+            player.tag = "Player";
             player.transform.SetParent(parent, false);
             player.transform.position = new Vector3(0f, 0.2f, -9.5f);
             player.transform.rotation = Quaternion.identity;
@@ -208,7 +209,8 @@ namespace FicctModulo236.Editor
             cam.farClipPlane = 250f;
             cam.fieldOfView = 65f;
             camObj.AddComponent<AudioListener>();
-            camObj.AddComponent<Unity.Cinemachine.CinemachineBrain>();
+            var brain = camObj.AddComponent<Unity.Cinemachine.CinemachineBrain>();
+            brain.DefaultBlend = new Unity.Cinemachine.CinemachineBlendDefinition(Unity.Cinemachine.CinemachineBlendDefinition.Styles.Cut, 0f);
             FicctUrpPipelineSetup.ConfigureCameraForUrp(cam);
 
             var flashObj = new GameObject("Flashlight");

@@ -979,6 +979,34 @@ namespace FicctModulo236.Editor
                 if (view.IsThirdPerson == was3rd)
                     throw new Exception("[SEAM FAIL] TogglePerspective failed to toggle view mode.");
 
+                // Cinemachine rig structure and obstacle avoidance verification
+                if (!viewObj.CompareTag("Player"))
+                    throw new Exception("[SEAM FAIL] Player object not tagged as 'Player' for Cinemachine decolliders.");
+
+                var fpTarget = view.CameraTarget;
+                if (fpTarget == null)
+                    throw new Exception("[SEAM FAIL] CinemachineCameraTarget missing.");
+
+                var fpVcam = fpTarget.transform.Find("Vcam_FirstPerson");
+                var tpVcam = viewObj.transform.Find("Vcam_ThirdPerson");
+                if (fpVcam == null || tpVcam == null)
+                    throw new Exception("[SEAM FAIL] Cinemachine virtual cameras missing.");
+
+                if (view.IsThirdPerson)
+                {
+                    if (!tpVcam.gameObject.activeSelf || fpVcam.gameObject.activeSelf)
+                        throw new Exception("[SEAM FAIL] ThirdPerson mode camera activation mismatch.");
+                }
+                else
+                {
+                    if (tpVcam.gameObject.activeSelf || !fpVcam.gameObject.activeSelf)
+                        throw new Exception("[SEAM FAIL] FirstPerson mode camera activation mismatch.");
+                }
+
+                var follow = tpVcam.GetComponent<Unity.Cinemachine.CinemachineThirdPersonFollow>();
+                if (follow == null || follow.AvoidObstacles.IgnoreTag != "Player")
+                    throw new Exception("[SEAM FAIL] CinemachineThirdPersonFollow obstacle avoidance IgnoreTag is not 'Player'.");
+
                 Debug.Log("[SEAM-TEST] PASSED: Player view pitch clamp and perspective seam verified.");
             }
             finally
@@ -1404,6 +1432,8 @@ namespace FicctModulo236.Editor
                 lateUpdatePlayer?.Invoke(playerHud, null);
                 if (!playerHud.HeaderLabel.Contains("Módulo 236 - FICCT"))
                     throw new Exception($"[SEAM FAIL] PlayerHUD header label missing title: {playerHud.HeaderLabel}");
+                if (!playerHud.HeaderLabel.Contains("[V]"))
+                    throw new Exception($"[SEAM FAIL] PlayerHUD header label missing [V] view toggle: {playerHud.HeaderLabel}");
 
                 // 2. VehicleHUD Canvas verification
                 var vehicle = vehObj.AddComponent<DriveableVehicle>();

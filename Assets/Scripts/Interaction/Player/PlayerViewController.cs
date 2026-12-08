@@ -60,11 +60,21 @@ namespace FicctModulo236.Interaction
         {
             if (_cam == null) return;
 
-            // Ensure CinemachineBrain is present on the Camera
+            // Ensure CinemachineBrain is present on the Camera with instant/cut transition
             _brain = _cam.GetComponent<CinemachineBrain>();
             if (_brain == null)
             {
                 _brain = _cam.gameObject.AddComponent<CinemachineBrain>();
+            }
+            if (_brain != null)
+            {
+                _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+            }
+
+            // Tag player hierarchy as "Player" so Cinemachine obstacle avoidance ignores character colliders
+            if (!gameObject.CompareTag("Player"))
+            {
+                gameObject.tag = "Player";
             }
 
             // Ensure CinemachineCameraTarget exists on player
@@ -83,10 +93,10 @@ namespace FicctModulo236.Interaction
                 }
             }
 
-            // Ensure First Person CinemachineCamera exists
+            // Ensure First Person CinemachineCamera exists and is directly parented to eye target
             if (firstPersonVcam == null)
             {
-                var fpObj = transform.Find("Vcam_FirstPerson");
+                var fpObj = cinemachineCameraTarget.transform.Find("Vcam_FirstPerson") ?? transform.Find("Vcam_FirstPerson");
                 if (fpObj != null)
                 {
                     firstPersonVcam = fpObj.GetComponent<CinemachineCamera>();
@@ -94,18 +104,24 @@ namespace FicctModulo236.Interaction
                 else
                 {
                     var newFp = new GameObject("Vcam_FirstPerson");
-                    newFp.transform.SetParent(transform, false);
+                    newFp.transform.SetParent(cinemachineCameraTarget.transform, false);
                     firstPersonVcam = newFp.AddComponent<CinemachineCamera>();
                 }
             }
 
             if (firstPersonVcam != null)
             {
+                if (firstPersonVcam.transform.parent != cinemachineCameraTarget.transform)
+                {
+                    firstPersonVcam.transform.SetParent(cinemachineCameraTarget.transform, false);
+                }
+                firstPersonVcam.transform.localPosition = Vector3.zero;
+                firstPersonVcam.transform.localRotation = Quaternion.identity;
                 firstPersonVcam.Target.TrackingTarget = cinemachineCameraTarget.transform;
                 firstPersonVcam.Target.LookAtTarget = cinemachineCameraTarget.transform;
             }
 
-            // Ensure Third Person CinemachineCamera exists
+            // Ensure Third Person CinemachineCamera exists with proper obstacle avoidance
             if (thirdPersonVcam == null)
             {
                 var tpObj = transform.Find("Vcam_ThirdPerson");
@@ -121,7 +137,10 @@ namespace FicctModulo236.Interaction
                     var follow = newTp.AddComponent<CinemachineThirdPersonFollow>();
                     follow.CameraDistance = thirdPersonDistance;
                     follow.ShoulderOffset = new Vector3(0.4f, 0f, 0f);
-                    follow.AvoidObstacles.Enabled = true;
+                    var ao = follow.AvoidObstacles;
+                    ao.Enabled = true;
+                    ao.IgnoreTag = "Player";
+                    follow.AvoidObstacles = ao;
                 }
             }
 
@@ -129,6 +148,14 @@ namespace FicctModulo236.Interaction
             {
                 thirdPersonVcam.Target.TrackingTarget = cinemachineCameraTarget.transform;
                 thirdPersonVcam.Target.LookAtTarget = cinemachineCameraTarget.transform;
+                var follow = thirdPersonVcam.GetComponent<CinemachineThirdPersonFollow>();
+                if (follow != null)
+                {
+                    var ao = follow.AvoidObstacles;
+                    ao.Enabled = true;
+                    ao.IgnoreTag = "Player";
+                    follow.AvoidObstacles = ao;
+                }
             }
 
             _hasCinemachine = _brain != null && firstPersonVcam != null && thirdPersonVcam != null;
@@ -246,12 +273,14 @@ namespace FicctModulo236.Interaction
                 {
                     firstPersonVcam.Priority.Value = _thirdPerson ? 10 : 20;
                     firstPersonVcam.Priority.Enabled = true;
+                    firstPersonVcam.gameObject.SetActive(!_thirdPerson);
                 }
 
                 if (thirdPersonVcam != null)
                 {
                     thirdPersonVcam.Priority.Value = _thirdPerson ? 20 : 10;
                     thirdPersonVcam.Priority.Enabled = true;
+                    thirdPersonVcam.gameObject.SetActive(_thirdPerson);
                 }
             }
         }

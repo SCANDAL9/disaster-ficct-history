@@ -18,8 +18,8 @@ namespace FicctModulo236.Interaction
 
         private const string HelpControlsText =
             "<color=#93C5FD><b>Movimiento:</b></color> WASD / Stick Izq   ·   <color=#93C5FD><b>Correr:</b></color> Shift / L1   ·   <color=#93C5FD><b>Saltar:</b></color> Espacio / Cruz\n" +
-            "<color=#93C5FD><b>Cámara:</b></color> Ratón / Flechas / Stick Der   ·   <color=#93C5FD><b>Agacharse:</b></color> C / Ctrl / Círculo\n" +
-            "<color=#93C5FD><b>Vista:</b></color> V / R1 (1ra / 3ra)   ·   <color=#93C5FD><b>Interactuar:</b></color> E / Cuadrado   ·   <color=#93C5FD><b>Linterna:</b></color> F / Triángulo\n" +
+            "<color=#93C5FD><b>Cámara:</b></color> Ratón / Stick Der   ·   <color=#93C5FD><b>Agacharse:</b></color> C / Ctrl / Círculo\n" +
+            "<color=#93C5FD><b>Vista (1ra/3ra):</b></color> <b>[V]</b> / R1   ·   <color=#93C5FD><b>Interactuar:</b></color> E / Cuadrado   ·   <color=#93C5FD><b>Linterna:</b></color> F / Triángulo\n" +
             "<color=#93C5FD><b>Menú / Opciones:</b></color> ESC / Start   ·   <color=#93C5FD><b>Texturas:</b></color> T   ·   <color=#93C5FD><b>Atajos piso:</b></color> 0–4 (P0..4) | 5 (Ext)";
 
         private FirstPersonController _controller;
@@ -636,21 +636,21 @@ namespace FicctModulo236.Interaction
 
             string colLeft =
                 "<color=#EF4444><b>LOCOMOCIÓN Y CÁMARA</b></color>\n\n" +
-                "• <b>[ W ][ A ][ S ][ D ]</b>  Desplazamiento\n" +
-                "• <b>[ SHIFT ]</b>  Correr / Sprint\n" +
-                "• <b>[ ESPACIO ]</b>  Saltar obstáculos\n" +
-                "• <b>[ C ] / [ CTRL ]</b>  Agacharse\n" +
-                "• <b>[ RATÓN ]</b>  Mirar y rotar cámara\n" +
-                "• <b>[ V ]</b>  Alternar 1ra / 3ra persona";
+                "• <b>[ W ][ A ][ S ][ D ]</b>  Desplazamiento (Stick Izq)\n" +
+                "• <b>[ SHIFT ]</b>  Correr / Sprint (L1)\n" +
+                "• <b>[ ESPACIO ]</b>  Saltar obstáculos (Cruz)\n" +
+                "• <b>[ C ] / [ CTRL ]</b>  Agacharse (Círculo)\n" +
+                "• <b>[ RATÓN ]</b>  Mirar y rotar cámara (Stick Der)\n" +
+                "• <b>[ V ] / [ R1 ]</b>  Alternar 1ra / 3ra persona";
 
             string colRight =
                 "<color=#EF4444><b>ACCIONES Y SISTEMA</b></color>\n\n" +
-                "• <b>[ E ]</b>  Interactuar (puertas, interruptores)\n" +
-                "• <b>[ F ]</b>  Encender / Apagar linterna\n" +
-                "• <b>[ T ]</b>  Alternar perfil gráfico en juego\n" +
-                "• <b>[ ESC ]</b>  Pausa / Menú de preferencias\n" +
+                "• <b>[ E ]</b>  Interactuar (Cuadrado)\n" +
+                "• <b>[ F ]</b>  Encender / Apagar linterna (Triángulo)\n" +
+                "• <b>[ T ]</b>  Alternar perfil gráfico (Procedural/PBR)\n" +
+                "• <b>[ ESC ] / [ START ]</b>  Pausa / Menú de preferencias\n" +
                 "• <b>[ Q / E / TAB ]</b>  Ciclado rápido de pestañas\n" +
-                "• <b>[ H ]</b>  Mostrar / Ocultar guía en HUD";
+                "• <b>[ H ]</b>  Mostrar / Ocultar guía colapsable en HUD";
 
             CreateLabel(tablePanel.transform, "ColLeft", new Vector2(-160f, 0f), new Vector2(300f, 290f), colLeft, 12, TextAnchor.UpperLeft, FicctUITheme.TextPrimary);
             CreateLabel(tablePanel.transform, "ColRight", new Vector2(160f, 0f), new Vector2(300f, 290f), colRight, 12, TextAnchor.UpperLeft, FicctUITheme.TextPrimary);
@@ -996,9 +996,9 @@ namespace FicctModulo236.Interaction
 
             string camMode = _controller.IsThirdPerson ? "3ra Persona" : "1ra Persona";
             string toggleHint = _showHelp
-                ? "<color=#93C5FD>[H] Ocultar</color>"
+                ? "<color=#93C5FD>[H] Ocultar controles</color>"
                 : "<color=#93C5FD>[H] Controles</color>";
-            _headerText.text = $"<b>Módulo 236 - FICCT</b>  ·  {floorLabel}  ·  {camMode}  ·  {toggleHint}  ·  <color=#93C5FD>[ESC] Opciones</color>";
+            _headerText.text = $"<b>Módulo 236 - FICCT</b>  ·  {floorLabel}  ·  <color=#67E8F9><b>[V]</b> {camMode}</color>  ·  {toggleHint}  ·  <color=#93C5FD>[ESC] Opciones</color>";
 
             string prompt = _controller.ActivePrompt;
             bool hasPrompt = !string.IsNullOrEmpty(prompt);
