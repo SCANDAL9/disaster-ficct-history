@@ -475,8 +475,8 @@ namespace FicctModulo236.Architecture
                 outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
 
                 float bankWidth = 3.4f + Mathf.Sin(i * 1.7f) * 1.15f;
-                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.16f, inner.z);
-                Vector3 outerBank = new Vector3(inner.x + outward.x * bankWidth, WaterY - 0.14f, inner.z + outward.z * bankWidth);
+                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.08f, inner.z);
+                Vector3 outerBank = new Vector3(inner.x + outward.x * bankWidth, 0.04f, inner.z + outward.z * bankWidth);
 
                 shoreVerts[i * 2] = innerBank;
                 shoreVerts[i * 2 + 1] = outerBank;
@@ -514,8 +514,8 @@ namespace FicctModulo236.Architecture
 
                 float bw0 = 3.4f + Mathf.Sin(i * 1.7f) * 1.15f;
                 float bw1 = 3.4f + Mathf.Sin(((i + 1) % n) * 1.7f) * 1.15f;
-                Vector3 c0 = new Vector3(p0.x + o0.x * bw0, WaterY - 0.06f, p0.z + o0.z * bw0);
-                Vector3 c1 = new Vector3(p1.x + o1.x * bw1, WaterY - 0.06f, p1.z + o1.z * bw1);
+                Vector3 c0 = new Vector3(p0.x + o0.x * bw0, 0.10f, p0.z + o0.z * bw0);
+                Vector3 c1 = new Vector3(p1.x + o1.x * bw1, 0.10f, p1.z + o1.z * bw1);
                 Vector3 seg = c1 - c0;
                 float segLen = seg.magnitude;
                 if (segLen < 0.1f) continue;
@@ -525,7 +525,7 @@ namespace FicctModulo236.Architecture
                 curb.transform.SetParent(perimeterGroup.transform, false);
                 curb.transform.position = (c0 + c1) * 0.5f;
                 curb.transform.rotation = Quaternion.LookRotation(seg.normalized, Vector3.up);
-                curb.transform.localScale = new Vector3(0.32f, 0.18f, segLen + 0.15f);
+                curb.transform.localScale = new Vector3(0.32f, 0.22f, segLen + 0.15f);
                 curb.GetComponent<MeshRenderer>().sharedMaterial = (i < n / 2) ? _materials.RoyalBlue : _materials.CoralRed;
                 var curbCol = curb.GetComponent<Collider>();
                 if (curbCol != null) curbCol.enabled = false;
@@ -534,9 +534,9 @@ namespace FicctModulo236.Architecture
                 var walk = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 walk.name = $"LagoonWalk_{i}";
                 walk.transform.SetParent(perimeterGroup.transform, false);
-                walk.transform.position = (c0 + c1) * 0.5f + wOut * 1.35f + Vector3.down * 0.13f;
+                walk.transform.position = (c0 + c1) * 0.5f + wOut * 1.35f + Vector3.down * 0.04f;
                 walk.transform.rotation = curb.transform.rotation;
-                walk.transform.localScale = new Vector3(2.4f, 0.12f, segLen + 0.35f);
+                walk.transform.localScale = new Vector3(2.4f, 0.10f, segLen + 0.35f);
                 walk.GetComponent<MeshRenderer>().sharedMaterial = _materials.RedBrickPlaza;
             }
 
@@ -562,7 +562,7 @@ namespace FicctModulo236.Architecture
                 if (bushPrefab != null)
                 {
                     Vector3 pos = inner + outward * (1.1f + (i % 3) * 0.55f);
-                    pos.y = WaterY + 0.02f;
+                    pos.y = -0.04f;
                     var bush = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(bushPrefab, floraGroup.transform);
                     bush.name = $"LagoonBush_{i}";
                     bush.transform.position = pos;
@@ -576,7 +576,7 @@ namespace FicctModulo236.Architecture
                     if (chosenTree != null)
                     {
                         Vector3 pos = inner + outward * (2.6f + (i % 3) * 1.1f);
-                        pos.y = WaterY + 0.06f;
+                        pos.y = 0.04f;
                         var tree = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(chosenTree, floraGroup.transform);
                         tree.name = $"LagoonTree_{i}";
                         tree.transform.position = pos;

@@ -72,6 +72,7 @@ namespace FicctModulo236.Editor
             CreatePlayer(root.transform, mats);
             CreateTopDown2DCamera(root.transform);
             VerifyStructuralCounts(root.transform);
+            RestoreFullBuilding3D();
             PersistGeneratedAssets(mats, root.transform);
 
             EnsureDirectory("Assets/Scenes");
@@ -170,23 +171,47 @@ namespace FicctModulo236.Editor
             var wv = waterVolumeObj.GetComponent<AbstractOcclusion.WebGpuWater.WaterVolume>();
             if (wv != null)
             {
-                var so = new SerializedObject(wv);
-                var extentProp = so.FindProperty("volumeExtent");
-                if (extentProp != null)
-                {
-                    extentProp.vector3Value = new Vector3(45f, 2.5f, 39f);
-                    so.ApplyModifiedPropertiesWithoutUndo();
-                }
-
                 var preset = AssetDatabase.LoadAssetAtPath<AbstractOcclusion.WebGpuWater.WaterLookPreset>(
                     "Packages/com.abstractocclusion.webgpuwater/Presets/Coastal - Tropical Lagoon.asset");
                 if (preset != null)
                 {
                     wv.ApplyLookPreset(preset);
                 }
+
+                var so = new SerializedObject(wv);
+
+                // Constrain volume extent cleanly within the embankment perimeter
+                var extentProp = so.FindProperty("volumeExtent");
+                if (extentProp != null) extentProp.vector3Value = new Vector3(42f, 2.5f, 36f);
+
+                // Disable expensive real-time planar reflections (extra camera pass that stalls Intel iGPU)
+                var planarProp = so.FindProperty("reflectionSettings.usePlanarReflection");
+                if (planarProp != null) planarProp.boolValue = false;
+
+                var ssrProp = so.FindProperty("reflectionSettings.useScreenSpaceReflection");
+                if (ssrProp != null) ssrProp.boolValue = true;
+
+                var sunlightProp = so.FindProperty("reflectionSettings.reflectSunlight");
+                if (sunlightProp != null) sunlightProp.boolValue = true;
+
+                var sunIntProp = so.FindProperty("reflectionSettings.sunReflectionIntensity");
+                if (sunIntProp != null) sunIntProp.floatValue = 1.0f;
+
+                // Disable open ocean swells / heavy FFT cascades for calm inland lagoon
+                var openWaterProp = so.FindProperty("ocean.openWater");
+                if (openWaterProp != null) openWaterProp.boolValue = false;
+
+                var windWavesProp = so.FindProperty("windWaveSettings.windWaves");
+                if (windWavesProp != null) windWavesProp.boolValue = false;
+
+                // Soften caustic fade to eliminate red/pink fringe artifacts at water borders
+                var causticFadeProp = so.FindProperty("depthAttenuation.causticDepthFade");
+                if (causticFadeProp != null) causticFadeProp.floatValue = 0.85f;
+
+                so.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            Debug.Log($"[FICCT] WebGpuWater interactive volume integrated at {waterVolumeObj.transform.position} with extent (45, 2.5, 39).");
+            Debug.Log($"[FICCT] WebGpuWater interactive volume integrated at {waterVolumeObj.transform.position} with optimized extent (42, 2.5, 36).");
         }
 
         private static void SetupCampusElectricTruck(Transform root)
@@ -525,15 +550,29 @@ namespace FicctModulo236.Editor
         [MenuItem("FICCT/Pisos Superiores/Aislar Piso 4 (2D)")]
         public static void IsolatePiso4_2D() => IsolateFloor2D(4);
 
+        private static Transform FindInCampus(string name)
+        {
+            var content = GameObject.Find("Modulo236_CampusContent");
+            if (content != null)
+            {
+                var trs = content.GetComponentsInChildren<Transform>(true);
+                foreach (var t in trs)
+                {
+                    if (t.name == name) return t;
+                }
+            }
+            return null;
+        }
+
         public static void IsolateFloor2D(int floor)
         {
-            var exterior = GameObject.Find("ExteriorShell");
+            var exterior = FindInCampus("ExteriorShell")?.gameObject;
             if (exterior != null) exterior.SetActive(false);
 
-            var floor0 = GameObject.Find("Floor_0");
+            var floor0 = FindInCampus("Floor_0")?.gameObject;
             if (floor0 != null) floor0.SetActive(floor == 0);
 
-            var upperFloors = GameObject.Find("UpperFloors");
+            var upperFloors = FindInCampus("UpperFloors")?.gameObject;
             if (upperFloors != null)
             {
                 upperFloors.SetActive(floor > 0);
@@ -544,7 +583,7 @@ namespace FicctModulo236.Editor
                 }
             }
 
-            var upperSlabs = GameObject.Find("UpperFloorSlabs");
+            var upperSlabs = FindInCampus("UpperFloorSlabs")?.gameObject;
             if (upperSlabs != null)
             {
                 upperSlabs.SetActive(floor > 0);
@@ -580,29 +619,16 @@ namespace FicctModulo236.Editor
         [MenuItem("FICCT/Planta Baja/Restaurar Vista 3D Completa")]
         public static void RestoreFullBuilding3D()
         {
-            var exterior = GameObject.Find("ExteriorShell");
-            if (exterior != null) exterior.SetActive(true);
-
-            var floor0 = GameObject.Find("Floor_0");
-            if (floor0 != null) floor0.SetActive(true);
-
-            var upperFloors = GameObject.Find("UpperFloors");
-            if (upperFloors != null)
+            var content = GameObject.Find("Modulo236_CampusContent");
+            if (content != null)
             {
-                upperFloors.SetActive(true);
-                for (int f = 1; f < BuildingSpec.FloorCount; f++)
+                foreach (var t in content.GetComponentsInChildren<Transform>(true))
                 {
-                    var flObj = upperFloors.transform.Find($"Floor_{f}");
-                    if (flObj != null) flObj.gameObject.SetActive(true);
+                    if (t.name == "ExteriorShell" || t.name == "Floor_0" || t.name == "UpperFloors" || t.name == "UpperFloorSlabs" || t.name.StartsWith("Floor_") || t.name.StartsWith("Slab_") || t.name.StartsWith("Ceiling_"))
+                    {
+                        t.gameObject.SetActive(true);
+                    }
                 }
-            }
-
-            var upperSlabs = GameObject.Find("UpperFloorSlabs");
-            if (upperSlabs != null)
-            {
-                upperSlabs.SetActive(true);
-                foreach (Transform child in upperSlabs.transform)
-                    child.gameObject.SetActive(true);
             }
 
             if (SceneView.lastActiveSceneView != null)

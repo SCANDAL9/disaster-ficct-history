@@ -126,8 +126,8 @@ namespace FicctModulo236.Architecture
                         float y = baseY + hill * mask;
 
                         // Depress the El Curichi lagoon basin so CampusBaseGround never blocks immersion
-                        float ldx = (x - (-157.17f)) / 44f;
-                        float ldz = (z - 133.30f) / 38f;
+                        float ldx = (x - (-157.17f)) / 41f;
+                        float ldz = (z - 133.30f) / 35f;
                         float lagoonDist = Mathf.Sqrt(ldx * ldx + ldz * ldz);
                         if (lagoonDist < 1.0f)
                         {
