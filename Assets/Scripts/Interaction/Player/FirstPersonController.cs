@@ -83,6 +83,10 @@ namespace FicctModulo236.Interaction
         {
             if (characterBody != null)
             {
+                var anim = characterBody.GetComponentInChildren<Animator>();
+                if (anim != null)
+                    anim.enabled = !seated;
+
                 characterBody.SetActive(seated || IsThirdPerson);
                 characterBody.transform.localPosition = seated ? new Vector3(0f, SeatedBodyOffsetY, 0f) : Vector3.zero;
                 characterBody.transform.localRotation = Quaternion.identity;

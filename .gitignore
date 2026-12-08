@@ -48,3 +48,17 @@ crashlytics-build.properties
 Thumbs.db
 *.log
 Screenshots/
+
+# Local tools, docs, logs, screenshots, and regenerable/large artifacts
+.tools/
+.atl/
+.ai-game-dev/
+docs/
+odd/
+Screenshots/
+screenshots/
+*.log
+Assets/_Recovery/
+Assets/_Recovery.meta
+Assets/Art/External/**/Source/*.zip
+Assets/Generated/Meshes/

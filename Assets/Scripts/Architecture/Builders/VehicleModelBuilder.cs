@@ -156,8 +156,10 @@ namespace FicctModulo236.Architecture
             if (meshFilter == null || meshFilter.sharedMesh == null)
                 throw new InvalidOperationException($"Imported vehicle part '{part.name}' has no mesh.");
 
-            meshFilter.sharedMesh.RecalculateBounds();
-            return TransformBoundsToTarget(target, part, meshFilter.sharedMesh.bounds);
+            Bounds bounds = meshFilter.sharedMesh.subMeshCount > 0
+                ? meshFilter.sharedMesh.GetSubMesh(0).bounds
+                : meshFilter.sharedMesh.bounds;
+            return TransformBoundsToTarget(target, part, bounds);
         }
 
         private static Bounds TransformBoundsToTarget(Transform target, Transform source, Bounds bounds)

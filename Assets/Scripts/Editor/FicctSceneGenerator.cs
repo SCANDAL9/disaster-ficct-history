@@ -125,34 +125,79 @@ namespace FicctModulo236.Editor
             cc.center = new Vector3(0f, 0.875f, 0f);
             cc.stepOffset = 0.35f;
 
-            // Stylized humanoid body (visible in 3rd-person [V])
-            var bodyRoot = new GameObject("CharacterBody");
-            bodyRoot.transform.SetParent(player.transform, false);
+            // Load and instantiate StarterAssets PlayerArmature
+            var armaturePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Starter Assets/Runtime/ThirdPersonController/Prefabs/PlayerArmature.prefab");
+            GameObject bodyRoot = null;
+            Transform lArm = null;
+            Transform rArm = null;
+            Transform lLeg = null;
+            Transform rLeg = null;
 
-            var torso = MeshHelper.CreateBox("Torso", bodyRoot.transform,
-                new Vector3(0f, 1.10f, 0f), new Vector3(0.42f, 0.56f, 0.24f), mats.RoyalBlue, false);
-            _ = torso;
-            MeshHelper.CreateBox("Backpack", bodyRoot.transform,
-                new Vector3(0f, 1.12f, -0.17f), new Vector3(0.32f, 0.40f, 0.14f), mats.CharcoalGray, false);
-            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.name = "Head";
-            head.transform.SetParent(bodyRoot.transform, false);
-            head.transform.localPosition = new Vector3(0f, 1.56f, 0f);
-            head.transform.localScale = new Vector3(0.28f, 0.30f, 0.28f);
-            UnityEngine.Object.DestroyImmediate(head.GetComponent<Collider>());
-            head.GetComponent<MeshRenderer>().sharedMaterial = mats.DeskWhite;
+            if (armaturePrefab != null)
+            {
+                bodyRoot = PrefabUtility.InstantiatePrefab(armaturePrefab) as GameObject;
+                bodyRoot.name = "CharacterBody";
+                bodyRoot.transform.SetParent(player.transform, false);
+                bodyRoot.transform.localPosition = Vector3.zero;
+                bodyRoot.transform.localRotation = Quaternion.identity;
+                PrefabUtility.UnpackPrefabInstance(bodyRoot, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
 
-            var lArmPivot = MeshHelper.CreateGroup("LeftArmPivot", bodyRoot.transform, new Vector3(-0.27f, 1.32f, 0f));
-            MeshHelper.CreateBox("LeftArm", lArmPivot.transform, new Vector3(0f, -0.24f, 0f), new Vector3(0.12f, 0.52f, 0.12f), mats.RoyalBlue, false);
+                // Strip inner duplicate controllers so the root player facade coordinates physics & inputs
+                var innerTpc = bodyRoot.GetComponent<StarterAssets.ThirdPersonController>();
+                if (innerTpc != null) UnityEngine.Object.DestroyImmediate(innerTpc);
+                var innerPi = bodyRoot.GetComponent<UnityEngine.InputSystem.PlayerInput>();
+                if (innerPi != null) UnityEngine.Object.DestroyImmediate(innerPi);
+                var innerPush = bodyRoot.GetComponent<StarterAssets.BasicRigidBodyPush>();
+                if (innerPush != null) UnityEngine.Object.DestroyImmediate(innerPush);
+                var innerSai = bodyRoot.GetComponent<StarterAssets.StarterAssetsInputs>();
+                if (innerSai != null) UnityEngine.Object.DestroyImmediate(innerSai);
+                var innerCc = bodyRoot.GetComponent<CharacterController>();
+                if (innerCc != null) UnityEngine.Object.DestroyImmediate(innerCc);
 
-            var rArmPivot = MeshHelper.CreateGroup("RightArmPivot", bodyRoot.transform, new Vector3(0.27f, 1.32f, 0f));
-            MeshHelper.CreateBox("RightArm", rArmPivot.transform, new Vector3(0f, -0.24f, 0f), new Vector3(0.12f, 0.52f, 0.12f), mats.RoyalBlue, false);
+                var skel = bodyRoot.transform.Find("Skeleton");
+                if (skel != null)
+                {
+                    lArm = FindDeepChild(skel, "Left_UpperArm");
+                    rArm = FindDeepChild(skel, "Right_UpperArm");
+                    lLeg = FindDeepChild(skel, "Left_UpperLeg");
+                    rLeg = FindDeepChild(skel, "Right_UpperLeg");
+                }
+            }
+            else
+            {
+                // Fallback procedural rig
+                bodyRoot = new GameObject("CharacterBody");
+                bodyRoot.transform.SetParent(player.transform, false);
 
-            var lLegPivot = MeshHelper.CreateGroup("LeftLegPivot", bodyRoot.transform, new Vector3(-0.11f, 0.80f, 0f));
-            MeshHelper.CreateBox("LeftLeg", lLegPivot.transform, new Vector3(0f, -0.38f, 0f), new Vector3(0.15f, 0.76f, 0.16f), mats.CharcoalGray, false);
+                var torso = MeshHelper.CreateBox("Torso", bodyRoot.transform,
+                    new Vector3(0f, 1.10f, 0f), new Vector3(0.42f, 0.56f, 0.24f), mats.RoyalBlue, false);
+                _ = torso;
+                MeshHelper.CreateBox("Backpack", bodyRoot.transform,
+                    new Vector3(0f, 1.12f, -0.17f), new Vector3(0.32f, 0.40f, 0.14f), mats.CharcoalGray, false);
+                var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                head.name = "Head";
+                head.transform.SetParent(bodyRoot.transform, false);
+                head.transform.localPosition = new Vector3(0f, 1.56f, 0f);
+                head.transform.localScale = new Vector3(0.28f, 0.30f, 0.28f);
+                UnityEngine.Object.DestroyImmediate(head.GetComponent<Collider>());
+                head.GetComponent<MeshRenderer>().sharedMaterial = mats.DeskWhite;
 
-            var rLegPivot = MeshHelper.CreateGroup("RightLegPivot", bodyRoot.transform, new Vector3(0.11f, 0.80f, 0f));
-            MeshHelper.CreateBox("RightLeg", rLegPivot.transform, new Vector3(0f, -0.38f, 0f), new Vector3(0.15f, 0.76f, 0.16f), mats.CharcoalGray, false);
+                var lArmPivot = MeshHelper.CreateGroup("LeftArmPivot", bodyRoot.transform, new Vector3(-0.27f, 1.32f, 0f));
+                MeshHelper.CreateBox("LeftArm", lArmPivot.transform, new Vector3(0f, -0.24f, 0f), new Vector3(0.12f, 0.52f, 0.12f), mats.RoyalBlue, false);
+                lArm = lArmPivot.transform;
+
+                var rArmPivot = MeshHelper.CreateGroup("RightArmPivot", bodyRoot.transform, new Vector3(0.27f, 1.32f, 0f));
+                MeshHelper.CreateBox("RightArm", rArmPivot.transform, new Vector3(0f, -0.24f, 0f), new Vector3(0.12f, 0.52f, 0.12f), mats.RoyalBlue, false);
+                rArm = rArmPivot.transform;
+
+                var lLegPivot = MeshHelper.CreateGroup("LeftLegPivot", bodyRoot.transform, new Vector3(-0.11f, 0.80f, 0f));
+                MeshHelper.CreateBox("LeftLeg", lLegPivot.transform, new Vector3(0f, -0.38f, 0f), new Vector3(0.15f, 0.76f, 0.16f), mats.CharcoalGray, false);
+                lLeg = lLegPivot.transform;
+
+                var rLegPivot = MeshHelper.CreateGroup("RightLegPivot", bodyRoot.transform, new Vector3(0.11f, 0.80f, 0f));
+                MeshHelper.CreateBox("RightLeg", rLegPivot.transform, new Vector3(0f, -0.38f, 0f), new Vector3(0.15f, 0.76f, 0.16f), mats.CharcoalGray, false);
+                rLeg = rLegPivot.transform;
+            }
 
             var camObj = new GameObject("MainCamera");
             camObj.tag = "MainCamera";
@@ -163,6 +208,7 @@ namespace FicctModulo236.Editor
             cam.farClipPlane = 250f;
             cam.fieldOfView = 65f;
             camObj.AddComponent<AudioListener>();
+            camObj.AddComponent<Unity.Cinemachine.CinemachineBrain>();
             FicctUrpPipelineSetup.ConfigureCameraForUrp(cam);
 
             var flashObj = new GameObject("Flashlight");
@@ -179,7 +225,34 @@ namespace FicctModulo236.Editor
 
             var fpc = player.AddComponent<FirstPersonController>();
             player.AddComponent<TextureThemeSwitcher>();
-            fpc.BindCharacterRig(bodyRoot, lArmPivot.transform, rArmPivot.transform, lLegPivot.transform, rLegPivot.transform);
+
+            // Configure StarterAssets audio clips in PlayerLocomotion
+            var loco = player.GetComponent<PlayerLocomotion>();
+            if (loco != null)
+            {
+                var footstepList = new System.Collections.Generic.List<AudioClip>();
+                for (int i = 1; i <= 10; i++)
+                {
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Starter Assets/Runtime/ThirdPersonController/Character/Sfx/Player_Footstep_{i:D2}.wav");
+                    if (clip != null) footstepList.Add(clip);
+                }
+                loco.FootstepClips = footstepList.ToArray();
+                loco.LandingClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Starter Assets/Runtime/ThirdPersonController/Character/Sfx/Player_Land.wav");
+            }
+
+            fpc.BindCharacterRig(bodyRoot, lArm, rArm, lLeg, rLeg);
+        }
+
+        private static Transform FindDeepChild(Transform parent, string name)
+        {
+            if (parent == null) return null;
+            if (parent.name == name) return parent;
+            foreach (Transform child in parent)
+            {
+                var found = FindDeepChild(child, name);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private static void VerifyStructuralCounts(Transform root)

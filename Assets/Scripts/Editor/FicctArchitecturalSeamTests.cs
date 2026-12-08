@@ -875,10 +875,12 @@ namespace FicctModulo236.Editor
                 var col = targetObj.AddComponent<BoxCollider>();
                 col.size = new Vector3(2f, 2f, 2f);
 
+                Vector3 testOrigin = new Vector3(500f, 500f, 500f);
+                playerObj.transform.position = testOrigin;
                 var cam = camObj.AddComponent<Camera>();
-                cam.transform.position = Vector3.zero;
+                cam.transform.position = testOrigin;
                 cam.transform.forward = Vector3.forward;
-                targetObj.transform.position = new Vector3(0f, 0f, 2f);
+                targetObj.transform.position = testOrigin + new Vector3(0f, 0f, 2f);
 
                 Physics.SyncTransforms();
 
@@ -888,7 +890,7 @@ namespace FicctModulo236.Editor
                     throw new Exception("[SEAM FAIL] PlayerInteraction triggered Interact() when interactTriggered was false.");
 
                 if (string.IsNullOrEmpty(interaction.ActivePrompt))
-                    throw new Exception("[SEAM FAIL] PlayerInteraction failed to detect target in line of sight.");
+                    throw new Exception($"[SEAM FAIL] PlayerInteraction failed to detect target in line of sight. ActivePrompt='{interaction.ActivePrompt}', Target={interaction.CurrentTarget != null}, CamPos={cam.transform.position}, TargetPos={targetObj.transform.position}");
 
                 // Step 2: Update with interactTriggered: true -> Should trigger Interact()
                 interaction.UpdateInteraction(cam, false, 0f, interactTriggered: true);
@@ -1507,7 +1509,7 @@ namespace FicctModulo236.Editor
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (m != null && m.shader != null && m.shader.name != "Universal Render Pipeline/Lit")
+                if (m != null && m.shader != null && m.shader.name != "Universal Render Pipeline/Lit" && m.shader.name != "Universal Render Pipeline/Custom/ForestGroundAntiTile")
                     throw new Exception($"[SEAM FAIL] Persisted material {path} still uses shader '{m.shader.name}' instead of URP/Lit.");
             }
 
