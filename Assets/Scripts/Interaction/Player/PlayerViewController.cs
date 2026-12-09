@@ -152,6 +152,8 @@ namespace FicctModulo236.Interaction
                 var follow = thirdPersonVcam.GetComponent<CinemachineThirdPersonFollow>();
                 if (follow != null)
                 {
+                    follow.ShoulderOffset = Vector3.zero;
+                    follow.Damping = Vector3.zero;
                     var ao = follow.AvoidObstacles;
                     ao.Enabled = true;
                     ao.IgnoreTag = "Player";
