@@ -1003,10 +1003,10 @@ namespace FicctModulo236.Architecture
             // Symmetrically placed leaving clear central circulation towards elevator & stairs
             BuildStudentBench(hall.transform, new Vector3(-1.40f, fy, zStart + 2.20f), 0f);
             BuildStudentBench(hall.transform, new Vector3(-1.40f, fy, zStart + 4.20f), 0f);
+            BuildStudentBench(hall.transform, new Vector3(-3.60f, fy, zStart + 2.20f), 0f);
+            BuildStudentBench(hall.transform, new Vector3(-3.60f, fy, zStart + 4.20f), 0f);
             BuildStudentBench(hall.transform, new Vector3(1.80f, fy, zStart + 2.20f), 0f);
             BuildStudentBench(hall.transform, new Vector3(1.80f, fy, zStart + 4.20f), 0f);
-            BuildStudentBench(hall.transform, new Vector3(1.80f, fy, zStart + 6.20f), 0f);
-            BuildStudentBench(hall.transform, new Vector3(1.80f, fy, zStart + 8.20f), 0f);
 
             // Ceiling Strip Fluorescent Lights with Atmosphere
             GameObject lightsGroup = MeshHelper.CreateGroup("Luminarias_Cenitales", hall.transform);
