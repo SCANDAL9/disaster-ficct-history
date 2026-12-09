@@ -403,8 +403,8 @@ namespace FicctModulo236.Editor
             var player = new GameObject("Player_FirstPerson");
             player.tag = "Player";
             player.transform.SetParent(parent, false);
-            player.transform.position = new Vector3(0f, 0.2f, -9.5f);
-            player.transform.rotation = Quaternion.identity;
+            player.transform.position = new Vector3(0f, 0.2f, 52.0f);
+            player.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             player.AddComponent<AbstractOcclusion.WebGpuWater.WaterInteractable>();
 
             var cc = player.AddComponent<CharacterController>();
