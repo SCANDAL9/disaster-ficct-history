@@ -37,7 +37,7 @@ namespace FicctModulo236.Interaction
 
         public string PromptLabel => _isBeingDriven
             ? string.Empty
-            : $"<b>[E] Conducir {vehicleDisplayName}</b>";
+            : $"<b>[F] Conducir {vehicleDisplayName}</b>";
 
         private void Awake()
         {

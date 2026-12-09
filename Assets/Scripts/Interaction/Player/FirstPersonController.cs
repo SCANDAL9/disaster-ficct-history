@@ -320,7 +320,11 @@ namespace FicctModulo236.Interaction
             // 4. Interaction
             if (_interaction != null && _view != null)
             {
-                _interaction.UpdateInteraction(_view.PlayerCamera, _view.IsThirdPerson, _view.ThirdPersonDistance, input.Interact);
+                bool isVehicleTarget = _interaction.CurrentTarget is EzerealDriveableVehicle;
+                bool interactTrigger = isVehicleTarget
+                    ? (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame)
+                    : input.Interact;
+                _interaction.UpdateInteraction(_view.PlayerCamera, _view.IsThirdPerson, _view.ThirdPersonDistance, interactTrigger);
             }
 
             // 5. Shortcuts
