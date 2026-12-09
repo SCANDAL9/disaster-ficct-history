@@ -1089,16 +1089,7 @@ namespace FicctModulo236.Architecture
         {
             GameObject group = MeshHelper.CreateGroup("ElevatorLobbyPB", parent);
 
-            // 1. Waiting Bench along east wall
-            BuildStudentBench(group.transform, new Vector3(maxX - 0.65f, fy, (minZ + maxZ) * 0.5f), -90f);
-
-            // 2. Stainless Steel Water Fountain
-            BuildWaterFountain(group.transform, new Vector3(maxX - 0.45f, fy, minZ + 0.90f), -90f);
-
-            // 3. Red Fire Hose Cabinet
-            BuildFireCabinet(group.transform, new Vector3(maxX - 0.15f, fy, maxZ - 0.80f), -90f);
-
-            // 4. Building Floor Directory Sign
+            // Building Floor Directory Sign
             MeshHelper.CreateTextSign("Directorio_Pisos_Edificio", group.transform,
                 new Vector3(minX + 0.08f, fy + 1.65f, (minZ + maxZ) * 0.5f),
                 new Vector3(0f, 90f, 0f),
