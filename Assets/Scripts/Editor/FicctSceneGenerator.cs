@@ -183,9 +183,9 @@ namespace FicctModulo236.Editor
 
                 var so = new SerializedObject(wv);
 
-                // Constrain volume extent cleanly within the embankment perimeter
+                // Constrain volume extent cleanly within the oval embankment perimeter
                 var extentProp = so.FindProperty("volumeExtent");
-                if (extentProp != null) extentProp.vector3Value = new Vector3(42f, 2.5f, 36f);
+                if (extentProp != null) extentProp.vector3Value = new Vector3(31f, 2.5f, 25f);
 
                 // Disable expensive real-time planar reflections (extra camera pass that stalls Intel iGPU)
                 var planarProp = so.FindProperty("reflectionSettings.usePlanarReflection");
@@ -338,7 +338,7 @@ namespace FicctModulo236.Editor
                                        "<b>L</b> - Luces (Bajas / Mantener Altas)\n" +
                                        "<b>H</b> - Luces de emergencia\n" +
                                        "<b>Q</b> - Señalizador de giro\n" +
-                                       "<b>E</b> - Salir del vehículo";
+                                       "<b>F</b> - Salir del vehículo";
                 }
 
                 // 6. Create or load the vehicle paint material and apply to body panels

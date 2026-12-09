@@ -1720122,7 +1720122,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 188535596946435649, guid: 8f0d44a21fb645c17b334a0f58185eba, type: 3}
       propertyPath: volumeExtent.x
-      value: 46
+      value: 31
       objectReference: {fileID: 0}
     - target: {fileID: 188535596946435649, guid: 8f0d44a21fb645c17b334a0f58185eba, type: 3}
       propertyPath: volumeExtent.y
@@ -1720130,7 +1720130,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 188535596946435649, guid: 8f0d44a21fb645c17b334a0f58185eba, type: 3}
       propertyPath: volumeExtent.z
-      value: 39.5
+      value: 25
       objectReference: {fileID: 0}
     - target: {fileID: 188535596946435649, guid: 8f0d44a21fb645c17b334a0f58185eba, type: 3}
       propertyPath: foamSettings.foam

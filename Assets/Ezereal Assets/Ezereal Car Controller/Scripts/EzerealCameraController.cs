@@ -10,7 +10,7 @@ namespace Ezereal
         [SerializeField] private GameObject[] cameras; // In order: cockpit, close, far, locked, wheel
 
         [Header("GTA Style Orbit & Auto-Recenter")]
-        [SerializeField] private float mouseSensitivity = 0.15f;
+        [SerializeField] private float mouseSensitivity = 0.08f;
         [SerializeField] private float recenterDelay = 1.0f;
         [SerializeField] private float recenterSpeed = 3.0f;
         [SerializeField] private float minPitch = -15f;
@@ -69,6 +69,8 @@ namespace Ezereal
             for (int i = 0; i < cameras.Length; i++)
             {
                 if (cameras[i] == null) continue;
+                var axisCtrl = cameras[i].GetComponent<CinemachineInputAxisController>();
+                if (axisCtrl != null) axisCtrl.enabled = false;
                 var orbital = cameras[i].GetComponent<CinemachineOrbitalFollow>();
                 if (orbital != null)
                 {

@@ -98,9 +98,15 @@ namespace FicctModulo236.Interaction
 
                 if (anim != null)
                 {
-                    anim.enabled = true;
                     if (seated)
+                    {
                         anim.SetFloat("Speed", 0f);
+                        anim.enabled = false;
+                    }
+                    else
+                    {
+                        anim.enabled = true;
+                    }
                 }
             }
 

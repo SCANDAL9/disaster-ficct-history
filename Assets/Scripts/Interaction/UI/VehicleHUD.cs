@@ -11,7 +11,7 @@ namespace FicctModulo236.Interaction
     public sealed class VehicleHUD : MonoBehaviour
     {
         private const string DrivingHintsText =
-            "WASD / R2-L2: Conducir | Espacio / Círculo: Freno de mano | L / Triángulo: Luces | H / L1: Bocina | <b>[E / Cuadrado] Salir</b>";
+            "WASD / R2-L2: Conducir | Espacio / Círculo: Freno de mano | L / Triángulo: Luces | H / L1: Bocina | <b>[F / Cuadrado] Salir</b>";
 
         private DriveableVehicle _vehicle;
         private Canvas _canvas;

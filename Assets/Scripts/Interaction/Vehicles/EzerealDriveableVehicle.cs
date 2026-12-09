@@ -14,7 +14,7 @@ namespace FicctModulo236.Interaction
     public class EzerealDriveableVehicle : MonoBehaviour, IInteractable
     {
         [Header("Seat & Exit Offsets")]
-        [SerializeField] private Vector3 driverSeatLocalPos = new Vector3(-0.46f, -0.38f, 0.05f);
+        [SerializeField] private Vector3 driverSeatLocalPos = new Vector3(-0.42f, -0.05f, 0.08f);
         [SerializeField] private Vector3 exitOffsetLocal = new Vector3(-2.2f, 0.10f, 0.0f);
         [SerializeField] private string vehicleDisplayName = "Camioneta Eléctrica";
 
@@ -27,6 +27,7 @@ namespace FicctModulo236.Interaction
 
         private FirstPersonController _driver;
         private bool _isBeingDriven;
+        private int _enterFrame = -1;
 
         public bool IsBeingDriven => _isBeingDriven;
         public string VehicleDisplayName => vehicleDisplayName;
@@ -96,9 +97,9 @@ namespace FicctModulo236.Interaction
 
         private void Update()
         {
-            if (_isBeingDriven)
+            if (_isBeingDriven && Time.frameCount > _enterFrame)
             {
-                if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+                if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
                 {
                     Exit();
                 }
@@ -123,6 +124,7 @@ namespace FicctModulo236.Interaction
             ResolveReferences();
             _driver = player;
             _isBeingDriven = true;
+            _enterFrame = Time.frameCount;
 
             // 1. Position and seat driver inside the vehicle Rigidbody frame
             var seatParent = carController != null && carController.vehicleRB != null ? carController.vehicleRB.transform : transform;

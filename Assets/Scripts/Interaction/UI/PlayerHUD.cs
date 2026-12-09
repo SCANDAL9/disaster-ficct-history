@@ -20,7 +20,7 @@ namespace FicctModulo236.Interaction
             "<color=#93C5FD><b>Movimiento:</b></color> WASD / Stick Izq   ·   <color=#93C5FD><b>Correr:</b></color> Shift / L1   ·   <color=#93C5FD><b>Saltar:</b></color> Espacio / Cruz\n" +
             "<color=#93C5FD><b>Cámara:</b></color> Ratón / Stick Der   ·   <color=#93C5FD><b>Agacharse:</b></color> C / Ctrl / Círculo\n" +
             "<color=#93C5FD><b>Vista (1ra/3ra):</b></color> <b>[V]</b> / R1   ·   <color=#93C5FD><b>Interactuar:</b></color> E / Cuadrado   ·   <color=#93C5FD><b>Linterna:</b></color> F / Triángulo\n" +
-            "<color=#93C5FD><b>Camioneta Eléctrica:</b></color> WASD Conducir  ·  Espacio Freno  ·  [V] Cámara  ·  [E] Salir\n" +
+            "<color=#93C5FD><b>Camioneta Eléctrica:</b></color> WASD Conducir  ·  Espacio Freno  ·  [V] Cámara  ·  [F] Salir\n" +
             "<color=#93C5FD><b>Menú / Opciones:</b></color> ESC / Start   ·   <color=#93C5FD><b>Texturas:</b></color> T   ·   <color=#93C5FD><b>Atajos piso:</b></color> 0–4 (P0..4) | 5 (Ext)";
 
         private FirstPersonController _controller;
