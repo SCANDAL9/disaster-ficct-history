@@ -18,6 +18,12 @@ namespace FicctModulo236.Interaction
         public string ActivePrompt => _activePrompt;
         public IInteractable CurrentTarget => _currentTarget;
 
+        public void ClearPrompt()
+        {
+            _currentTarget = null;
+            _activePrompt = "";
+        }
+
         public void UpdateInteraction(Camera playerCamera, bool isThirdPerson, float thirdPersonDistance, bool interactTriggered = false)
         {
             _currentTarget = null;

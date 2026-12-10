@@ -1001,7 +1001,7 @@ namespace FicctModulo236.Interaction
                 : "<color=#93C5FD>[H] Controles</color>";
             _headerText.text = $"<b>Módulo 236 - FICCT</b>  ·  {floorLabel}  ·  <color=#67E8F9><b>[V]</b> {camMode}</color>  ·  {toggleHint}  ·  <color=#93C5FD>[ESC] Opciones</color>";
 
-            string prompt = _controller.ActivePrompt;
+            string prompt = _controller.IsInVehicle ? string.Empty : _controller.ActivePrompt;
             bool hasPrompt = !string.IsNullOrEmpty(prompt);
             if (_promptPanel.gameObject.activeSelf != hasPrompt)
                 _promptPanel.gameObject.SetActive(hasPrompt);

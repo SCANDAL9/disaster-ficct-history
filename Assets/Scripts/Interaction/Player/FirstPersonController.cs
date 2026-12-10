@@ -22,6 +22,9 @@ namespace FicctModulo236.Interaction
         [SerializeField] private Transform leftLeg;
         [SerializeField] private Transform rightLeg;
 
+        public static readonly Vector3 ParkingSpawnPosition = new Vector3(-19.5f, 0.2f, 15.0f);
+        public static readonly Quaternion ParkingSpawnRotation = Quaternion.Euler(0f, 90f, 0f);
+
         private CharacterController _controller;
         private PlayerLocomotion _locomotion;
         private PlayerViewController _view;
@@ -59,6 +62,7 @@ namespace FicctModulo236.Interaction
         public void SetInVehicle(bool inVehicle, Transform vehicleRoot, Vector3 seatLocalPos = default)
         {
             _inVehicle = inVehicle;
+            if (inVehicle && _interaction != null) _interaction.ClearPrompt();
             if (_controller != null) _controller.enabled = !inVehicle;
             if (_locomotion != null) _locomotion.enabled = !inVehicle;
             if (_view != null)
@@ -246,13 +250,10 @@ namespace FicctModulo236.Interaction
                 }
             }
 
-            // Fallback: If player accidentally spawned away from the entrance (e.g. residual editor test), reset to ground floor entrance
-            if (!_inVehicle && Vector3.Distance(transform.position, new Vector3(0f, 0.2f, -9.5f)) > 25f)
+            // Always start at the parking lot side when entering gameplay
+            if (!_inVehicle)
             {
-                if (_controller != null) _controller.enabled = false;
-                transform.position = new Vector3(0f, 0.2f, -9.5f);
-                transform.rotation = Quaternion.identity;
-                if (_controller != null) _controller.enabled = true;
+                RespawnAtParking();
             }
 
             var campus = GameObject.Find("Campus_Content") ?? GameObject.Find("Modulo236_FICCT_World");
@@ -344,6 +345,9 @@ namespace FicctModulo236.Interaction
             if (input.ToggleHelp && _hud != null)
                 _hud.ToggleHelp();
 
+            if (input.Respawn)
+                RespawnAtParking();
+
             // Floor debug teleportation shortcuts
             if (input.HasTeleportRequest)
             {
@@ -351,6 +355,17 @@ namespace FicctModulo236.Interaction
                     TeleportTo(new Vector3(0f, BuildingSpec.FloorY(input.TeleportFloor) + 0.15f, 7.2f));
                 else if (input.TeleportFloor == 5)
                     TeleportTo(new Vector3(0f, 0.2f, -9.5f));
+            }
+        }
+
+        public void RespawnAtParking()
+        {
+            TeleportTo(ParkingSpawnPosition);
+            transform.rotation = ParkingSpawnRotation;
+            if (_view != null)
+            {
+                _view.Yaw = ParkingSpawnRotation.eulerAngles.y;
+                _view.Pitch = 0f;
             }
         }
 

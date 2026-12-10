@@ -171,6 +171,12 @@ namespace FicctModulo236.Interaction
             if (gamepad != null && gamepad.selectButton.wasPressedThisFrame) toggleHelp = true;
             state.ToggleHelp = toggleHelp;
 
+            // Respawn to Parking Lot (R)
+            bool respawn = false;
+            if (keyboard != null && keyboard.rKey.wasPressedThisFrame) respawn = true;
+            else if (Input.GetKeyDown(KeyCode.R)) respawn = true;
+            state.Respawn = respawn;
+
             // Debug floor teleportation shortcuts (Alpha0..Alpha5)
             int teleportFloor = 0;
             bool hasTeleport = false;

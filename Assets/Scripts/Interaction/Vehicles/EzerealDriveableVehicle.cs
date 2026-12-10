@@ -99,9 +99,25 @@ namespace FicctModulo236.Interaction
         {
             if (_isBeingDriven && Time.frameCount > _enterFrame)
             {
-                if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+                if (_driver != null && _driver.HUD != null && _driver.HUD.IsSettingsOpen)
+                    return;
+
+                bool exitPressed = (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+                    || Input.GetKeyDown(KeyCode.F);
+                if (exitPressed)
                 {
                     Exit();
+                    return;
+                }
+
+                bool respawnPressed = (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+                    || Input.GetKeyDown(KeyCode.R);
+                if (respawnPressed)
+                {
+                    var driverRef = _driver;
+                    Exit();
+                    if (driverRef != null)
+                        driverRef.RespawnAtParking();
                 }
             }
         }
@@ -159,22 +175,64 @@ namespace FicctModulo236.Interaction
 
             ResolveReferences();
 
-            // 1. Calculate safe exit position on driver's side relative to active vehicle position
             var refTr = carController != null && carController.vehicleRB != null ? carController.vehicleRB.transform : transform;
-            Vector3 exitPos = refTr.TransformPoint(exitOffsetLocal);
-            if (Physics.Raycast(exitPos + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 5f))
-            {
-                exitPos = hit.point + Vector3.up * 0.1f;
-            }
-
-            // 2. Return driver to ground and reactivate player locomotion
             var driverRef = _driver;
-            driverRef.transform.position = exitPos;
-            driverRef.transform.rotation = Quaternion.Euler(0f, refTr.eulerAngles.y - 90f, 0f);
+
+            // 1. Detach driver and reset vehicle state first so player isn't parented during placement
+            SetUnoccupiedState();
             driverRef.SetInVehicle(false, null);
 
-            // 3. Reset vehicle inputs and cameras
-            SetUnoccupiedState();
+            // 2. Calculate safe exit position (try driver side, fallback to passenger side if blocked)
+            Vector3 exitPos = FindSafeExitPosition(refTr, driverRef.transform, exitOffsetLocal);
+            if (!IsExitSpotClear(exitPos, driverRef.transform))
+            {
+                Vector3 rightOffset = new Vector3(-exitOffsetLocal.x, exitOffsetLocal.y, exitOffsetLocal.z);
+                Vector3 rightPos = FindSafeExitPosition(refTr, driverRef.transform, rightOffset);
+                if (IsExitSpotClear(rightPos, driverRef.transform))
+                    exitPos = rightPos;
+            }
+
+            // 3. Place driver on ground facing away from the vehicle
+            driverRef.TeleportTo(exitPos);
+            driverRef.transform.rotation = Quaternion.Euler(0f, refTr.eulerAngles.y - 90f, 0f);
+            if (driverRef.ViewController != null)
+            {
+                driverRef.ViewController.Yaw = driverRef.transform.eulerAngles.y;
+                driverRef.ViewController.Pitch = 0f;
+            }
+        }
+
+        private Vector3 FindSafeExitPosition(Transform refTr, Transform driverTr, Vector3 localOffset)
+        {
+            Vector3 candidate = refTr.TransformPoint(localOffset);
+            RaycastHit[] hits = Physics.RaycastAll(candidate + Vector3.up * 2.5f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore);
+            float bestY = float.NegativeInfinity;
+            bool found = false;
+            foreach (var hit in hits)
+            {
+                if (hit.collider == null) continue;
+                if (hit.collider.transform.IsChildOf(transform) || hit.collider.transform.IsChildOf(driverTr)) continue;
+                if (hit.point.y > bestY)
+                {
+                    bestY = hit.point.y;
+                    found = true;
+                }
+            }
+            if (found)
+                candidate.y = bestY + 0.1f;
+            return candidate;
+        }
+
+        private bool IsExitSpotClear(Vector3 pos, Transform driverTr)
+        {
+            Collider[] overlaps = Physics.OverlapSphere(pos + Vector3.up * 1.0f, 0.35f, ~0, QueryTriggerInteraction.Ignore);
+            foreach (var col in overlaps)
+            {
+                if (col == null) continue;
+                if (col.transform.IsChildOf(transform) || col.transform.IsChildOf(driverTr)) continue;
+                return false;
+            }
+            return true;
         }
     }
 }
