@@ -177,6 +177,24 @@ namespace FicctModulo236.Interaction
             else if (Input.GetKeyDown(KeyCode.R)) respawn = true;
             state.Respawn = respawn;
 
+            // Toggle Inventory (I)
+            bool toggleInv = false;
+            if (keyboard != null && keyboard.iKey.wasPressedThisFrame) toggleInv = true;
+            else if (Input.GetKeyDown(KeyCode.I)) toggleInv = true;
+            state.ToggleInventory = toggleInv;
+
+            // Use Selected Item / Object (F)
+            bool useItem = false;
+            if (keyboard != null && keyboard.fKey.wasPressedThisFrame) useItem = true;
+            else if (Input.GetKeyDown(KeyCode.F)) useItem = true;
+            state.UseSelectedItem = useItem;
+
+            // Cycle Inventory Quickbar (Mouse ScrollWheel)
+            float scrollY = 0f;
+            if (mouse != null) scrollY = mouse.scroll.ReadValue().y;
+            else scrollY = Input.mouseScrollDelta.y;
+            state.CycleInventoryDelta = scrollY > 0.05f ? -1 : (scrollY < -0.05f ? 1 : 0);
+
             // Debug floor teleportation shortcuts (Alpha0..Alpha5)
             int teleportFloor = 0;
             bool hasTeleport = false;

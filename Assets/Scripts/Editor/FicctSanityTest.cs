@@ -28,6 +28,7 @@ namespace FicctModulo236.Editor
             TestVehicleDrivingSimulation();
             TestInputBoundaryAndMockProviders();
             TestPlayerLocomotionAndViewSeparation();
+            TestInventoryAndContextualInteraction();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -770,6 +771,94 @@ namespace FicctModulo236.Editor
             view.TogglePerspective(); // Restore
 
             Debug.Log("[FICCT-TEST] PASSED: P2 Player architecture verified. PlayerLocomotion and PlayerViewController are independently testable focused components.");
+        }
+
+        public static void TestInventoryAndContextualInteraction()
+        {
+            // Verify Inventory_TestZone exists in scene
+            var testZone = GameObject.Find("Inventory_TestZone");
+            if (testZone == null)
+                throw new Exception("[TEST FAIL] Inventory_TestZone not found in Modulo236_FICCT scene");
+
+            var tempActor = new GameObject("TempInventoryTester");
+            try
+            {
+                var inv = tempActor.AddComponent<PlayerInventory>();
+                var keyDef = InventoryItemDefinition.CreateRuntime(
+                    "llave_regente", "Llave del Regente", "Llave", InventoryItemCategory.Mission, "[E/F]", Color.yellow);
+                var tranqDef = InventoryItemDefinition.CreateRuntime(
+                    "tranquilizante", "Tranquilizante Ficticio", "Dosis", InventoryItemCategory.Consumable, "[F]", Color.cyan);
+                var lighterDef = InventoryItemDefinition.CreateRuntime(
+                    "encendedor", "Encendedor", "Encendedor", InventoryItemCategory.Mission, "[F]", Color.red);
+                var matDef = InventoryItemDefinition.CreateRuntime(
+                    "material_mision", "Materiales de Misión", "Materiales", InventoryItemCategory.Mission, "[F]", Color.red);
+
+                // 1 & 2. Pickup item & prevent double pickup
+                var pickupGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                var pickup = pickupGo.AddComponent<WorldItemPickup>();
+                pickup.Configure(tranqDef);
+                pickup.Interact(tempActor);
+                if (!pickup.IsCollected || pickupGo.activeSelf || !inv.HasItem("tranquilizante"))
+                    throw new Exception("[TEST FAIL] WorldItemPickup failed to collect or disable instance");
+                pickup.Interact(tempActor); // Second interact must not duplicate
+                if (inv.Count != 1 || inv.Slots[0].Quantity != 1)
+                    throw new Exception("[TEST FAIL] Duplicate pickup was not prevented");
+                UnityEngine.Object.DestroyImmediate(pickupGo);
+
+                // 3 & 4. Consult & select item
+                inv.AddItem(lighterDef, 1);
+                inv.SelectItemById("encendedor");
+                if (inv.SelectedItem == null || inv.SelectedItem.ItemId != "encendedor")
+                    throw new Exception("[TEST FAIL] Failed to select item by ID");
+
+                // 5 & 6. Contextual use on TranquilizerTarget: wrong item must NOT consume; right item consumes
+                var caimanGo = new GameObject("TempCaiman");
+                var caiman = caimanGo.AddComponent<TranquilizerTarget>();
+                caiman.Configure("Caimán Test", "tranquilizante");
+                bool wrongOk = caiman.TryUseItem(tempActor, inv.SelectedItem, out _);
+                if (wrongOk || caiman.IsNeutralized || !inv.HasItem("encendedor"))
+                    throw new Exception("[TEST FAIL] Incompatible item should not neutralize or be consumed");
+
+                inv.SelectItemById("tranquilizante");
+                bool rightOk = caiman.TryUseItem(tempActor, inv.SelectedItem, out _);
+                if (!rightOk || !caiman.IsNeutralized || inv.HasItem("tranquilizante"))
+                    throw new Exception("[TEST FAIL] Compatible consumable tranquilizer did not neutralize or was not consumed");
+                UnityEngine.Object.DestroyImmediate(caimanGo);
+
+                // 7 & 8. Locked DoorController: stays locked without key, unlocks with key & key remains
+                var doorGo = new GameObject("TempLockedDoor");
+                var door = doorGo.AddComponent<DoorController>();
+                door.Configure(88f);
+                door.ConfigureLock(true, "llave_regente", "Llave del Regente");
+                door.Interact(tempActor);
+                if (!door.IsLocked || door.IsOpen)
+                    throw new Exception("[TEST FAIL] Locked door opened without key");
+
+                inv.AddItem(keyDef, 1);
+                door.Interact(tempActor);
+                if (door.IsLocked || !door.IsOpen || !inv.HasItem("llave_regente"))
+                    throw new Exception("[TEST FAIL] Locked door did not unlock with key or erroneously consumed key");
+                UnityEngine.Object.DestroyImmediate(doorGo);
+
+                // MissionCheckTarget: lighter + material_mision
+                var missionGo = new GameObject("TempMissionCheck");
+                var mission = missionGo.AddComponent<MissionCheckTarget>();
+                mission.Configure("Incendio Test", new[] { "encendedor", "material_mision" }, new[] { "Encendedor", "Materiales" });
+                mission.Interact(tempActor);
+                if (mission.IsVerified)
+                    throw new Exception("[TEST FAIL] MissionCheckTarget verified before all items were collected");
+                inv.AddItem(matDef, 1);
+                mission.Interact(tempActor);
+                if (!mission.IsVerified)
+                    throw new Exception("[TEST FAIL] MissionCheckTarget failed to verify when all items were present");
+                UnityEngine.Object.DestroyImmediate(missionGo);
+
+                Debug.Log("[FICCT-TEST] PASSED: Inventory, pickups, selection, tranquilizer consumption, locked door, and mission check verified.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tempActor);
+            }
         }
     }
 }

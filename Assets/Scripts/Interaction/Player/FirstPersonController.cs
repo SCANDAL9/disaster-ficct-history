@@ -30,6 +30,7 @@ namespace FicctModulo236.Interaction
         private PlayerViewController _view;
         private PlayerInteraction _interaction;
         private PlayerHUD _hud;
+        private PlayerInventory _inventory;
         private IPlayerInputProvider _inputProvider;
         private Camera _cam;
         private Light _flashlight;
@@ -42,6 +43,7 @@ namespace FicctModulo236.Interaction
         public PlayerLocomotion Locomotion => _locomotion;
         public PlayerViewController ViewController => _view;
         public PlayerHUD HUD => _hud;
+        public PlayerInventory Inventory => _inventory;
 
         public bool IsFlashlightOn => _flashlight != null && _flashlight.enabled;
 
@@ -224,6 +226,7 @@ namespace FicctModulo236.Interaction
             _view = GetComponent<PlayerViewController>();
             _interaction = GetComponent<PlayerInteraction>();
             _hud = GetComponent<PlayerHUD>();
+            _inventory = GetComponent<PlayerInventory>() ?? gameObject.AddComponent<PlayerInventory>();
             if (_inputProvider == null)
                 _inputProvider = GetComponent<IPlayerInputProvider>() ?? gameObject.AddComponent<UnifiedInputProvider>();
 
@@ -275,10 +278,19 @@ namespace FicctModulo236.Interaction
 
             PlayerInputState input = _inputProvider != null ? _inputProvider.GetPlayerInput() : default;
 
-            // 1. Pause & Settings Menu Toggle (ESC / Gamepad Start)
+            // 1. Inventory & Settings Menu Toggle (I / ESC)
+            if (input.ToggleInventory && _hud != null && !_hud.IsSettingsOpen)
+            {
+                _hud.ToggleInventory();
+            }
+
             if (input.ToggleCursorLock)
             {
-                if (_hud != null)
+                if (_hud != null && _hud.IsInventoryOpen)
+                {
+                    _hud.CloseInventory();
+                }
+                else if (_hud != null)
                 {
                     _hud.ToggleSettingsMenu();
                 }
@@ -288,8 +300,8 @@ namespace FicctModulo236.Interaction
                 }
             }
 
-            // Suppress gameplay inputs when Settings / Pause Menu is active
-            if (_hud != null && _hud.IsSettingsOpen)
+            // Suppress gameplay inputs when Settings / Pause Menu or Inventory is active
+            if (_hud != null && (_hud.IsSettingsOpen || _hud.IsInventoryOpen))
             {
                 return;
             }
@@ -319,17 +331,62 @@ namespace FicctModulo236.Interaction
             }
 
             // 4. Interaction
+            bool isVehicleTarget = _interaction != null && _interaction.CurrentTarget is EzerealDriveableVehicle;
             if (_interaction != null && _view != null)
             {
-                bool isVehicleTarget = _interaction.CurrentTarget is EzerealDriveableVehicle;
                 bool interactTrigger = isVehicleTarget
-                    ? (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame)
+                    ? (input.UseSelectedItem || (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame))
                     : input.Interact;
                 _interaction.UpdateInteraction(_view.PlayerCamera, _view.IsThirdPerson, _view.ThirdPersonDistance, interactTrigger);
             }
 
-            // 5. Shortcuts
+            // 5. Shortcuts & Inventory Quick Use (F)
+            if (!isVehicleTarget && input.UseSelectedItem)
+            {
+                UseSelectedItem();
+            }
+            else if (!isVehicleTarget && input.ToggleFlashlight && !input.UseSelectedItem)
+            {
+                ToggleFlashlight();
+            }
+
+            if (input.CycleInventoryDelta != 0 && _inventory != null)
+            {
+                _inventory.CycleSelection(input.CycleInventoryDelta);
+            }
+
             HandleShortcuts(input);
+        }
+
+        public void UseSelectedItem()
+        {
+            var selected = _inventory != null ? _inventory.SelectedItem : null;
+            if (_interaction != null && _interaction.CurrentTarget is IItemUseTarget useTarget)
+            {
+                bool ok = useTarget.TryUseItem(gameObject, selected, out string feedback);
+                _inventory?.Notify(feedback, !ok);
+                return;
+            }
+
+            if (selected != null)
+            {
+                if (selected.ItemId == "linterna")
+                {
+                    ToggleFlashlight();
+                    _inventory.Notify(IsFlashlightOn ? "Linterna encendida" : "Linterna apagada", false);
+                }
+                else if (selected.ItemId == "celular")
+                {
+                    _inventory.Notify($"Teléfono: {System.DateTime.Now:HH:mm} · Explorando Módulo 236", false);
+                }
+                else
+                {
+                    _inventory.Notify($"Acércate a un objetivo compatible para usar {selected.DisplayName}.", true);
+                }
+                return;
+            }
+
+            ToggleFlashlight();
         }
 
         private void HandleShortcuts(PlayerInputState input)
@@ -338,9 +395,6 @@ namespace FicctModulo236.Interaction
             {
                 _view.TogglePerspective();
             }
-
-            if (input.ToggleFlashlight)
-                ToggleFlashlight();
 
             if (input.ToggleHelp && _hud != null)
                 _hud.ToggleHelp();

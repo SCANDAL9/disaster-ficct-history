@@ -19,7 +19,7 @@ namespace FicctModulo236.Interaction
         private const string HelpControlsText =
             "<color=#93C5FD><b>Movimiento:</b></color> WASD / Stick Izq   ·   <color=#93C5FD><b>Correr:</b></color> Shift / L1   ·   <color=#93C5FD><b>Saltar:</b></color> Espacio / Cruz\n" +
             "<color=#93C5FD><b>Cámara:</b></color> Ratón / Stick Der   ·   <color=#93C5FD><b>Agacharse:</b></color> C / Ctrl / Círculo\n" +
-            "<color=#93C5FD><b>Vista (1ra/3ra):</b></color> <b>[V]</b> / R1   ·   <color=#93C5FD><b>Interactuar:</b></color> E / Cuadrado   ·   <color=#93C5FD><b>Linterna:</b></color> F / Triángulo\n" +
+            "<color=#93C5FD><b>Vista (1ra/3ra):</b></color> <b>[V]</b> / R1   ·   <color=#93C5FD><b>Interactuar:</b></color> E / Cuadrado   ·   <color=#93C5FD><b>Inventario:</b></color> <b>[I]</b>   ·   <color=#93C5FD><b>Objeto / Linterna:</b></color> <b>[F]</b>\n" +
             "<color=#93C5FD><b>Camioneta Eléctrica:</b></color> WASD Conducir  ·  Espacio Freno  ·  [V] Cámara  ·  [F] Salir\n" +
             "<color=#93C5FD><b>Menú / Opciones:</b></color> ESC / Start   ·   <color=#93C5FD><b>Texturas:</b></color> T   ·   <color=#93C5FD><b>Atajos piso:</b></color> 0–4 (P0..4) | 5 (Ext)";
 
@@ -33,6 +33,7 @@ namespace FicctModulo236.Interaction
         private Text _helpText;
         private Image _promptPanel;
         private Text _promptText;
+        private InventoryHUDView _inventoryView;
 
         // Modal Settings / Pause Menu elements
         private Image _modalDimmer;
@@ -94,6 +95,7 @@ namespace FicctModulo236.Interaction
         private Button _quitBtn;
 
         public bool IsSettingsOpen => _optionsPanel != null && _optionsPanel.gameObject.activeSelf;
+        public bool IsInventoryOpen => _inventoryView != null && _inventoryView.IsOpen;
 
         public TextureThemeProfile CurrentTextureTheme
         {
@@ -167,6 +169,39 @@ namespace FicctModulo236.Interaction
                 OpenSettingsMenu();
         }
 
+        public void OpenInventory()
+        {
+            EnsureUI();
+            if (_inventoryView == null) return;
+            if (_controller != null && _controller.Inventory != null)
+                _inventoryView.Bind(_controller.Inventory);
+            _inventoryView.Open();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            if (_controller != null && _controller.ViewController != null)
+                _controller.ViewController.SetCursorLock(false);
+        }
+
+        public void CloseInventory()
+        {
+            if (_inventoryView != null) _inventoryView.Close();
+            if (!IsSettingsOpen)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                if (_controller != null && _controller.ViewController != null)
+                    _controller.ViewController.SetCursorLock(true);
+            }
+        }
+
+        public void ToggleInventory()
+        {
+            if (IsInventoryOpen)
+                CloseInventory();
+            else
+                OpenInventory();
+        }
+
         public void EnsureUI()
         {
             if (_canvas != null) return;
@@ -189,6 +224,14 @@ namespace FicctModulo236.Interaction
 
             // 3. Center interaction prompt
             BuildPromptPanel();
+
+            // 3b. Inventory HUD (hotbar, toast, modal)
+            _inventoryView = new InventoryHUDView(
+                _canvas.transform,
+                CloseInventory,
+                () => _controller?.UseSelectedItem());
+            if (_controller != null && _controller.Inventory != null)
+                _inventoryView.Bind(_controller.Inventory);
 
             // 4. Modal Settings & Pause Menu
             BuildSettingsModal();
@@ -959,6 +1002,12 @@ namespace FicctModulo236.Interaction
                 _canvas.gameObject.SetActive(active);
 
             if (!active) return;
+
+            if (_inventoryView != null)
+            {
+                if (_controller.Inventory != null) _inventoryView.Bind(_controller.Inventory);
+                _inventoryView.Tick(_controller.IsInVehicle, IsSettingsOpen);
+            }
 
             // When settings menu is open, suppress in-game HUD widgets and only handle tab shortcuts
             if (IsSettingsOpen)

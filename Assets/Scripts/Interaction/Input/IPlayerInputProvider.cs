@@ -19,6 +19,9 @@ namespace FicctModulo236.Interaction
         public bool ToggleCursorLock;        // True if escape or lock toggle triggered this frame
         public bool CaptureCursor;           // True if mouse click requests cursor lock
         public bool ToggleHelp;              // True if help overlay toggle triggered this frame
+        public bool ToggleInventory;         // True if inventory toggle triggered this frame (I)
+        public bool UseSelectedItem;         // True if use selected inventory item triggered this frame (F)
+        public int CycleInventoryDelta;      // -1 / +1 when cycling inventory quickbar
         public bool Respawn;                 // True if respawn to parking lot triggered this frame (R)
         public bool HasTeleportRequest;      // True if a debug floor teleport shortcut was triggered
         public int TeleportFloor;            // 0..4 = floor 0..4, 5 = exterior entrance
