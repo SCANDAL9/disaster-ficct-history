@@ -9,6 +9,7 @@ namespace FicctModulo236.Interaction
     /// with obstacle collision avoidance and legacy math fallback.
     /// Completely decoupled from locomotion physics and character controller movement.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     public sealed class PlayerViewController : MonoBehaviour
     {
         [Header("Camera & View Settings")]
@@ -229,6 +230,10 @@ namespace FicctModulo236.Interaction
             {
                 float targetY = _thirdPerson ? thirdPersonHeight : (eyeHeight + bob);
                 cinemachineCameraTarget.transform.localPosition = new Vector3(0f, targetY, 0f);
+                if (_thirdPerson)
+                {
+                    cinemachineCameraTarget.transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+                }
             }
 
             // Fallback for mock/test cameras without CinemachineBrain
@@ -256,6 +261,14 @@ namespace FicctModulo236.Interaction
                     _cam.transform.localPosition = new Vector3(0f, eyeHeight + bob, 0f);
                     _cam.transform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
                 }
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_thirdPerson && cinemachineCameraTarget != null)
+            {
+                cinemachineCameraTarget.transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
             }
         }
 
