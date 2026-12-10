@@ -177,17 +177,20 @@ namespace FicctModulo236.Interaction
             else if (Input.GetKeyDown(KeyCode.R)) respawn = true;
             state.Respawn = respawn;
 
-            // Toggle Inventory (I)
-            bool toggleInv = false;
-            if (keyboard != null && keyboard.iKey.wasPressedThisFrame) toggleInv = true;
-            else if (Input.GetKeyDown(KeyCode.I)) toggleInv = true;
-            state.ToggleInventory = toggleInv;
+            // Inventory modal [I] disabled per user request
+            state.ToggleInventory = false;
 
-            // Use Selected Item / Object (F)
+            // Pick up / Use Selected Item / Object (F)
             bool useItem = false;
             if (keyboard != null && keyboard.fKey.wasPressedThisFrame) useItem = true;
             else if (Input.GetKeyDown(KeyCode.F)) useItem = true;
             state.UseSelectedItem = useItem;
+
+            // Drop Selected Item on ground where aimed (Q)
+            bool dropItem = false;
+            if (keyboard != null && keyboard.qKey.wasPressedThisFrame) dropItem = true;
+            else if (Input.GetKeyDown(KeyCode.Q)) dropItem = true;
+            state.DropSelectedItem = dropItem;
 
             // Cycle Inventory Quickbar (Mouse ScrollWheel)
             float scrollY = 0f;

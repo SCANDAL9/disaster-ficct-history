@@ -12,7 +12,7 @@ namespace FicctModulo236.Interaction
     /// </summary>
     public sealed class InventoryHUDView
     {
-        private const int MaxHotbarSlots = 7;
+        private const int MaxHotbarSlots = 4;
 
         private readonly Transform _canvasRoot;
         private PlayerInventory _boundInventory;
@@ -144,8 +144,8 @@ namespace FicctModulo236.Interaction
             {
                 var selItem = _boundInventory.SelectedItem;
                 _hotbarCaption.text = selItem != null
-                    ? $"<b>{selItem.DisplayName}</b>  ·  <color=#CBD5E1>{selItem.UseHint}</color>  ·  <color=#93C5FD>[I] Inventario</color>"
-                    : "<color=#93C5FD>[I] Inventario</color>";
+                    ? $"<b>{selItem.DisplayName}</b> ({slots.Count}/{MaxHotbarSlots})  ·  <color=#CBD5E1>[F] Usar · [Q] Soltar</color>  ·  <color=#93C5FD>Rueda: Cambiar</color>"
+                    : $"Inventario ({slots.Count}/{MaxHotbarSlots})";
             }
 
             // 2. Update Modal List & Details

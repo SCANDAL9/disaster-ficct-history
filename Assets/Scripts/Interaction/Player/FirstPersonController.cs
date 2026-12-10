@@ -278,12 +278,7 @@ namespace FicctModulo236.Interaction
 
             PlayerInputState input = _inputProvider != null ? _inputProvider.GetPlayerInput() : default;
 
-            // 1. Inventory & Settings Menu Toggle (I / ESC)
-            if (input.ToggleInventory && _hud != null && !_hud.IsSettingsOpen)
-            {
-                _hud.ToggleInventory();
-            }
-
+            // 1. Settings Menu Toggle (ESC)
             if (input.ToggleCursorLock)
             {
                 if (_hud != null && _hud.IsInventoryOpen)
@@ -330,24 +325,30 @@ namespace FicctModulo236.Interaction
                 _view.UpdateCamera(_locomotion.EyeHeight, _locomotion.WalkCycle, _locomotion.IsGrounded);
             }
 
-            // 4. Interaction
+            // 4. Interaction (F for vehicles & item pickups, E for doors/elevators/targets)
             bool isVehicleTarget = _interaction != null && _interaction.CurrentTarget is EzerealDriveableVehicle;
+            bool isPickupTarget = _interaction != null && _interaction.CurrentTarget is WorldItemPickup;
             if (_interaction != null && _view != null)
             {
-                bool interactTrigger = isVehicleTarget
+                bool interactTrigger = (isVehicleTarget || isPickupTarget)
                     ? (input.UseSelectedItem || (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame))
                     : input.Interact;
                 _interaction.UpdateInteraction(_view.PlayerCamera, _view.IsThirdPerson, _view.ThirdPersonDistance, interactTrigger);
             }
 
-            // 5. Shortcuts & Inventory Quick Use (F)
-            if (!isVehicleTarget && input.UseSelectedItem)
+            // 5. Shortcuts & Inventory Quick Use (F) / Drop (Q)
+            if (!isVehicleTarget && !isPickupTarget && input.UseSelectedItem)
             {
                 UseSelectedItem();
             }
-            else if (!isVehicleTarget && input.ToggleFlashlight && !input.UseSelectedItem)
+            else if (!isVehicleTarget && !isPickupTarget && input.ToggleFlashlight && !input.UseSelectedItem)
             {
                 ToggleFlashlight();
+            }
+
+            if (input.DropSelectedItem && _inventory != null)
+            {
+                DropSelectedItemAtAim();
             }
 
             if (input.CycleInventoryDelta != 0 && _inventory != null)
@@ -356,6 +357,60 @@ namespace FicctModulo236.Interaction
             }
 
             HandleShortcuts(input);
+        }
+
+        private void DropSelectedItemAtAim()
+        {
+            if (_inventory == null) return;
+            Camera cam = _view != null ? _view.PlayerCamera : _cam;
+            Vector3 dropPos = transform.position + transform.forward * 1.6f;
+
+            if (cam != null)
+            {
+                Ray ray = new Ray(cam.transform.position, cam.transform.forward);
+                if (TryRaycastNonPlayer(ray, 6.0f, out RaycastHit hit))
+                {
+                    if (hit.normal.y > 0.55f)
+                    {
+                        dropPos = hit.point;
+                    }
+                    else
+                    {
+                        Vector3 backOff = hit.point - ray.direction * 0.45f;
+                        if (TryRaycastNonPlayer(new Ray(backOff + Vector3.up * 0.5f, Vector3.down), 6.0f, out RaycastHit floorHit))
+                            dropPos = floorHit.point;
+                        else
+                            dropPos = hit.point;
+                    }
+                }
+                else
+                {
+                    Vector3 ahead = transform.position + transform.forward * 1.8f + Vector3.up * 1.5f;
+                    if (TryRaycastNonPlayer(new Ray(ahead, Vector3.down), 6.0f, out RaycastHit floorHit))
+                        dropPos = floorHit.point;
+                }
+            }
+
+            _inventory.DropSelectedItem(dropPos);
+        }
+
+        private bool TryRaycastNonPlayer(Ray ray, float maxDist, out RaycastHit bestHit)
+        {
+            bestHit = default;
+            RaycastHit[] hits = Physics.RaycastAll(ray, maxDist, ~0, QueryTriggerInteraction.Ignore);
+            float bestDist = float.MaxValue;
+            bool found = false;
+            foreach (var h in hits)
+            {
+                if (h.collider == null || h.collider.transform.IsChildOf(transform)) continue;
+                if (h.distance < bestDist)
+                {
+                    bestDist = h.distance;
+                    bestHit = h;
+                    found = true;
+                }
+            }
+            return found;
         }
 
         public void UseSelectedItem()
@@ -378,6 +433,14 @@ namespace FicctModulo236.Interaction
                 else if (selected.ItemId == "celular")
                 {
                     _inventory.Notify($"Teléfono: {System.DateTime.Now:HH:mm} · Explorando Módulo 236", false);
+                }
+                else if (selected.ItemId == "extintor")
+                {
+                    _inventory.Notify("Extintor activado (acción de prueba sin afectar al mapa)", false);
+                }
+                else if (selected.ItemId == "llaves_vehiculo")
+                {
+                    _inventory.Notify("Llaves de vehículo listas (integración futura)", false);
                 }
                 else
                 {

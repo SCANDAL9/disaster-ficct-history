@@ -853,7 +853,28 @@ namespace FicctModulo236.Editor
                     throw new Exception("[TEST FAIL] MissionCheckTarget failed to verify when all items were present");
                 UnityEngine.Object.DestroyImmediate(missionGo);
 
-                Debug.Log("[FICCT-TEST] PASSED: Inventory, pickups, selection, tranquilizer consumption, locked door, and mission check verified.");
+                // 9. Verify 4-item capacity limit and Q drop-to-ground reactivation
+                var extDef = InventoryItemDefinition.CreateRuntime("extintor", "Extintor", "Extintor", InventoryItemCategory.Reusable, "[F]", Color.red);
+                var phoneDef = InventoryItemDefinition.CreateRuntime("celular", "Celular", "Celular", InventoryItemCategory.Reusable, "[F]", Color.blue);
+                inv.AddItem(extDef, 1); // count = 4 (encendedor, llave_regente, material_mision, extintor)
+                if (!inv.IsFull || inv.Count != PlayerInventory.MaxSlots)
+                    throw new Exception("[TEST FAIL] Expected inventory to be full at 4 items");
+                var extraPickupGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                var extraPickup = extraPickupGo.AddComponent<WorldItemPickup>();
+                extraPickup.Configure(phoneDef);
+                extraPickup.Interact(tempActor);
+                if (extraPickup.IsCollected || !extraPickupGo.activeSelf || inv.HasItem("celular"))
+                    throw new Exception("[TEST FAIL] 5th item should not be collected when inventory is full (max 4)");
+                UnityEngine.Object.DestroyImmediate(extraPickupGo);
+
+                inv.SelectItemById("extintor");
+                bool dropped = inv.DropSelectedItem(new Vector3(-13.5f, 0f, 31.2f));
+                if (!dropped || inv.HasItem("extintor") || inv.Count != 3)
+                    throw new Exception("[TEST FAIL] DropSelectedItem failed to remove item from inventory");
+                var droppedWorld = GameObject.Find("Dropped_extintor");
+                if (droppedWorld != null) UnityEngine.Object.DestroyImmediate(droppedWorld);
+
+                Debug.Log("[FICCT-TEST] PASSED: Inventory (max 4, Q drop), pickups, selection, tranquilizer consumption, locked door, and mission check verified.");
             }
             finally
             {

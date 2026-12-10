@@ -79,6 +79,13 @@ namespace FicctModulo236.Interaction
                 DrawRect(tex, 38, 22, 10, 20, hi);
                 DrawRect(tex, 48, 25, 6, 14, new Color(1f, 0.92f, 0.55f, 0.7f));
             }
+            else if (id.Contains("extintor"))
+            {
+                DrawRect(tex, 23, 12, 18, 32, new Color(0.85f, 0.14f, 0.14f, 1f));
+                DrawRect(tex, 28, 44, 8, 6, hi);
+                DrawRect(tex, 36, 42, 10, 4, fg);
+                DrawRect(tex, 26, 22, 12, 10, hi);
+            }
             else
             {
                 DrawCircle(tex, 32, 32, 14, fg);

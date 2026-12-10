@@ -27,11 +27,22 @@ namespace FicctModulo236.Interaction
             itemDefinition != null ? itemDefinition.DisplayName :
             (!string.IsNullOrEmpty(fallbackDisplayName) ? fallbackDisplayName : gameObject.name);
 
-        public string PromptLabel => _collected ? string.Empty : $"<b>[E] Recoger {EffectiveName}</b>";
+        public string PromptLabel => _collected ? string.Empty : $"<b>[F] Recoger {EffectiveName}</b>";
 
         public void Configure(InventoryItemDefinition definition)
         {
             itemDefinition = definition;
+        }
+
+        public void DropAt(Vector3 groundPosition)
+        {
+            _collected = false;
+            float halfH = 0.15f;
+            var col = GetComponentInChildren<Collider>();
+            if (col != null)
+                halfH = Mathf.Max(0.05f, col.bounds.extents.y);
+            transform.position = groundPosition + Vector3.up * halfH;
+            gameObject.SetActive(true);
         }
 
         public void Interact(GameObject interactor)
@@ -49,7 +60,7 @@ namespace FicctModulo236.Interaction
                     fallbackUseHint,
                     fallbackAccent);
 
-            if (inv.AddItem(def, 1))
+            if (inv.AddItem(def, 1, this))
             {
                 _collected = true;
                 gameObject.SetActive(false);
