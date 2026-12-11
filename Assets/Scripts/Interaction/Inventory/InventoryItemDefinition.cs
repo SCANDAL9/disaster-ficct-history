@@ -24,7 +24,7 @@ namespace FicctModulo236.Interaction
         [SerializeField] private InventoryItemCategory category = InventoryItemCategory.Mission;
 
         [Header("Usage & Presentation")]
-        [SerializeField] private string useHint = "[F] Usar sobre un objetivo compatible";
+        [SerializeField] private string useHint = "[Clic Izq] Usar sobre un objetivo compatible";
         [SerializeField] private Sprite icon;
         [SerializeField] private Color accentColor = new Color(0.85f, 0.25f, 0.25f, 1f);
         [SerializeField] private GameObject worldPrefab;

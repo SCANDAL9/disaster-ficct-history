@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Tranquilizante Ficticio
   description: Dardo/dosis tranquilizante de laboratorio. Se consume al neutralizar al objetivo compatible.
   category: 1
-  useHint: "[F] Usar sobre objetivo (Caim\xE1n)"
+  useHint: "[Clic Izq] Usar sobre objetivo (Caim\xE1n)"
   icon: {fileID: 0}
   accentColor: {r: 0.2, g: 0.78, b: 0.85, a: 1}
   worldPrefab: {fileID: 0}

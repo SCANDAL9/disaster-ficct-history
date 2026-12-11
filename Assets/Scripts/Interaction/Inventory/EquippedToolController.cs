@@ -29,8 +29,10 @@ namespace FicctModulo236.Interaction
         private string _activeItemId;
 
         private FireExtinguisherTool _extinguisherTool;
+        private RemoteDetonatorTool _remoteTool;
 
         public IEquippedTool ActiveTool => _activeTool;
+        public RemoteDetonatorTool RemoteTool => _remoteTool;
 
         public void Initialize(FirstPersonController player, PlayerInventory inventory)
         {
@@ -93,6 +95,13 @@ namespace FicctModulo236.Interaction
                 if (_extinguisherTool == null)
                     _extinguisherTool = GetComponent<FireExtinguisherTool>() ?? gameObject.AddComponent<FireExtinguisherTool>();
                 _activeTool = _extinguisherTool;
+                _activeTool.OnEquip(_inventory, _fpAnchor, _tpAnchor);
+            }
+            else if (nextId == "mando_destruccion")
+            {
+                if (_remoteTool == null)
+                    _remoteTool = GetComponent<RemoteDetonatorTool>() ?? gameObject.AddComponent<RemoteDetonatorTool>();
+                _activeTool = _remoteTool;
                 _activeTool.OnEquip(_inventory, _fpAnchor, _tpAnchor);
             }
         }

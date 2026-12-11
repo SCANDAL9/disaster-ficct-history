@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Llave del Regente
   description: Llave maestra del regente. Permite desbloquear la puerta del aula donde quedaron atrapados.
   category: 2
-  useHint: '[E] o [F] Desbloquear puerta'
+  useHint: '[Clic Izq] o [E] Desbloquear puerta'
   icon: {fileID: 0}
   accentColor: {r: 0.95, g: 0.78, b: 0.22, a: 1}
   worldPrefab: {fileID: 0}

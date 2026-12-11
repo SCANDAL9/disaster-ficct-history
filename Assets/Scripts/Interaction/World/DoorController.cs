@@ -35,7 +35,7 @@ namespace FicctModulo236.Interaction
             }
         }
 
-        public string UsePromptLabel => isLocked ? $"[F] Usar objeto en cerradura ({requiredKeyDisplayName})" : string.Empty;
+        public string UsePromptLabel => isLocked ? $"[Clic Izq] Usar objeto en cerradura ({requiredKeyDisplayName})" : string.Empty;
 
         private void Awake()
         {

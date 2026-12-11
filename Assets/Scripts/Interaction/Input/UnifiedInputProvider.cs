@@ -180,18 +180,23 @@ namespace FicctModulo236.Interaction
             // Inventory modal [I] disabled per user request
             state.ToggleInventory = false;
 
-            // Pick up / Use Selected Item / Object (F)
+            // Pick up world items / Enter-Exit vehicles (F)
+            bool pickupOrVehicle = false;
+            if (keyboard != null && keyboard.fKey.wasPressedThisFrame) pickupOrVehicle = true;
+            else if (Input.GetKeyDown(KeyCode.F)) pickupOrVehicle = true;
+            state.PickUpOrVehicle = pickupOrVehicle;
+
+            // Use / Activate Selected Item / Object (Left Mouse Button)
             bool useItem = false;
-            if (keyboard != null && keyboard.fKey.wasPressedThisFrame) useItem = true;
-            else if (Input.GetKeyDown(KeyCode.F)) useItem = true;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame) useItem = true;
+            else if (Input.GetMouseButtonDown(0)) useItem = true;
+            if (gamepad != null && gamepad.rightTrigger.wasPressedThisFrame) useItem = true;
             state.UseSelectedItem = useItem;
 
-            // Continuous tool hold (Left Mouse Button or F held)
+            // Continuous tool hold (Left Mouse Button held)
             bool useHeld = false;
             if (mouse != null && mouse.leftButton.isPressed) useHeld = true;
             else if (Input.GetMouseButton(0)) useHeld = true;
-            if (keyboard != null && keyboard.fKey.isPressed) useHeld = true;
-            else if (Input.GetKey(KeyCode.F)) useHeld = true;
             if (gamepad != null && gamepad.rightTrigger.ReadValue() > 0.4f) useHeld = true;
             state.UseToolHeld = useHeld;
 

@@ -20,8 +20,9 @@ namespace FicctModulo236.Interaction
         public bool CaptureCursor;           // True if mouse click requests cursor lock
         public bool ToggleHelp;              // True if help overlay toggle triggered this frame
         public bool ToggleInventory;         // Disabled modal toggle
-        public bool UseSelectedItem;         // True if pick up / use selected item triggered this frame (F)
-        public bool UseToolHeld;             // True while continuous tool action is held (LMB / F)
+        public bool UseSelectedItem;         // True on primary click / use action triggered this frame (Left Click)
+        public bool UseToolHeld;             // True while continuous tool action is held (Left Click)
+        public bool PickUpOrVehicle;         // True when F is pressed for item pickup or vehicle enter/exit
         public bool DropSelectedItem;        // True if drop selected item triggered this frame (Q)
         public int CycleInventoryDelta;      // -1 / +1 when cycling inventory quickbar
         public bool Respawn;                 // True if respawn to parking lot triggered this frame (R)

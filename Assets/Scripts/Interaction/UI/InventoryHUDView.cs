@@ -207,8 +207,8 @@ namespace FicctModulo236.Interaction
                     ? (selSlot.Charge > 0.001f ? $" <color=#34D399>[{Mathf.CeilToInt(selSlot.Charge * 100f)}%]</color>" : " <color=#F87171>[AGOTADO]</color>")
                     : string.Empty;
                 string actionTxt = selSlot != null && selSlot.HasCharge
-                    ? "[Clic Izq / F] Descargar · [Q] Soltar"
-                    : "[F] Usar · [Q] Soltar";
+                    ? "[Clic Izq] Descargar · [Q] Soltar"
+                    : "[Clic Izq] Usar · [Q] Soltar";
                 _hotbarCaption.text = $"<b>{selItem.DisplayName}</b>{chargeTxt} ({slots.Count}/{MaxHotbarSlots})  ·  <color=#CBD5E1>{actionTxt}</color>  ·  <color=#93C5FD>Rueda: Cambiar</color>";
             }
             else

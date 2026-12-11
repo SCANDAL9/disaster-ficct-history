@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "Tel\xE9fono Celular"
   description: "Tel\xE9fono personal del protagonista (objeto complementario para futura consulta de hora y objetivos)."
   category: 0
-  useHint: '[F] Consultar estado'
+  useHint: '[Clic Izq] Consultar estado'
   icon: {fileID: 0}
   accentColor: {r: 0.35, g: 0.65, b: 0.95, a: 1}
   worldPrefab: {fileID: 0}

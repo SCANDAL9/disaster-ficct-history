@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: FicctModulo236.Interaction::FicctModulo236.Interaction.InventoryItemDefinition
   itemId: mando_destruccion
   displayName: "Mando de Destrucci\xF3n"
-  description: "Mando remoto experimental con bot\xF3n rojo y antena. Al activarlo con [F] inicia la secuencia de destrucci\xF3n del M\xF3dulo 236."
+  description: "Mando remoto experimental con bot\xF3n rojo y antena. Al activarlo con Clic Izquierdo inicia la secuencia de destrucci\xF3n del M\xF3dulo 236."
   category: 0
-  useHint: "[F] Activar detonaci\xF3n del M\xF3dulo 236"
+  useHint: "[Clic Izq] Activar detonaci\xF3n del M\xF3dulo 236"
   icon: {fileID: 0}
   accentColor: {r: 0.92, g: 0.14, b: 0.14, a: 1}
   worldPrefab: {fileID: 0}

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "Linterna T\xE1ctica"
   description: "Linterna port\xE1til reutilizable para explorar zonas oscuras del M\xF3dulo 236."
   category: 0
-  useHint: '[F] Encender / Apagar'
+  useHint: '[Clic Izq] Encender / Apagar'
   icon: {fileID: 0}
   accentColor: {r: 0.95, g: 0.9, b: 0.45, a: 1}
   worldPrefab: {fileID: 0}

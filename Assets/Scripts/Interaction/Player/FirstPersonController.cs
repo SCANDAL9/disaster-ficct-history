@@ -323,6 +323,7 @@ namespace FicctModulo236.Interaction
                 return;
             }
 
+            bool wasCursorLocked = _view == null || _view.CursorLocked;
             if (_view != null && !_view.CursorLocked && input.CaptureCursor)
             {
                 _view.SetCursorLock(true);
@@ -347,31 +348,30 @@ namespace FicctModulo236.Interaction
                 _view.UpdateCamera(_locomotion.EyeHeight, _locomotion.WalkCycle, _locomotion.IsGrounded);
             }
 
-            // 4. Interaction (F for vehicles & item pickups, E for doors/elevators/targets)
+            // 4. Interaction (F for vehicles & item pickups, E for doors/elevators/NPCs/sedated creature)
             bool isVehicleTarget = _interaction != null && _interaction.CurrentTarget is EzerealDriveableVehicle;
             bool isPickupTarget = _interaction != null && _interaction.CurrentTarget is WorldItemPickup;
             if (_interaction != null && _view != null)
             {
                 bool interactTrigger = (isVehicleTarget || isPickupTarget)
-                    ? (input.UseSelectedItem || (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame))
+                    ? input.PickUpOrVehicle
                     : input.Interact;
                 _interaction.UpdateInteraction(_view.PlayerCamera, _view.IsThirdPerson, _view.ThirdPersonDistance, interactTrigger);
             }
 
-            // 5. Shortcuts & Inventory Quick Use (F) / Drop (Q) / Equipped Tool (LMB or F held)
+            // 5. Left Click to use/activate equipped objects & tools; Q to drop
             _alligatorCarry?.SyncPerspective(IsThirdPerson, _inVehicle);
             if (_equippedTools != null)
             {
-                bool allowToolUse = !isVehicleTarget && !isPickupTarget && (_view == null || _view.CursorLocked)
-                    && (_alligatorCarry == null || !_alligatorCarry.IsCarrying);
+                bool allowToolUse = wasCursorLocked && (_alligatorCarry == null || !_alligatorCarry.IsCarrying);
                 _equippedTools.Tick(allowToolUse && input.UseToolHeld, IsThirdPerson, _inVehicle);
             }
 
-            if (!isVehicleTarget && !isPickupTarget && input.UseSelectedItem)
+            if (wasCursorLocked && input.UseSelectedItem && (_alligatorCarry == null || !_alligatorCarry.IsCarrying))
             {
                 UseSelectedItem();
             }
-            else if (!isVehicleTarget && !isPickupTarget && input.ToggleFlashlight && !input.UseSelectedItem)
+            else if (!isVehicleTarget && !isPickupTarget && input.ToggleFlashlight && (_inventory == null || _inventory.SelectedItem == null || _inventory.SelectedItem.ItemId != "linterna"))
             {
                 ToggleFlashlight();
             }
@@ -496,6 +496,7 @@ namespace FicctModulo236.Interaction
                     }
                     if (ctrl.TriggerDestruction(new Vector3(0f, 8.5f, 16f), "MandoRemoto"))
                     {
+                        _equippedTools?.RemoteTool?.NotifyActivated();
                         _inventory.Notify("¡Mando activado! Iniciando destrucción del Módulo 236...", false);
                     }
                     else
@@ -509,8 +510,6 @@ namespace FicctModulo236.Interaction
                 }
                 return;
             }
-
-            ToggleFlashlight();
         }
 
         private void HandleShortcuts(PlayerInputState input)

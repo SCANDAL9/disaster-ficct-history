@@ -19,9 +19,9 @@ namespace FicctModulo236.Interaction
 
         public string PromptLabel => _neutralized
             ? $"{targetDisplayName} (Neutralizado)"
-            : $"<b>[F] Usar Tranquilizante</b> en {targetDisplayName}";
+            : $"<b>[Clic Izq] Usar Tranquilizante</b> en {targetDisplayName}";
 
-        public string UsePromptLabel => _neutralized ? string.Empty : $"[F] Neutralizar {targetDisplayName}";
+        public string UsePromptLabel => _neutralized ? string.Empty : $"[Clic Izq] Neutralizar {targetDisplayName}";
 
         public void Configure(string displayName, string itemId = "tranquilizante")
         {
@@ -39,7 +39,7 @@ namespace FicctModulo236.Interaction
             }
 
             if (inv != null && inv.HasItem(requiredItemId))
-                inv.Notify($"Selecciona el Tranquilizante [I] y presiona [F] para neutralizar.", false);
+                inv.Notify($"Selecciona el Tranquilizante y haz Clic Izquierdo para neutralizar.", false);
             else
                 inv?.Notify($"Necesitas un Tranquilizante ficticio para neutralizar a {targetDisplayName}.", true);
         }

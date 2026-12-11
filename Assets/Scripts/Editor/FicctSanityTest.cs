@@ -944,6 +944,20 @@ namespace FicctModulo236.Editor
                 var inv = playerGo.AddComponent<PlayerInventory>();
                 var extDef = InventoryItemDefinition.CreateRuntime("extintor", "Extintor", "Extintor", InventoryItemCategory.Reusable, "[F]", Color.red);
                 inv.AddItem(extDef, 1);
+                var equipCtrl = playerGo.AddComponent<EquippedToolController>();
+                var fpc = playerGo.GetComponent<FirstPersonController>();
+                equipCtrl.Initialize(fpc, inv);
+                inv.SelectItemById("extintor");
+                if (equipCtrl.ActiveTool == null || equipCtrl.ActiveTool.ItemId != "extintor")
+                    throw new Exception("[TEST FAIL] EquippedToolController did not equip extintor");
+
+                var remoteDef = InventoryItemDefinition.CreateRuntime("mando_destruccion", "Mando de Destrucción", "Botón rojo", InventoryItemCategory.Reusable, "[Clic Izq]", Color.red);
+                inv.AddItem(remoteDef, 1);
+                inv.SelectItemById("mando_destruccion");
+                if (equipCtrl.ActiveTool == null || equipCtrl.ActiveTool.ItemId != "mando_destruccion")
+                    throw new Exception("[TEST FAIL] EquippedToolController did not equip mando_destruccion");
+
+                inv.SelectItemById("extintor");
                 inv.SetItemCharge("extintor", 0.42f);
                 if (Mathf.Abs(inv.GetItemCharge("extintor") - 0.42f) > 0.001f)
                     throw new Exception("[TEST FAIL] SetItemCharge/GetItemCharge mismatch");

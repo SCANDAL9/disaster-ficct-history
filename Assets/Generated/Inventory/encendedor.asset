@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Encendedor
   description: "Encendedor met\xE1lico funcional. Necesario junto con materiales inflamables para iniciar el incendio ficticio."
   category: 2
-  useHint: '[F] Comprobar en punto de evento'
+  useHint: '[Clic Izq] Comprobar en punto de evento'
   icon: {fileID: 0}
   accentColor: {r: 0.95, g: 0.45, b: 0.15, a: 1}
   worldPrefab: {fileID: 0}

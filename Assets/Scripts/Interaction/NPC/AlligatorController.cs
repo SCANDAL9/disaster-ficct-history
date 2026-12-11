@@ -79,11 +79,11 @@ namespace FicctModulo236.Interaction.NPC
                 if (_state == AlligatorState.Dead) return $"{displayName} (Muerto)";
                 if (_state == AlligatorState.Sedated) return $"<b>[E] Recoger {displayName}</b> (Dormido)";
                 if (_state == AlligatorState.Carried) return string.Empty;
-                return $"<b>[F] Usar Tranquilizante</b> en {displayName}";
+                return $"<b>[Clic Izq] Usar Tranquilizante</b> en {displayName}";
             }
         }
 
-        public string UsePromptLabel => IsThreatening ? $"[F] Tranquilizar a {displayName}" : string.Empty;
+        public string UsePromptLabel => IsThreatening ? $"[Clic Izq] Tranquilizar a {displayName}" : string.Empty;
 
         private void OnEnable()
         {
@@ -212,7 +212,7 @@ namespace FicctModulo236.Interaction.NPC
             if (IsThreatening)
             {
                 if (inv != null && inv.HasItem("tranquilizante"))
-                    inv.Notify("Selecciona el Tranquilizante y pulsa [F] para dormir al caimán.", false);
+                    inv.Notify("Selecciona el Tranquilizante y haz Clic Izquierdo para dormir al caimán.", false);
                 else
                     inv?.Notify("¡Peligro! Necesitas el Tranquilizante para neutralizar al caimán.", true);
             }
