@@ -32,6 +32,8 @@ namespace FicctModulo236.Interaction
         private float _yaw;
         private float _pitch;
         private float _currentCamDist;
+        private float _knockdownBlend;
+        private float _fallRollDegrees;
         private bool _cursorLocked = true;
         private bool _thirdPerson;
         private bool _hasCinemachine;
@@ -227,22 +229,32 @@ namespace FicctModulo236.Interaction
                 }
                 else
                 {
-                    cinemachineCameraTarget.transform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+                    float pitchEffect = Mathf.Lerp(_pitch, Mathf.Clamp(_pitch + 18f, minPitch1st, maxPitch1st), _knockdownBlend);
+                    cinemachineCameraTarget.transform.localRotation = Quaternion.Euler(pitchEffect, 0f, _fallRollDegrees * _knockdownBlend);
                 }
             }
         }
 
-        public void UpdateCamera(float eyeHeight, float walkCycle, bool isGrounded)
+        public void UpdateCamera(float eyeHeight, float walkCycle, bool isGrounded, float knockdownBlend = 0f, float fallRollDegrees = 0f)
         {
-            float bob = (isGrounded && walkCycle > 0f) ? Mathf.Sin(walkCycle) * 0.035f : 0f;
+            _knockdownBlend = Mathf.Clamp01(knockdownBlend);
+            _fallRollDegrees = fallRollDegrees;
+            float bob = (isGrounded && walkCycle > 0f && _knockdownBlend <= 0.01f) ? Mathf.Sin(walkCycle) * 0.035f : 0f;
 
             if (cinemachineCameraTarget != null)
             {
-                float targetY = _thirdPerson ? thirdPersonHeight : (eyeHeight + bob);
+                float fpY = Mathf.Lerp(eyeHeight + bob, 0.30f, _knockdownBlend);
+                float tpY = Mathf.Lerp(thirdPersonHeight, 0.65f, _knockdownBlend);
+                float targetY = _thirdPerson ? tpY : fpY;
                 cinemachineCameraTarget.transform.localPosition = new Vector3(0f, targetY, 0f);
                 if (_thirdPerson)
                 {
                     cinemachineCameraTarget.transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+                }
+                else
+                {
+                    float pitchEffect = Mathf.Lerp(_pitch, Mathf.Clamp(_pitch + 18f, minPitch1st, maxPitch1st), _knockdownBlend);
+                    cinemachineCameraTarget.transform.localRotation = Quaternion.Euler(pitchEffect, 0f, _fallRollDegrees * _knockdownBlend);
                 }
             }
 
@@ -251,7 +263,8 @@ namespace FicctModulo236.Interaction
             {
                 if (_thirdPerson)
                 {
-                    Vector3 pivot = transform.position + Vector3.up * thirdPersonHeight;
+                    float tpY = Mathf.Lerp(thirdPersonHeight, 0.65f, _knockdownBlend);
+                    Vector3 pivot = transform.position + Vector3.up * tpY;
                     Quaternion camRot = Quaternion.Euler(_pitch, _yaw, 0f);
                     Vector3 desiredOffset = camRot * new Vector3(0f, 0f, -thirdPersonDistance);
 
@@ -268,8 +281,10 @@ namespace FicctModulo236.Interaction
                 }
                 else
                 {
-                    _cam.transform.localPosition = new Vector3(0f, eyeHeight + bob, 0f);
-                    _cam.transform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+                    float fpY = Mathf.Lerp(eyeHeight + bob, 0.30f, _knockdownBlend);
+                    float pitchEffect = Mathf.Lerp(_pitch, Mathf.Clamp(_pitch + 18f, minPitch1st, maxPitch1st), _knockdownBlend);
+                    _cam.transform.localPosition = new Vector3(0f, fpY, 0f);
+                    _cam.transform.localRotation = Quaternion.Euler(pitchEffect, 0f, _fallRollDegrees * _knockdownBlend);
                 }
             }
         }

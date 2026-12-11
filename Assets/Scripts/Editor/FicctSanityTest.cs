@@ -34,6 +34,7 @@ namespace FicctModulo236.Editor
             TestNpcHumansAndAlligatorSystem();
             TestFractureAndPyroUrpIntegration();
             TestFixDestructionControlsRoofAndWeapons();
+            TestPolishPropsFallPhysicsAndAlligator();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1244,6 +1245,76 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Flat concrete roof, Pyro emission multipliers, slot 1-4 selection, Flamethrower, FractureBlaster, and blaster wall reset verified.");
+        }
+
+        public static void TestPolishPropsFallPhysicsAndAlligator()
+        {
+            // 1. Verify all 11 pickups have composed visual hierarchies (no raw single cube/cylinder) and real scale extinguisher
+            var bay = GameObject.Find("Parqueo_Objetos_Inicio");
+            if (bay == null)
+                throw new Exception("[TEST FAIL] Parqueo_Objetos_Inicio missing");
+
+            var pickups = bay.GetComponentsInChildren<WorldItemPickup>(true);
+            if (pickups.Length < 11)
+                throw new Exception($"[TEST FAIL] Expected >= 11 detailed pickups in Parqueo_Objetos_Inicio, found {pickups.Length}");
+
+            foreach (var p in pickups)
+            {
+                var rends = p.GetComponentsInChildren<Renderer>(true);
+                if (rends.Length < 2)
+                    throw new Exception($"[TEST FAIL] Pickup {p.name} lacks composed detailed visual hierarchy (renderers={rends.Length})");
+                foreach (var r in rends)
+                {
+                    if (r.sharedMaterial == null || r.sharedMaterial.shader == null || !r.sharedMaterial.shader.name.Contains("Universal Render Pipeline"))
+                        throw new Exception($"[TEST FAIL] Pickup {p.name} renderer {r.name} not using URP shader");
+                }
+            }
+
+            var ext = GameObject.Find("Pickup_Extintor");
+            if (ext == null || ext.transform.localScale.y < 0.9f)
+                throw new Exception("[TEST FAIL] Pickup_Extintor missing or still scaled down instead of real 1:1 scale");
+
+            // 2. Verify hard-fall knockdown (>2m) blocks movement/jump and recovers cleanly
+            var tempFallHost = new GameObject("TempTest_FallHost");
+            try
+            {
+                var cc = tempFallHost.AddComponent<CharacterController>();
+                var loco = tempFallHost.AddComponent<PlayerLocomotion>();
+                loco.Initialize(cc);
+
+                if (loco.IsKnockedDown)
+                    throw new Exception("[TEST FAIL] PlayerLocomotion started knocked down unexpectedly");
+
+                loco.TriggerHardFall(3.2f, 10f);
+                if (!loco.IsKnockedDown || cc.height > 0.7f)
+                    throw new Exception($"[TEST FAIL] Hard fall (>2m) failed to enter prone knockdown (knocked={loco.IsKnockedDown}, h={cc.height})");
+
+                // Attempt to walk forward and jump while knocked down
+                Vector3 beforeMove = tempFallHost.transform.position;
+                loco.ProcessMovement(new Vector2(0f, 1f), true, false, true, null, false);
+                if (loco.CurrentSpeed > 0.01f || Vector3.Distance(beforeMove, tempFallHost.transform.position) > 0.05f)
+                    throw new Exception("[TEST FAIL] Player was able to walk/move while knocked down");
+
+                // Advance knockdown + recovery timers
+                loco.AdvanceFallTimersForTest(5.0f);
+                if (loco.IsKnockedDown || loco.IsRecoveringFromFall)
+                    throw new Exception("[TEST FAIL] PlayerLocomotion failed to recover from hard-fall knockdown");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tempFallHost);
+            }
+
+            // 3. Verify detailed AlligatorVisual rig (3 tail segments, 4 multi-jointed legs, scale texture)
+            var gator = GameObject.Find("NPC_Caiman_Campus")?.GetComponent<FicctModulo236.Interaction.NPC.AlligatorController>();
+            if (gator == null)
+                throw new Exception("[TEST FAIL] NPC_Caiman_Campus not found");
+
+            var vr = gator.transform.Find("VisualRoot");
+            if (vr == null || vr.Find("TorsoPivot/Tail_0/Tail_1/Tail_2") == null || vr.Find("TorsoPivot/Leg_0/LowerLeg_0") == null)
+                throw new Exception("[TEST FAIL] NPC_Caiman_Campus missing detailed 3-segment tail or multi-jointed leg hierarchy");
+
+            Debug.Log("[FICCT-TEST] PASSED: All 11 detailed pickups, real-scale extinguisher, >2m fall knockdown physics, and articulated alligator verified.");
         }
     }
 }

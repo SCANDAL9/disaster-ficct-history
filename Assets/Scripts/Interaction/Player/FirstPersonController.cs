@@ -171,6 +171,27 @@ namespace FicctModulo236.Interaction
             {
                 ApplyVehicleSeatedBones();
             }
+            else if (_locomotion != null && characterBody != null && characterBody.activeSelf)
+            {
+                float k = _locomotion.KnockdownBlend;
+                if (k > 0.01f)
+                {
+                    // Lay the character body prone on the ground during hard-fall knockdown
+                    characterBody.transform.localRotation = Quaternion.Slerp(
+                        Quaternion.identity,
+                        Quaternion.Euler(82f, 0f, _locomotion.FallRollDegrees * 0.45f),
+                        k);
+                    characterBody.transform.localPosition = Vector3.Lerp(
+                        Vector3.zero,
+                        new Vector3(0f, 0.14f, -0.35f),
+                        k);
+                }
+                else
+                {
+                    characterBody.transform.localPosition = Vector3.zero;
+                    characterBody.transform.localRotation = Quaternion.identity;
+                }
+            }
         }
 
         private void ApplyVehicleSeatedBones()
@@ -242,6 +263,8 @@ namespace FicctModulo236.Interaction
             _damageImpulse.ImpulseDefinition.ImpulseShape = Unity.Cinemachine.CinemachineImpulseDefinition.ImpulseShapes.Bump;
             _health.OnDamaged += HandlePlayerDamaged;
             _health.OnDied += HandlePlayerDied;
+            if (_locomotion != null)
+                _locomotion.OnHardFallLanded += HandleHardFallLanded;
             if (_inputProvider == null)
                 _inputProvider = GetComponent<IPlayerInputProvider>() ?? gameObject.AddComponent<UnifiedInputProvider>();
 
@@ -342,20 +365,27 @@ namespace FicctModulo236.Interaction
                 _locomotion.ProcessMovement(input.Move, input.Sprint, input.Crouch, input.Jump, activeCam, is3rd);
             }
 
-            // 3. Camera Positioning & Head Bob
+            // 3. Camera Positioning & Head Bob (with hard-fall ground tilt)
             if (_view != null && _locomotion != null)
             {
-                _view.UpdateCamera(_locomotion.EyeHeight, _locomotion.WalkCycle, _locomotion.IsGrounded);
+                _view.UpdateCamera(
+                    _locomotion.EyeHeight,
+                    _locomotion.WalkCycle,
+                    _locomotion.IsGrounded,
+                    _locomotion.KnockdownBlend,
+                    _locomotion.FallRollDegrees);
             }
+
+            bool isKnockedDown = _locomotion != null && _locomotion.IsKnockedDown;
 
             // 4. Interaction (F for vehicles & item pickups, E for doors/elevators/NPCs/sedated creature)
             bool isVehicleTarget = _interaction != null && _interaction.CurrentTarget is EzerealDriveableVehicle;
             bool isPickupTarget = _interaction != null && _interaction.CurrentTarget is WorldItemPickup;
             if (_interaction != null && _view != null)
             {
-                bool interactTrigger = (isVehicleTarget || isPickupTarget)
+                bool interactTrigger = !isKnockedDown && ((isVehicleTarget || isPickupTarget)
                     ? input.PickUpOrVehicle
-                    : input.Interact;
+                    : input.Interact);
                 _interaction.UpdateInteraction(_view.PlayerCamera, _view.IsThirdPerson, _view.ThirdPersonDistance, interactTrigger);
             }
 
@@ -363,15 +393,15 @@ namespace FicctModulo236.Interaction
             _alligatorCarry?.SyncPerspective(IsThirdPerson, _inVehicle);
             if (_equippedTools != null)
             {
-                bool allowToolUse = wasCursorLocked && (_alligatorCarry == null || !_alligatorCarry.IsCarrying);
+                bool allowToolUse = !isKnockedDown && wasCursorLocked && (_alligatorCarry == null || !_alligatorCarry.IsCarrying);
                 _equippedTools.Tick(allowToolUse && input.UseToolHeld, IsThirdPerson, _inVehicle);
             }
 
-            if (wasCursorLocked && input.UseSelectedItem && (_alligatorCarry == null || !_alligatorCarry.IsCarrying))
+            if (!isKnockedDown && wasCursorLocked && input.UseSelectedItem && (_alligatorCarry == null || !_alligatorCarry.IsCarrying))
             {
                 UseSelectedItem();
             }
-            else if (!isVehicleTarget && !isPickupTarget && input.ToggleFlashlight && (_inventory == null || _inventory.SelectedItem == null || _inventory.SelectedItem.ItemId != "linterna"))
+            else if (!isKnockedDown && !isVehicleTarget && !isPickupTarget && input.ToggleFlashlight && (_inventory == null || _inventory.SelectedItem == null || _inventory.SelectedItem.ItemId != "linterna"))
             {
                 ToggleFlashlight();
             }
@@ -548,6 +578,28 @@ namespace FicctModulo236.Interaction
                     TeleportTo(new Vector3(0f, BuildingSpec.FloorY(input.TeleportFloor) + 0.15f, 7.2f));
                 else if (input.TeleportFloor == 5)
                     TeleportTo(new Vector3(0f, 0.2f, -9.5f));
+            }
+        }
+
+        private void HandleHardFallLanded(float fallHeight, float impactSpeed)
+        {
+            if (_health == null || _health.IsDead) return;
+
+            float damage;
+            if (fallHeight <= 3.5f)
+                damage = Mathf.Lerp(6f, 15f, (fallHeight - 2.0f) / 1.5f);
+            else if (fallHeight <= 11.5f)
+                damage = Mathf.Lerp(15f, 85f, (fallHeight - 3.5f) / 8.0f);
+            else
+                damage = 85f + (fallHeight - 11.5f) * 8f;
+
+            _health.TakeDamage(damage, DamageType.Generic, transform.position, $"Caída desde {fallHeight:0.1f} m");
+            _inventory?.Notify($"¡Caída fuerte ({fallHeight:0.1f} m)!", true);
+
+            if (_damageImpulse != null)
+            {
+                float mag = Mathf.Clamp(fallHeight / 10f, 0.35f, 0.9f);
+                _damageImpulse.GenerateImpulseWithVelocity(new Vector3(0.2f, -1f, 0.1f) * mag);
             }
         }
 

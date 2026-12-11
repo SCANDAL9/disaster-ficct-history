@@ -51,9 +51,13 @@ namespace FicctModulo236.Interaction.NPC
         private AudioClip _biteClip;
 
         private Transform _visualRoot;
+        private Transform _torsoPivot;
+        private Transform _headPivot;
         private Transform[] _legs;
-        private Transform _tailPivot;
+        private Transform[] _lowerLegs;
+        private Transform[] _tailSegments;
         private Transform _jawPivot;
+        private float _attackLungeTimer;
 
         private AlligatorState _state = AlligatorState.Wander;
         private Vector3 _homePosition;
@@ -143,12 +147,45 @@ namespace FicctModulo236.Interaction.NPC
             var existing = transform.Find("VisualRoot");
             if (existing == null)
             {
-                var vr = AlligatorVisual.CreateModel(transform, out _legs, out _tailPivot, out _jawPivot);
-                _visualRoot = vr.transform;
+                var rig = AlligatorVisual.CreateDetailedModel(transform);
+                _visualRoot = rig.VisualRoot.transform;
+                _torsoPivot = rig.TorsoPivot;
+                _headPivot = rig.HeadPivot;
+                _legs = rig.Legs;
+                _lowerLegs = rig.LowerLegs;
+                _tailSegments = rig.TailSegments;
+                _jawPivot = rig.JawPivot;
             }
             else
             {
                 _visualRoot = existing;
+                _torsoPivot = existing.Find("TorsoPivot");
+                _headPivot = _torsoPivot != null ? _torsoPivot.Find("HeadPivot") : null;
+                _jawPivot = _headPivot != null ? _headPivot.Find("JawPivot") : existing.Find("JawPivot");
+
+                var legsList = new List<Transform>();
+                var lowerList = new List<Transform>();
+                for (int i = 0; i < 4; i++)
+                {
+                    var leg = _torsoPivot != null ? _torsoPivot.Find($"Leg_{i}") : existing.Find($"Leg_{i}");
+                    if (leg != null)
+                    {
+                        legsList.Add(leg);
+                        var low = leg.Find($"LowerLeg_{i}");
+                        if (low != null) lowerList.Add(low);
+                    }
+                }
+                _legs = legsList.ToArray();
+                _lowerLegs = lowerList.ToArray();
+
+                var tailList = new List<Transform>();
+                Transform cur = _torsoPivot;
+                for (int s = 0; s < 3 && cur != null; s++)
+                {
+                    cur = cur.Find($"Tail_{s}");
+                    if (cur != null) tailList.Add(cur);
+                }
+                _tailSegments = tailList.ToArray();
             }
             _anim.BindVisual(_visualRoot, GetComponentInChildren<Animator>(true));
         }
@@ -328,8 +365,14 @@ namespace FicctModulo236.Interaction.NPC
 
         private void Update()
         {
-            if (_state == AlligatorState.Dead || _state == AlligatorState.Sedated || _state == AlligatorState.Carried)
+            if (_state == AlligatorState.Carried)
                 return;
+
+            if (_state == AlligatorState.Sedated || _state == AlligatorState.Dead)
+            {
+                AnimateProvisionalQuadruped();
+                return;
+            }
 
             var player = Object.FindFirstObjectByType<FirstPersonController>();
             Transform playerTf = player != null ? player.transform : null;
@@ -449,7 +492,8 @@ namespace FicctModulo236.Interaction.NPC
                         if (Time.time - _lastAttackTime >= attackCooldown)
                         {
                             _lastAttackTime = Time.time;
-                            _jawOpenTimer = 0.35f;
+                            _jawOpenTimer = 0.42f;
+                            _attackLungeTimer = 0.25f;
                             _anim?.TriggerAttack();
                             if (_audio != null && _biteClip != null)
                                 _audio.PlayOneShot(_biteClip, 0.75f);
@@ -483,13 +527,58 @@ namespace FicctModulo236.Interaction.NPC
 
         private void AnimateProvisionalQuadruped()
         {
+            if (_state == AlligatorState.Sedated)
+            {
+                float breath = Mathf.Sin(Time.time * 1.6f) * 0.025f;
+                if (_torsoPivot != null)
+                {
+                    _torsoPivot.localPosition = Vector3.Lerp(_torsoPivot.localPosition, new Vector3(0f, 0.14f, 0f), Time.deltaTime * 6f);
+                    _torsoPivot.localScale = new Vector3(1f + breath * 0.8f, 1f + breath, 1f);
+                }
+                if (_headPivot != null)
+                    _headPivot.localRotation = Quaternion.Slerp(_headPivot.localRotation, Quaternion.Euler(8f, 12f, -6f), Time.deltaTime * 4f);
+                if (_jawPivot != null)
+                    _jawPivot.localRotation = Quaternion.Slerp(_jawPivot.localRotation, Quaternion.Euler(4f, 0f, 0f), Time.deltaTime * 4f);
+                return;
+            }
+
+            if (_state == AlligatorState.Dead)
+            {
+                if (_torsoPivot != null)
+                {
+                    _torsoPivot.localPosition = Vector3.Lerp(_torsoPivot.localPosition, new Vector3(0f, 0.13f, 0f), Time.deltaTime * 8f);
+                    _torsoPivot.localRotation = Quaternion.Slerp(_torsoPivot.localRotation, Quaternion.Euler(0f, 0f, 145f), Time.deltaTime * 6f);
+                }
+                return;
+            }
+
+            if (_torsoPivot != null)
+            {
+                _torsoPivot.localScale = Vector3.Lerp(_torsoPivot.localScale, Vector3.one, Time.deltaTime * 8f);
+                _torsoPivot.localRotation = Quaternion.Slerp(_torsoPivot.localRotation, Quaternion.identity, Time.deltaTime * 8f);
+            }
+
             float speed = (_agent != null && _agent.enabled) ? _agent.velocity.magnitude : 0f;
             _anim?.SetLocomotionSpeed(speed);
 
+            float lungeZ = 0f;
+            if (_attackLungeTimer > 0f)
+            {
+                _attackLungeTimer -= Time.deltaTime;
+                lungeZ = Mathf.Sin((_attackLungeTimer / 0.25f) * Mathf.PI) * 0.28f;
+            }
+            if (_torsoPivot != null)
+            {
+                float targetY = _state == AlligatorState.Chase ? 0.21f : 0.24f;
+                _torsoPivot.localPosition = Vector3.Lerp(_torsoPivot.localPosition, new Vector3(0f, targetY, lungeZ), Time.deltaTime * 12f);
+            }
+
             if (speed > 0.1f)
             {
-                _gaitPhase += Time.deltaTime * speed * 4.2f;
-                float swing = Mathf.Sin(_gaitPhase) * 24f;
+                _gaitPhase += Time.deltaTime * speed * 4.0f;
+                float swing = Mathf.Sin(_gaitPhase) * 26f;
+                float kneeFlex = Mathf.Max(0f, Mathf.Cos(_gaitPhase)) * 18f;
+
                 if (_legs != null && _legs.Length == 4)
                 {
                     _legs[0].localRotation = Quaternion.Euler(swing, 0f, 0f);
@@ -497,8 +586,35 @@ namespace FicctModulo236.Interaction.NPC
                     _legs[2].localRotation = Quaternion.Euler(-swing, 0f, 0f);
                     _legs[3].localRotation = Quaternion.Euler(swing, 0f, 0f);
                 }
-                if (_tailPivot != null)
-                    _tailPivot.localRotation = Quaternion.Euler(0f, Mathf.Sin(_gaitPhase * 0.7f) * 14f, 0f);
+                if (_lowerLegs != null && _lowerLegs.Length == 4)
+                {
+                    _lowerLegs[0].localRotation = Quaternion.Euler(-kneeFlex, 0f, 0f);
+                    _lowerLegs[1].localRotation = Quaternion.Euler(kneeFlex, 0f, 0f);
+                    _lowerLegs[2].localRotation = Quaternion.Euler(kneeFlex, 0f, 0f);
+                    _lowerLegs[3].localRotation = Quaternion.Euler(-kneeFlex, 0f, 0f);
+                }
+
+                // S-curve undulation across 3 tail segments + counter-swaying head
+                if (_tailSegments != null)
+                {
+                    for (int s = 0; s < _tailSegments.Length; s++)
+                    {
+                        if (_tailSegments[s] == null) continue;
+                        float amp = 11f + s * 5f;
+                        _tailSegments[s].localRotation = Quaternion.Euler(0f, Mathf.Sin(_gaitPhase * 0.85f - s * 0.85f) * amp, 0f);
+                    }
+                }
+                if (_headPivot != null)
+                    _headPivot.localRotation = Quaternion.Euler(0f, -Mathf.Sin(_gaitPhase * 0.85f) * 6f, 0f);
+            }
+            else if (_tailSegments != null)
+            {
+                // Subtle idle tail sway
+                for (int s = 0; s < _tailSegments.Length; s++)
+                {
+                    if (_tailSegments[s] == null) continue;
+                    _tailSegments[s].localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.time * 1.4f - s * 0.7f) * (3.5f + s * 2f), 0f);
+                }
             }
 
             if (_jawPivot != null)
@@ -506,7 +622,7 @@ namespace FicctModulo236.Interaction.NPC
                 if (_jawOpenTimer > 0f)
                 {
                     _jawOpenTimer -= Time.deltaTime;
-                    _jawPivot.localRotation = Quaternion.Euler(28f, 0f, 0f);
+                    _jawPivot.localRotation = Quaternion.Euler(40f, 0f, 0f);
                 }
                 else
                 {
