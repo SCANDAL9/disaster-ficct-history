@@ -100,13 +100,13 @@ namespace FicctModulo236.Destruction
             var pieces = new List<GameObject> { workGo };
             var rng = new System.Random(seed);
 
-            int cuts = Mathf.Clamp(planeCuts, 2, 5);
+            int cuts = Mathf.Clamp(planeCuts, 3, 5);
             for (int c = 0; c < cuts; c++)
             {
                 Vector3 cutPoint = worldBounds.center + new Vector3(
-                    Mathf.Lerp(-worldBounds.extents.x * 0.45f, worldBounds.extents.x * 0.45f, (float)rng.NextDouble()),
-                    Mathf.Lerp(-worldBounds.extents.y * 0.45f, worldBounds.extents.y * 0.45f, (float)rng.NextDouble()),
-                    Mathf.Lerp(-worldBounds.extents.z * 0.45f, worldBounds.extents.z * 0.45f, (float)rng.NextDouble()));
+                    Mathf.Lerp(-worldBounds.extents.x * 0.68f, worldBounds.extents.x * 0.68f, (float)rng.NextDouble()),
+                    Mathf.Lerp(-worldBounds.extents.y * 0.68f, worldBounds.extents.y * 0.68f, (float)rng.NextDouble()),
+                    Mathf.Lerp(-worldBounds.extents.z * 0.68f, worldBounds.extents.z * 0.68f, (float)rng.NextDouble()));
 
                 Vector3 cutNormal = new Vector3(
                     (float)rng.NextDouble() * 2f - 1f,

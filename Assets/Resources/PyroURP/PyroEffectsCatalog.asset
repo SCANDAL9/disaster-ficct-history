@@ -17,6 +17,7 @@ MonoBehaviour:
   campFirePrefab: {fileID: 6558822375320108386, guid: feb8a420a682290a1aa318aa51514064, type: 3}
   fireballPrefab: {fileID: 1393169999739114890, guid: e95687f3a33d3487baf333e5419e4615, type: 3}
   flamestrikePrefab: {fileID: 1846754667980301501, guid: 2556ff13532326bb788f174e07a9519b, type: 3}
+  flamethrowerPrefab: {fileID: 9103550797557431713, guid: 18bdb1bd5cee9efd2b33b0c03671427c, type: 3}
   explosionClips:
   - {fileID: 8300000, guid: 31dbe1f047a081845bd95a5b256ee829, type: 3}
   - {fileID: 8300000, guid: b57a5b81c8663e14bbf70a3cc6ff01ad, type: 3}

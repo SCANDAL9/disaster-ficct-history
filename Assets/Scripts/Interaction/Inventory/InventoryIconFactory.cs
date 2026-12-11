@@ -93,6 +93,22 @@ namespace FicctModulo236.Interaction
                 DrawCircle(tex, 32, 26, 7, new Color(0.92f, 0.12f, 0.12f, 1f));
                 DrawCircle(tex, 25, 39, 2, new Color(0.25f, 0.95f, 0.35f, 1f));
             }
+            else if (id.Contains("lanzallamas"))
+            {
+                // Tanque combustible rojo + boquilla y llama naranja/amarilla
+                DrawRect(tex, 12, 16, 16, 28, new Color(0.76f, 0.18f, 0.12f, 1f));
+                DrawRect(tex, 28, 28, 18, 6, new Color(0.22f, 0.24f, 0.27f, 1f));
+                DrawCircle(tex, 50, 32, 7, new Color(0.98f, 0.45f, 0.08f, 1f));
+                DrawCircle(tex, 49, 32, 4, new Color(1f, 0.86f, 0.22f, 1f));
+            }
+            else if (id.Contains("arma_destructora") || id.Contains("blaster"))
+            {
+                // Blaster cian-acero con nucleo de energia brillante
+                DrawRect(tex, 14, 24, 34, 10, new Color(0.20f, 0.26f, 0.34f, 1f));
+                DrawRect(tex, 18, 12, 8, 14, new Color(0.14f, 0.16f, 0.20f, 1f));
+                DrawRect(tex, 28, 27, 16, 4, new Color(0.15f, 0.85f, 1f, 1f));
+                DrawCircle(tex, 50, 29, 5, new Color(0.45f, 0.95f, 1f, 1f));
+            }
             else
             {
                 DrawCircle(tex, 32, 32, 14, fg);

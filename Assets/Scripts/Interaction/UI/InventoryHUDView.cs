@@ -209,7 +209,7 @@ namespace FicctModulo236.Interaction
                 string actionTxt = selSlot != null && selSlot.HasCharge
                     ? "[Clic Izq] Descargar · [Q] Soltar"
                     : "[Clic Izq] Usar · [Q] Soltar";
-                _hotbarCaption.text = $"<b>{selItem.DisplayName}</b>{chargeTxt} ({slots.Count}/{MaxHotbarSlots})  ·  <color=#CBD5E1>{actionTxt}</color>  ·  <color=#93C5FD>Rueda: Cambiar</color>";
+                _hotbarCaption.text = $"<b>{selItem.DisplayName}</b>{chargeTxt} ({slots.Count}/{MaxHotbarSlots})  ·  <color=#CBD5E1>{actionTxt}</color>  ·  <color=#93C5FD>[1–4] o Rueda: Cambiar</color>";
             }
             else
             {

@@ -85,9 +85,9 @@ namespace FicctModulo236.Destruction
             {
                 var ps = _flameSystems[i];
                 if (ps == null) continue;
-                _baseFlameRates[i] = Mathf.Max(1f, ps.emission.rateOverTime.constant);
-                _baseFlameMinSizes[i] = Mathf.Max(0.05f, ps.main.startSize.constantMin);
-                _baseFlameMaxSizes[i] = Mathf.Max(_baseFlameMinSizes[i], ps.main.startSize.constantMax);
+                _baseFlameRates[i] = Mathf.Max(0.25f, ps.emission.rateOverTimeMultiplier);
+                _baseFlameMinSizes[i] = Mathf.Max(0.1f, ps.main.startSizeMultiplier);
+                _baseFlameMaxSizes[i] = _baseFlameMinSizes[i];
             }
 
             _baseSmokeRates = new float[_smokeSystems.Length];
@@ -95,7 +95,7 @@ namespace FicctModulo236.Destruction
             {
                 var ps = _smokeSystems[i];
                 if (ps == null) continue;
-                _baseSmokeRates[i] = Mathf.Max(1f, ps.emission.rateOverTime.constant);
+                _baseSmokeRates[i] = Mathf.Max(0.25f, ps.emission.rateOverTimeMultiplier);
             }
 
             _extinguishCollider = GetComponent<SphereCollider>();
@@ -221,11 +221,9 @@ namespace FicctModulo236.Destruction
                 var ps = _flameSystems[i];
                 if (ps == null) continue;
                 var em = ps.emission;
-                em.rateOverTime = _baseFlameRates[i] * _intensity;
+                em.rateOverTimeMultiplier = _baseFlameRates[i] * _intensity;
                 var main = ps.main;
-                main.startSize = new ParticleSystem.MinMaxCurve(
-                    _baseFlameMinSizes[i] * Mathf.Lerp(0.15f, 1f, _intensity),
-                    _baseFlameMaxSizes[i] * Mathf.Lerp(0.15f, 1f, _intensity));
+                main.startSizeMultiplier = _baseFlameMinSizes[i] * Mathf.Lerp(0.20f, 1f, _intensity);
 
                 if (IsBurning && !ps.isPlaying) ps.Play();
                 else if (!IsBurning && ps.isPlaying) ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
@@ -236,7 +234,7 @@ namespace FicctModulo236.Destruction
                 var ps = _smokeSystems[i];
                 if (ps == null) continue;
                 var em = ps.emission;
-                em.rateOverTime = IsBurning
+                em.rateOverTimeMultiplier = IsBurning
                     ? _baseSmokeRates[i] * Mathf.Lerp(0.45f, 1f, _intensity)
                     : (_smokePostActive ? _baseSmokeRates[i] * 0.45f : 0f);
                 if ((IsBurning || _smokePostActive) && !ps.isPlaying) ps.Play();

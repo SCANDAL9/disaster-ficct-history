@@ -389,6 +389,11 @@ namespace FicctModulo236.Interaction
                 }
             }
 
+            if (input.SelectSlotIndex >= 0 && _inventory != null)
+            {
+                _inventory.SelectIndex(input.SelectSlotIndex);
+            }
+
             if (input.CycleInventoryDelta != 0 && _inventory != null)
             {
                 _inventory.CycleSelection(input.CycleInventoryDelta);

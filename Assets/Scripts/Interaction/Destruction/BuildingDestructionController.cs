@@ -34,7 +34,7 @@ namespace FicctModulo236.Destruction
         private Coroutine _sequenceRoutine;
 
         public DestructionPhase CurrentPhase => _phase;
-        public bool IsDestroyedOrActive => _phase != DestructionPhase.Intact;
+        public bool IsDestroyedOrActive => _phase != DestructionPhase.Intact || _hiddenParts.Count > 0;
 
         public event Action<string> OnDestructionStarted;
         public event Action<DestructionPhase> OnPhaseChanged;
@@ -139,15 +139,17 @@ namespace FicctModulo236.Destruction
             // Phase 2: Initial Impact (1.1s - 3.0s) - Roof, towers & Floor 4
             SetPhase(DestructionPhase.InitialImpact);
             Vector3 roofCenter = new Vector3(0f, 17.5f, 16f);
-            _vfx.SpawnExplosion(roofCenter + new Vector3(-4f, 0f, -6f), 1.45f, true);
+            _vfx.SpawnExplosion(roofCenter + new Vector3(-5f, 0f, -8f), 2.3f, true);
+            _vfx.SpawnExplosion(roofCenter + new Vector3(5f, 0.5f, 14f), 2.1f, true);
             _audio.PlayExplosion(roofCenter, 1.0f, 0.95f);
-            _audio.PlayGlassShatter(roofCenter, 0.8f, 1.0f);
+            _audio.PlayGlassShatter(roofCenter, 0.85f, 1.0f);
             ApplyExplosionDamage(roofCenter, defaultExplosionRadius, defaultExplosionMaxDamage * 0.75f);
-            GenerateCameraShake(0.85f);
+            GenerateCameraShake(0.95f);
 
             yield return new WaitForSeconds(0.55f);
 
-            _vfx.SpawnExplosion(new Vector3(4.5f, 15.0f, 22f), 1.35f, true);
+            _vfx.SpawnExplosion(new Vector3(4.5f, 15.0f, 22f), 2.4f, true);
+            _vfx.SpawnExplosion(new Vector3(-4.5f, 15.5f, 34f), 2.2f, true);
             _audio.PlayExplosion(new Vector3(4.5f, 15.0f, 22f), 0.95f, 1.08f);
             if (_fractureBridge != null)
                 StartCoroutine(_fractureBridge.FracturePartSubsetCoroutine(buildingContentRoot, "RoofAndTowers", origin, 12f, _debris, _debris.ConcreteCutMaterial, maxTargets: 4, planeCutsPerTarget: 4));
@@ -163,8 +165,8 @@ namespace FicctModulo236.Destruction
 
             // Floor 3 + FrontFacade
             Vector3 f3Pos = new Vector3(-2f, 11.5f, 14f);
-            _vfx.SpawnExplosion(f3Pos, 1.6f, true);
-            _vfx.SpawnExplosion(new Vector3(3f, 12.0f, 24f), 1.25f, true);
+            _vfx.SpawnExplosion(f3Pos, 2.6f, true);
+            _vfx.SpawnExplosion(new Vector3(3f, 12.0f, 28f), 2.3f, true);
             _audio.PlayExplosion(f3Pos, 1.0f, 0.88f);
             _audio.PlayGlassShatter(f3Pos, 0.85f, 0.92f);
             ApplyExplosionDamage(f3Pos, defaultExplosionRadius, defaultExplosionMaxDamage * 0.9f);
@@ -179,8 +181,9 @@ namespace FicctModulo236.Destruction
 
             // Floor 2 + SideFacades_BriseSoleil
             Vector3 f2Pos = new Vector3(2f, 8.0f, 18f);
-            _vfx.SpawnExplosion(f2Pos, 1.7f, true);
-            _vfx.SpawnExplosion(new Vector3(-5f, 8.5f, 8f), 1.35f, true);
+            _vfx.SpawnExplosion(f2Pos, 2.7f, true);
+            _vfx.SpawnExplosion(new Vector3(-5f, 8.5f, 6f), 2.4f, true);
+            _vfx.SpawnExplosion(new Vector3(4f, 8.2f, 36f), 2.2f, true);
             _audio.PlayExplosion(f2Pos, 1.0f, 0.82f);
             ApplyExplosionDamage(f2Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
             HidePartByName("Floor_2");
@@ -192,7 +195,8 @@ namespace FicctModulo236.Destruction
 
             // Floor 1 + RearFacade
             Vector3 f1Pos = new Vector3(0f, 4.5f, 20f);
-            _vfx.SpawnExplosion(f1Pos, 1.65f, true);
+            _vfx.SpawnExplosion(f1Pos, 2.75f, true);
+            _vfx.SpawnExplosion(new Vector3(-3f, 4.5f, 40f), 2.3f, true);
             _audio.PlayExplosion(f1Pos, 1.0f, 0.78f);
             _audio.PlayGlassShatter(f1Pos, 0.8f, 1.05f);
             ApplyExplosionDamage(f1Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
@@ -205,13 +209,14 @@ namespace FicctModulo236.Destruction
 
             yield return new WaitForSeconds(1.35f);
 
-            // Phase 4: Collapse (7.5s - 11.2s) - Structural frame, slabs, elevator, stairs, Floor 0
+            // Phase 4: Collapse (7.5s - 11.2s) - Structural frame, slabs, elevator, stairs, Floor 0 & full shell cleanup
             SetPhase(DestructionPhase.Collapse);
-            Vector3 basePos = new Vector3(0f, 1.8f, 16f);
+            Vector3 basePos = new Vector3(0f, 2.2f, 16f);
             _audio.PlayStructuralCollapse(basePos, 1.0f);
-            _vfx.SpawnExplosion(basePos + new Vector3(-3f, 0.5f, -4f), 1.85f, false);
-            _vfx.SpawnExplosion(basePos + new Vector3(4f, 0.5f, 8f), 1.6f, false);
-            _vfx.SpawnGroundDustWave(new Vector3(0f, 0f, 16f), 28f);
+            _vfx.SpawnExplosion(basePos + new Vector3(-4f, 1.0f, -6f), 3.0f, false);
+            _vfx.SpawnExplosion(basePos + new Vector3(4f, 1.0f, 10f), 2.8f, false);
+            _vfx.SpawnExplosion(basePos + new Vector3(0f, 1.2f, 24f), 2.7f, false);
+            _vfx.SpawnGroundDustWave(new Vector3(0f, 0f, 16f), 42f);
             ApplyExplosionDamage(basePos, defaultExplosionRadius * 1.25f, defaultExplosionMaxDamage * 1.15f);
             if (_fractureBridge != null)
                 StartCoroutine(_fractureBridge.FracturePartSubsetCoroutine(buildingContentRoot, "StructuralConcreteFrame", basePos, 11f, _debris, _debris.ConcreteCutMaterial, maxTargets: 6, planeCutsPerTarget: 4));
@@ -221,6 +226,8 @@ namespace FicctModulo236.Destruction
             HidePartByName("ElevatorCore");
             HidePartByName("Staircases");
             HidePartByName("Floor_0");
+            HidePartByName("ExteriorShell");
+            HidePartByName("InteriorBuilding");
 
             _debris.SpawnFloorCollapseDebris(0, basePos, new Vector3(9.5f, 1.4f, 17f), basePos, 11f);
             _debris.SpawnRuinsCore(Vector3.zero);
@@ -245,6 +252,16 @@ namespace FicctModulo236.Destruction
                     t.gameObject.SetActive(false);
                     _hiddenParts.Add(t.gameObject);
                 }
+            }
+        }
+
+        public void RegisterExternallyHiddenPart(GameObject part)
+        {
+            if (part != null && part.activeSelf)
+            {
+                part.SetActive(false);
+                if (!_hiddenParts.Contains(part))
+                    _hiddenParts.Add(part);
             }
         }
 

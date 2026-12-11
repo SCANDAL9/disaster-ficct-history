@@ -143,6 +143,7 @@ namespace FicctModulo236.Editor
             catalog.campFirePrefab = CreateManagedPrefabVariant("CampFire", matMap, stripPyroScripts: true);
             catalog.fireballPrefab = CreateManagedPrefabVariant("Fireball", matMap, stripPyroScripts: false);
             catalog.flamestrikePrefab = CreateManagedPrefabVariant("Flamestrike", matMap, stripPyroScripts: false);
+            catalog.flamethrowerPrefab = CreateManagedPrefabVariant("Flamethrower", matMap, stripPyroScripts: true);
 
             var explosions = new List<AudioClip>();
             var fireLoops = new List<AudioClip>();
@@ -168,7 +169,7 @@ namespace FicctModulo236.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            return $"Converted {convertedCount} materials to URP, built 5 prefab variants, and registered {explosions.Count} explosion + {fireLoops.Count} fire loop + {fireShoots.Count} shoot audio clips.";
+            return $"Converted {convertedCount} materials to URP, built 6 prefab variants, and registered {explosions.Count} explosion + {fireLoops.Count} fire loop + {fireShoots.Count} shoot audio clips.";
         }
 
         private static GameObject CreateManagedPrefabVariant(string prefabName, Dictionary<Material, Material> matMap, bool stripPyroScripts)
@@ -214,6 +215,16 @@ namespace FicctModulo236.Editor
                 foreach (Transform t in temp.GetComponentsInChildren<Transform>(true))
                 {
                     t.gameObject.layer = 0;
+                }
+
+                if (prefabName == "Flamethrower")
+                {
+                    // Prevent flamethrower loops from emitting while idle in hand before Left Click
+                    foreach (var ps in temp.GetComponentsInChildren<ParticleSystem>(true))
+                    {
+                        var main = ps.main;
+                        main.playOnAwake = false;
+                    }
                 }
 
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(temp, dstPath);

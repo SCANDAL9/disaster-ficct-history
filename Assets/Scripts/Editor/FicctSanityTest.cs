@@ -33,6 +33,7 @@ namespace FicctModulo236.Editor
             TestPhase2InteractiveHazardsAndExtinguisher();
             TestNpcHumansAndAlligatorSystem();
             TestFractureAndPyroUrpIntegration();
+            TestFixDestructionControlsRoofAndWeapons();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1142,6 +1143,107 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: FireLayer, PyroParticles URP catalog & shaders, and EzySliceFractureBridge verified.");
+        }
+
+        public static void TestFixDestructionControlsRoofAndWeapons()
+        {
+            // 1. Flat rectangular roof: pitched tinglado pieces must NOT exist, flat roof decks & towers MUST exist
+            string[] forbiddenTinglado = { "Roof_LeftSlope", "Roof_RightSlope", "RoofRidgeCap", "FrontGableInfill", "RearGableInfill" };
+            foreach (var bad in forbiddenTinglado)
+            {
+                if (GameObject.Find(bad) != null)
+                    throw new Exception($"[TEST FAIL] Forbidden pitched tinglado object '{bad}' still present in scene");
+            }
+            if (GameObject.Find("FlatRoof_RearDeck") == null || GameObject.Find("FlatRoof_FrontDeck") == null || GameObject.Find("Tower_ElevatorMachineRoom") == null)
+                throw new Exception("[TEST FAIL] Flat rectangular FICCT roof deck or rooftop tower missing in ExteriorShell");
+
+            // 2. PyroEffectsCatalog Flamethrower_URP + playOnAwake=false + InteractiveFireHazard multiplier preservation
+            var catalog = FicctModulo236.Destruction.PyroEffectsCatalog.LoadDefault();
+            if (catalog == null || catalog.flamethrowerPrefab == null)
+                throw new Exception("[TEST FAIL] PyroEffectsCatalog.flamethrowerPrefab missing");
+
+            foreach (var ps in catalog.flamethrowerPrefab.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (ps.main.playOnAwake)
+                    throw new Exception($"[TEST FAIL] Flamethrower_URP ParticleSystem {ps.name} must have playOnAwake=false");
+            }
+
+            var tempFireHost = UnityEngine.Object.Instantiate(catalog.smallFiresPrefab);
+            try
+            {
+                var hazard = tempFireHost.AddComponent<FicctModulo236.Destruction.InteractiveFireHazard>();
+                var systems = tempFireHost.GetComponentsInChildren<ParticleSystem>(true);
+                hazard.InitializeMulti(systems, null, null, null, 1.0f);
+                hazard.ApplyExtinguish(0.35f);
+                if (!hazard.IsBurning || hazard.Intensity >= 0.9f || hazard.Intensity <= 0.1f)
+                    throw new Exception($"[TEST FAIL] InteractiveFireHazard partial extinguish failed (intensity={hazard.Intensity})");
+
+                // Ensure at least one particle system still has positive emission rateOverTimeMultiplier
+                bool anyPositiveRate = false;
+                foreach (var ps in systems)
+                {
+                    if (ps.emission.rateOverTimeMultiplier > 0.05f) { anyPositiveRate = true; break; }
+                }
+                if (!anyPositiveRate)
+                    throw new Exception("[TEST FAIL] InteractiveFireHazard zeroed out curve/multiplier emission unexpectedly");
+
+                hazard.ApplyExtinguish(5.0f);
+                if (hazard.IsBurning)
+                    throw new Exception("[TEST FAIL] InteractiveFireHazard failed to extinguish after full suppression");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tempFireHost);
+            }
+
+            // 3. Pickups, slot selection & tool equip + RegisterExternallyHiddenPart restoration
+            if (GameObject.Find("Pickup_Lanzallamas") == null || GameObject.Find("Pickup_ArmaDestructora") == null)
+                throw new Exception("[TEST FAIL] Pickup_Lanzallamas or Pickup_ArmaDestructora missing from Parqueo_Objetos_Inicio");
+
+            var tempEquipHost = new GameObject("TempTest_WeaponEquipHost");
+            var tempWallTarget = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                var inv = tempEquipHost.AddComponent<PlayerInventory>();
+                var equip = tempEquipHost.AddComponent<EquippedToolController>();
+                var fpAnchor = new GameObject("FP").transform;
+                var tpAnchor = new GameObject("TP").transform;
+                fpAnchor.SetParent(tempEquipHost.transform);
+                tpAnchor.SetParent(tempEquipHost.transform);
+                equip.Initialize(null, inv);
+                equip.SetAnchors(fpAnchor, tpAnchor);
+
+                var flameDef = InventoryItemDefinition.CreateRuntime("lanzallamas", "Lanzallamas", "Fire", InventoryItemCategory.Reusable, "[Clic Izq]", Color.yellow);
+                var blasterDef = InventoryItemDefinition.CreateRuntime("arma_destructora", "Arma Destructora", "Fracture", InventoryItemCategory.Reusable, "[Clic Izq]", Color.cyan);
+                inv.AddItem(flameDef, 1);
+                inv.AddItem(blasterDef, 1);
+
+                inv.SelectIndex(0);
+                if (equip.ActiveTool == null || equip.ActiveTool.ItemId != "lanzallamas")
+                    throw new Exception("[TEST FAIL] Selecting slot 0 failed to equip lanzallamas");
+
+                inv.SelectIndex(1);
+                if (equip.ActiveTool == null || equip.ActiveTool.ItemId != "arma_destructora")
+                    throw new Exception("[TEST FAIL] Selecting slot 1 failed to equip arma_destructora");
+
+                var bdc = tempEquipHost.AddComponent<FicctModulo236.Destruction.BuildingDestructionController>();
+                bdc.RegisterExternallyHiddenPart(tempWallTarget);
+                if (tempWallTarget.activeSelf || !bdc.IsDestroyedOrActive)
+                    throw new Exception("[TEST FAIL] RegisterExternallyHiddenPart failed to track/hide shot architectural piece");
+                if (bdc.CurrentPhase != FicctModulo236.Destruction.DestructionPhase.Intact)
+                    throw new Exception("[TEST FAIL] RegisterExternallyHiddenPart should not lock CurrentPhase out of Intact");
+
+                bdc.ResetBuilding();
+                if (!tempWallTarget.activeSelf || bdc.IsDestroyedOrActive)
+                    throw new Exception("[TEST FAIL] BuildingDestructionController.ResetBuilding failed to restore shot architectural piece");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tempWallTarget);
+                UnityEngine.Object.DestroyImmediate(tempEquipHost);
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Flat concrete roof, Pyro emission multipliers, slot 1-4 selection, Flamethrower, FractureBlaster, and blaster wall reset verified.");
         }
     }
 }

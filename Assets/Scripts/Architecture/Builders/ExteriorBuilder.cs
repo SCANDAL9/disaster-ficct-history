@@ -468,42 +468,34 @@ namespace FicctModulo236.Architecture
         {
             GameObject roof = MeshHelper.CreateGroup("RoofAndTowers", parent);
             float baseRoofY = BuildingSpec.RoofEaveY;
-            float halfW = BuildingSpec.HalfWidth - 0.70f;
-            float len = BuildingSpec.BuildingLength - BuildingSpec.FrontZMin - 1.5f;
+            float hw = BuildingSpec.HalfWidth;
+            float len = BuildingSpec.BuildingLength - BuildingSpec.FrontZMin;
             float centerZ = (BuildingSpec.FrontZMin + BuildingSpec.BuildingLength) * 0.5f;
 
-            float slopeAngle = 11.5f;
-            float slopeWidth = halfW / Mathf.Cos(slopeAngle * Mathf.Deg2Rad) + 0.2f;
-            float panelCenterY = baseRoofY + 0.90f;
+            // Flat rectangular FICCT roof deck border flush with rectangular cornice (no pitched tinglado)
+            float bandW = 0.72f;
+            float bandH = 0.24f;
+            float deckY = baseRoofY - 0.05f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                MeshHelper.CreateBox($"FlatRoof_SideCap_{(side < 0 ? "L" : "R")}", roof.transform,
+                    new Vector3(side * (hw - bandW * 0.5f), deckY, centerZ),
+                    new Vector3(bandW, bandH, len), _mats.WhiteConcrete);
+            }
 
-            MeshHelper.CreateSlopedPanel("Roof_LeftSlope", roof.transform,
-                new Vector3(-halfW * 0.5f, panelCenterY, centerZ),
-                new Vector3(slopeWidth, 0.14f, len),
-                new Vector3(0f, 0f, slopeAngle), _mats.CorrugatedRoof);
+            // Flat rectangular roof waterproofing deck covering Slab_Ceiling_F4 cleanly (with openings left free around stair/elevator shafts via perimeter strips)
+            MeshHelper.CreateBox("FlatRoof_RearDeck", roof.transform,
+                new Vector3(0f, deckY, (12.6f + BuildingSpec.BuildingLength) * 0.5f),
+                new Vector3(BuildingSpec.BuildingWidth - 1.2f, 0.16f, BuildingSpec.BuildingLength - 12.6f),
+                _mats.PorticoGray);
+            MeshHelper.CreateBox("FlatRoof_FrontDeck", roof.transform,
+                new Vector3(0f, deckY, (BuildingSpec.FrontZMin + 5.5f) * 0.5f),
+                new Vector3(BuildingSpec.BuildingWidth - 1.2f, 0.16f, 5.5f - BuildingSpec.FrontZMin),
+                _mats.PorticoGray);
 
-            MeshHelper.CreateSlopedPanel("Roof_RightSlope", roof.transform,
-                new Vector3(halfW * 0.5f, panelCenterY, centerZ),
-                new Vector3(slopeWidth, 0.14f, len),
-                new Vector3(0f, 0f, -slopeAngle), _mats.CorrugatedRoof);
-
-            // Ridge cap along center of roof
-            MeshHelper.CreateBox("RoofRidgeCap", roof.transform,
-                new Vector3(0f, baseRoofY + 1.88f, centerZ),
-                new Vector3(0.45f, 0.14f, len), _mats.AluminumMetal, false);
-
-            // Close front & rear parapet gable gaps behind the coral-red beams (photo 7)
-            MeshHelper.CreateBox("FrontGableInfill", roof.transform,
-                new Vector3(0f, baseRoofY + 0.55f, BuildingSpec.FrontZMin + BuildingSpec.RedFrameDepth + 0.15f),
-                new Vector3(BuildingSpec.BuildingWidth - 1.4f, 1.4f, 0.30f), _mats.WhiteConcrete);
-            MeshHelper.CreateBox("RearGableInfill", roof.transform,
-                new Vector3(0f, baseRoofY + 0.55f, BuildingSpec.BuildingLength - BuildingSpec.RedFrameDepth - 0.15f),
-                new Vector3(BuildingSpec.BuildingWidth - 1.4f, 1.4f, 0.30f), _mats.WhiteConcrete);
-
-            // Concrete rooftop elevator machine room (photo 7) over elevators (X = 3.45..5.60, Z = 6.80..12.30)
+            // Concrete rooftop elevator machine room & rear stair bulkhead
             BuildRoofTower(roof.transform, "Tower_ElevatorMachineRoom",
                 new Vector3(4.5f, baseRoofY + 1.85f, 9.55f), new Vector3(3.4f, 3.7f, 5.5f));
-            // Note: Tower_MainStairBulkhead is built functionally by CirculationBuilder over the main stairs (X < 0)
-            // with an interior stairway arrival, landing, and wooden access door onto the roof.
             BuildRoofTower(roof.transform, "Tower_RearBulkhead",
                 new Vector3(0f, baseRoofY + 1.35f, 45.8f), new Vector3(3.4f, 2.7f, 5.0f));
         }

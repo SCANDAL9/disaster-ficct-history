@@ -20,9 +20,9 @@ namespace FicctModulo236.Interaction
             "<color=#93C5FD><b>Movimiento:</b></color> WASD / Stick Izq   ·   <color=#93C5FD><b>Correr:</b></color> Shift / L1   ·   <color=#93C5FD><b>Saltar:</b></color> Espacio / Cruz\n" +
             "<color=#93C5FD><b>Cámara:</b></color> Ratón / Stick Der   ·   <color=#93C5FD><b>Agacharse:</b></color> C / Ctrl / Círculo\n" +
             "<color=#93C5FD><b>Vista (1ra/3ra):</b></color> <b>[V]</b> / R1   ·   <color=#93C5FD><b>Puertas / Ascensor / NPC:</b></color> <b>[E]</b>   ·   <color=#93C5FD><b>Recoger / Vehículo:</b></color> <b>[F]</b>\n" +
-            "<color=#93C5FD><b>Usar / Accionar Objeto:</b></color> <b>Clic Izquierdo</b>   ·   <color=#93C5FD><b>Soltar / Depositar:</b></color> <b>[Q]</b>\n" +
+            "<color=#93C5FD><b>Usar / Accionar Objeto:</b></color> <b>Clic Izquierdo</b>   ·   <color=#93C5FD><b>Cambiar Objeto:</b></color> <b>[1–4] / Rueda</b>   ·   <color=#93C5FD><b>Soltar:</b></color> <b>[Q]</b>\n" +
             "<color=#93C5FD><b>Camioneta Eléctrica:</b></color> WASD Conducir  ·  Espacio Freno  ·  [V] Cámara  ·  [F] Salir\n" +
-            "<color=#93C5FD><b>Menú / Opciones:</b></color> ESC / Start   ·   <color=#93C5FD><b>Texturas:</b></color> T   ·   <color=#93C5FD><b>Atajos piso:</b></color> 0–4 (P0..4) | 5 (Ext)";
+            "<color=#93C5FD><b>Menú / Opciones:</b></color> ESC / Start   ·   <color=#93C5FD><b>Texturas:</b></color> T   ·   <color=#93C5FD><b>Atajos piso:</b></color> Shift+0..4 | Shift+5 (Ext)";
 
         private FirstPersonController _controller;
         private bool _showHelp;

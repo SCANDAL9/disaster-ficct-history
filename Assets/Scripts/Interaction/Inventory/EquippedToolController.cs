@@ -30,6 +30,8 @@ namespace FicctModulo236.Interaction
 
         private FireExtinguisherTool _extinguisherTool;
         private RemoteDetonatorTool _remoteTool;
+        private FlamethrowerTool _flamethrowerTool;
+        private FractureBlasterTool _blasterTool;
 
         public IEquippedTool ActiveTool => _activeTool;
         public RemoteDetonatorTool RemoteTool => _remoteTool;
@@ -76,6 +78,13 @@ namespace FicctModulo236.Interaction
             }
         }
 
+        public void SetAnchors(Transform fpAnchor, Transform tpAnchor)
+        {
+            _fpAnchor = fpAnchor;
+            _tpAnchor = tpAnchor;
+            SyncEquippedTool();
+        }
+
         public void SyncEquippedTool()
         {
             EnsureAnchors();
@@ -102,6 +111,20 @@ namespace FicctModulo236.Interaction
                 if (_remoteTool == null)
                     _remoteTool = GetComponent<RemoteDetonatorTool>() ?? gameObject.AddComponent<RemoteDetonatorTool>();
                 _activeTool = _remoteTool;
+                _activeTool.OnEquip(_inventory, _fpAnchor, _tpAnchor);
+            }
+            else if (nextId == "lanzallamas")
+            {
+                if (_flamethrowerTool == null)
+                    _flamethrowerTool = GetComponent<FlamethrowerTool>() ?? gameObject.AddComponent<FlamethrowerTool>();
+                _activeTool = _flamethrowerTool;
+                _activeTool.OnEquip(_inventory, _fpAnchor, _tpAnchor);
+            }
+            else if (nextId == "arma_destructora")
+            {
+                if (_blasterTool == null)
+                    _blasterTool = GetComponent<FractureBlasterTool>() ?? gameObject.AddComponent<FractureBlasterTool>();
+                _activeTool = _blasterTool;
                 _activeTool.OnEquip(_inventory, _fpAnchor, _tpAnchor);
             }
         }

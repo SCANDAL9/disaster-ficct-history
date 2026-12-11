@@ -263,6 +263,7 @@ namespace FicctModulo236.Destruction
         private IEnumerator StabilizeRestingDebrisRoutine()
         {
             var age = new Dictionary<Rigidbody, float>();
+            var pushedDown = new HashSet<Rigidbody>();
             while (true)
             {
                 yield return new WaitForSeconds(0.75f);
@@ -278,8 +279,25 @@ namespace FicctModulo236.Destruction
                     if (!age.ContainsKey(rb)) age[rb] = 0f;
                     age[rb] += 0.75f;
 
-                    bool settled = age[rb] > 2.0f && rb.linearVelocity.sqrMagnitude < 0.05f && rb.angularVelocity.sqrMagnitude < 0.05f;
-                    if (settled || age[rb] > 9.0f)
+                    var col = rb.GetComponent<Collider>();
+                    float yPos = rb.transform.position.y;
+                    bool nearGroundLevel = yPos < 3.8f;
+                    bool grounded = nearGroundLevel && IsGroundedChunk(rb, col);
+                    bool lowVel = rb.linearVelocity.sqrMagnitude < 0.03f && rb.angularVelocity.sqrMagnitude < 0.03f;
+
+                    // If stuck mid-air after 6.5s, unjam by pushing downward before giving up
+                    if (!grounded && age[rb] >= 6.5f && lowVel && !pushedDown.Contains(rb))
+                    {
+                        pushedDown.Add(rb);
+                        rb.AddForce(Vector3.down * 10f, ForceMode.VelocityChange);
+                        continue;
+                    }
+
+                    // Only freeze into static rubble once genuinely resting near the ground
+                    bool settledOnGround = grounded && age[rb] > 2.2f && lowVel;
+                    bool expiredLow = nearGroundLevel && age[rb] > 11.0f;
+
+                    if (settledOnGround || expiredLow)
                     {
                         bool keepCol = !rb.gameObject.name.EndsWith("_NoStaticCol");
                         var dmg = rb.GetComponent<DebrisImpactDamage>();
@@ -288,7 +306,6 @@ namespace FicctModulo236.Destruction
                             dmg.DisableHazard();
                             Destroy(dmg);
                         }
-                        var col = rb.GetComponent<Collider>();
                         Destroy(rb);
                         if (!keepCol && col != null)
                         {
@@ -301,7 +318,17 @@ namespace FicctModulo236.Destruction
                             obs.carving = true;
                         }
                         age.Remove(rb);
+                        pushedDown.Remove(rb);
                         _activeBodies.RemoveAt(i);
+                    }
+                    else if (!nearGroundLevel && age[rb] > 13.0f)
+                    {
+                        // Never freeze jammed airborne debris in the sky: clean it up instead
+                        age.Remove(rb);
+                        pushedDown.Remove(rb);
+                        _activeBodies.RemoveAt(i);
+                        _debrisObjects.Remove(rb.gameObject);
+                        Destroy(rb.gameObject);
                     }
                 }
                 if (_activeBodies.Count == 0)
@@ -310,6 +337,19 @@ namespace FicctModulo236.Destruction
                     yield break;
                 }
             }
+        }
+
+        private static bool IsGroundedChunk(Rigidbody rb, Collider col)
+        {
+            Vector3 origin = col != null ? col.bounds.center : rb.transform.position;
+            float rayDist = (col != null ? col.bounds.extents.y : 0.4f) + 0.65f;
+            RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, rayDist, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i].collider != null && hits[i].collider != col)
+                    return true;
+            }
+            return origin.y <= 1.25f;
         }
 
         private static float RandomRange(System.Random rng, float min, float max) =>
