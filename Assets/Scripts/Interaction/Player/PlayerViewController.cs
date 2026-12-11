@@ -174,7 +174,6 @@ namespace FicctModulo236.Interaction
                 vcam.gameObject.AddComponent<CinemachineImpulseListener>();
             }
         }
-        }
 
         public void SetCursorLock(bool locked)
         {
