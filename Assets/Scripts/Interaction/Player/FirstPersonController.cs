@@ -33,6 +33,7 @@ namespace FicctModulo236.Interaction
         private PlayerInventory _inventory;
         private PlayerHealth _health;
         private EquippedToolController _equippedTools;
+        private NPC.AlligatorCarryController _alligatorCarry;
         private Unity.Cinemachine.CinemachineImpulseSource _damageImpulse;
         private IPlayerInputProvider _inputProvider;
         private Camera _cam;
@@ -234,6 +235,8 @@ namespace FicctModulo236.Interaction
             _health = GetComponent<PlayerHealth>() ?? gameObject.AddComponent<PlayerHealth>();
             _equippedTools = GetComponent<EquippedToolController>() ?? gameObject.AddComponent<EquippedToolController>();
             _equippedTools.Initialize(this, _inventory);
+            _alligatorCarry = GetComponent<NPC.AlligatorCarryController>() ?? gameObject.AddComponent<NPC.AlligatorCarryController>();
+            _alligatorCarry.Initialize(this);
             _damageImpulse = GetComponent<Unity.Cinemachine.CinemachineImpulseSource>() ?? gameObject.AddComponent<Unity.Cinemachine.CinemachineImpulseSource>();
             _damageImpulse.ImpulseDefinition.ImpulseDuration = 0.22f;
             _damageImpulse.ImpulseDefinition.ImpulseShape = Unity.Cinemachine.CinemachineImpulseDefinition.ImpulseShapes.Bump;
@@ -356,9 +359,11 @@ namespace FicctModulo236.Interaction
             }
 
             // 5. Shortcuts & Inventory Quick Use (F) / Drop (Q) / Equipped Tool (LMB or F held)
+            _alligatorCarry?.SyncPerspective(IsThirdPerson, _inVehicle);
             if (_equippedTools != null)
             {
-                bool allowToolUse = !isVehicleTarget && !isPickupTarget && (_view == null || _view.CursorLocked);
+                bool allowToolUse = !isVehicleTarget && !isPickupTarget && (_view == null || _view.CursorLocked)
+                    && (_alligatorCarry == null || !_alligatorCarry.IsCarrying);
                 _equippedTools.Tick(allowToolUse && input.UseToolHeld, IsThirdPerson, _inVehicle);
             }
 
@@ -371,9 +376,17 @@ namespace FicctModulo236.Interaction
                 ToggleFlashlight();
             }
 
-            if (input.DropSelectedItem && _inventory != null)
+            if (input.DropSelectedItem)
             {
-                DropSelectedItemAtAim();
+                if (_alligatorCarry != null && _alligatorCarry.IsCarrying)
+                {
+                    if (_alligatorCarry.DropAt(GetAimGroundDropPosition()))
+                        _inventory?.Notify("Caimán depositado en el suelo.", false);
+                }
+                else if (_inventory != null)
+                {
+                    DropSelectedItemAtAim();
+                }
             }
 
             if (input.CycleInventoryDelta != 0 && _inventory != null)
@@ -387,6 +400,11 @@ namespace FicctModulo236.Interaction
         private void DropSelectedItemAtAim()
         {
             if (_inventory == null) return;
+            _inventory.DropSelectedItem(GetAimGroundDropPosition());
+        }
+
+        private Vector3 GetAimGroundDropPosition()
+        {
             Camera cam = _view != null ? _view.PlayerCamera : _cam;
             Vector3 dropPos = transform.position + transform.forward * 1.6f;
 
@@ -416,7 +434,7 @@ namespace FicctModulo236.Interaction
                 }
             }
 
-            _inventory.DropSelectedItem(dropPos);
+            return dropPos;
         }
 
         private bool TryRaycastNonPlayer(Ray ray, float maxDist, out RaycastHit bestHit)
@@ -540,6 +558,8 @@ namespace FicctModulo236.Interaction
 
         private void HandlePlayerDied()
         {
+            if (_alligatorCarry != null && _alligatorCarry.IsCarrying)
+                _alligatorCarry.DropAt(transform.position + transform.forward * 1.0f);
             if (_inVehicle)
             {
                 var vehicle = GetComponentInParent<EzerealDriveableVehicle>();
@@ -552,6 +572,7 @@ namespace FicctModulo236.Interaction
 
         public void RestartMatch()
         {
+            _alligatorCarry?.ClearCarriedForReset();
             if (_inVehicle)
             {
                 var vehicle = GetComponentInParent<EzerealDriveableVehicle>();
@@ -562,6 +583,10 @@ namespace FicctModulo236.Interaction
             var ctrl = FicctModulo236.Destruction.BuildingDestructionController.Instance;
             if (ctrl != null && ctrl.IsDestroyedOrActive)
                 ctrl.ResetBuilding();
+            foreach (var npc in FindObjectsByType<NPC.HumanNpcController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                npc.ResetNpcState();
+            foreach (var gator in FindObjectsByType<NPC.AlligatorController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                gator.ResetAlligator();
             RespawnAtParking();
             if (_view != null) _view.SetCursorLock(true);
             _inventory?.Notify("Partida reiniciada en el parqueo", false);

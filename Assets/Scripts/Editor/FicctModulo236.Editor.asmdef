@@ -7,6 +7,7 @@
         "Ezereal.CarController",
         "FicctModulo236.Architecture",
         "FicctModulo236.Interaction",
+        "Unity.AI.Navigation",
         "Unity.Cinemachine",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",

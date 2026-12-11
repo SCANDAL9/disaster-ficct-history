@@ -245,27 +245,33 @@ namespace FicctModulo236.Destruction
         {
             if (radius <= 0.1f || maxDamage <= 0f) return;
 
-            var health = UnityEngine.Object.FindFirstObjectByType<FicctModulo236.Interaction.PlayerHealth>();
-            if (health == null || health.IsDead) return;
-
-            Vector3 targetPos = health.transform.position + Vector3.up * 0.9f;
-            Vector3 toPlayer = targetPos - origin;
-            float dist = toPlayer.magnitude;
-            if (dist > radius) return;
-
-            float falloff = Mathf.Clamp01(1f - (dist / radius));
-            float damage = maxDamage * Mathf.Pow(falloff, 1.2f);
-
-            // Cover check: solid walls/slabs halve blast damage
-            if (dist > 0.5f && Physics.Raycast(origin, toPlayer.normalized, out RaycastHit hit, dist - 0.4f, ~0, QueryTriggerInteraction.Ignore))
+            var hitTargets = new HashSet<FicctModulo236.Interaction.IDamageable>();
+            Collider[] cols = Physics.OverlapSphere(origin, radius, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < cols.Length; i++)
             {
-                if (!hit.collider.transform.IsChildOf(health.transform))
-                    damage *= 0.5f;
-            }
+                if (cols[i] == null) continue;
+                var dmgTarget = cols[i].GetComponentInParent<FicctModulo236.Interaction.IDamageable>();
+                if (dmgTarget == null || dmgTarget.IsDead || !hitTargets.Add(dmgTarget)) continue;
 
-            if (damage >= 1f)
-            {
-                health.TakeDamage(damage, FicctModulo236.Interaction.DamageType.Explosion, origin, "Explosión del Módulo 236");
+                var mb = dmgTarget as MonoBehaviour;
+                if (mb == null) continue;
+
+                Vector3 targetPos = mb.transform.position + Vector3.up * 0.9f;
+                Vector3 toTarget = targetPos - origin;
+                float dist = toTarget.magnitude;
+                if (dist > radius) continue;
+
+                float falloff = Mathf.Clamp01(1f - (dist / radius));
+                float damage = maxDamage * Mathf.Pow(falloff, 1.2f);
+
+                if (dist > 0.5f && Physics.Raycast(origin, toTarget.normalized, out RaycastHit hit, dist - 0.4f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (!hit.collider.transform.IsChildOf(mb.transform))
+                        damage *= 0.5f;
+                }
+
+                if (damage >= 1f)
+                    dmgTarget.TakeDamage(damage, FicctModulo236.Interaction.DamageType.Explosion, origin, "Explosión del Módulo 236");
             }
         }
 

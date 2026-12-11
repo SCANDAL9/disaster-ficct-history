@@ -10,6 +10,9 @@ namespace FicctModulo236.Destruction
     /// </summary>
     public sealed class InteractiveFireHazard : MonoBehaviour
     {
+        public static readonly System.Collections.Generic.List<InteractiveFireHazard> ActiveHazards =
+            new System.Collections.Generic.List<InteractiveFireHazard>();
+
         [Header("Fire Tuning")]
         [SerializeField] private float damageRadius = 3.2f;
         [SerializeField] private float damagePerSecond = 14f;
@@ -27,13 +30,23 @@ namespace FicctModulo236.Destruction
         private float _baseFlameSize = 1.55f;
         private float _baseSmokeRate = 9f;
 
-        private float _damageAccumulator;
         private float _damageTickTimer;
         private float _postExtinguishSmokeTimer;
         private bool _smokePostActive;
 
         public float Intensity => _intensity;
         public bool IsBurning => _intensity > 0.02f;
+
+        private void OnEnable()
+        {
+            if (!ActiveHazards.Contains(this))
+                ActiveHazards.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveHazards.Remove(this);
+        }
 
         public void Initialize(
             ParticleSystem flamePs,
@@ -73,8 +86,8 @@ namespace FicctModulo236.Destruction
             _intensity = Mathf.Clamp01(intensity);
             _smokePostActive = false;
             _postExtinguishSmokeTimer = 0f;
-            _damageAccumulator = 0f;
             _damageTickTimer = 0f;
+            if (!ActiveHazards.Contains(this)) ActiveHazards.Add(this);
             if (_extinguishCollider != null) _extinguishCollider.enabled = true;
             SyncVisualsAndAudio();
         }
@@ -108,9 +121,9 @@ namespace FicctModulo236.Destruction
 
         private void EnterExtinguishedState()
         {
-            _damageAccumulator = 0f;
             _smokePostActive = true;
             _postExtinguishSmokeTimer = residualSmokeDuration;
+            ActiveHazards.Remove(this);
             if (_extinguishCollider != null) _extinguishCollider.enabled = false;
             SyncVisualsAndAudio();
         }
@@ -119,7 +132,7 @@ namespace FicctModulo236.Destruction
         {
             if (IsBurning)
             {
-                UpdatePlayerBurnDamage();
+                UpdateBurnDamage();
                 if (_fireLight != null)
                 {
                     float flicker = 0.86f + 0.24f * Mathf.PerlinNoise(Time.time * 7.5f, transform.position.x);
@@ -138,30 +151,34 @@ namespace FicctModulo236.Destruction
             }
         }
 
-        private void UpdatePlayerBurnDamage()
+        private void UpdateBurnDamage()
         {
-            var player = Object.FindFirstObjectByType<PlayerHealth>();
-            if (player == null || player.IsDead) return;
-
-            var fpc = player.GetComponent<FirstPersonController>();
-            if (fpc != null && fpc.IsInVehicle) return;
-
-            float dist = Vector3.Distance(player.transform.position + Vector3.up * 0.8f, transform.position);
-            if (dist > damageRadius)
-            {
-                _damageAccumulator = 0f;
-                return;
-            }
-
-            float proximity = Mathf.Clamp01(1f - (dist / damageRadius) * 0.45f);
-            _damageAccumulator += damagePerSecond * _intensity * proximity * Time.deltaTime;
             _damageTickTimer += Time.deltaTime;
+            if (_damageTickTimer < 0.25f) return;
 
-            if (_damageTickTimer >= 0.25f && _damageAccumulator >= 0.5f)
+            float dt = _damageTickTimer;
+            _damageTickTimer = 0f;
+
+            var hitSet = new System.Collections.Generic.HashSet<IDamageable>();
+            Collider[] cols = Physics.OverlapSphere(transform.position, damageRadius, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < cols.Length; i++)
             {
-                player.TakeDamage(_damageAccumulator, DamageType.Fire, transform.position, "Fuego del edificio");
-                _damageAccumulator = 0f;
-                _damageTickTimer = 0f;
+                if (cols[i] == null) continue;
+                var dmgTarget = cols[i].GetComponentInParent<IDamageable>();
+                if (dmgTarget == null || dmgTarget.IsDead || !hitSet.Add(dmgTarget)) continue;
+
+                var mb = dmgTarget as MonoBehaviour;
+                if (mb == null) continue;
+                var fpc = mb.GetComponent<FirstPersonController>();
+                if (fpc != null && fpc.IsInVehicle) continue;
+
+                float dist = Vector3.Distance(mb.transform.position + Vector3.up * 0.8f, transform.position);
+                if (dist > damageRadius) continue;
+
+                float proximity = Mathf.Clamp01(1f - (dist / damageRadius) * 0.45f);
+                float dmg = damagePerSecond * _intensity * proximity * dt;
+                if (dmg >= 0.4f)
+                    dmgTarget.TakeDamage(dmg, DamageType.Fire, transform.position, "Fuego del edificio");
             }
         }
 

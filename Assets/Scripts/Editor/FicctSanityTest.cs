@@ -31,6 +31,7 @@ namespace FicctModulo236.Editor
             TestInventoryAndContextualInteraction();
             TestModuleDestructionSystem();
             TestPhase2InteractiveHazardsAndExtinguisher();
+            TestNpcHumansAndAlligatorSystem();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -994,6 +995,88 @@ namespace FicctModulo236.Editor
             {
                 UnityEngine.Object.DestroyImmediate(playerGo);
             }
+        }
+
+        public static void TestNpcHumansAndAlligatorSystem()
+        {
+            // 1. Verify NavMesh is baked in the scene
+            var navSetup = UnityEngine.Object.FindFirstObjectByType<FicctModulo236.Interaction.NPC.CampusNavMeshSetup>(FindObjectsInactive.Include);
+            if (navSetup == null || navSetup.Surface == null || navSetup.Surface.navMeshData == null)
+                throw new Exception("[TEST FAIL] CampusNavMeshSetup or baked NavMeshData missing in scene");
+
+            // 2. Verify human NPCs & alligator exist in scene
+            var humans = UnityEngine.Object.FindObjectsByType<FicctModulo236.Interaction.NPC.HumanNpcController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (humans.Length < 4)
+                throw new Exception($"[TEST FAIL] Expected >= 4 HumanNpcController in scene, found {humans.Length}");
+
+            var gator = UnityEngine.Object.FindFirstObjectByType<FicctModulo236.Interaction.NPC.AlligatorController>(FindObjectsInactive.Include);
+            if (gator == null)
+                throw new Exception("[TEST FAIL] AlligatorController not found in scene");
+
+            // 3. Test NpcHealth + HumanNpcController FollowPlayer / Flee / Dead transitions
+            var tempNpcGo = new GameObject("TempTest_HumanNpc");
+            var tempPlayerGo = new GameObject("TempTest_PlayerNpcTarget");
+            try
+            {
+                var human = tempNpcGo.AddComponent<FicctModulo236.Interaction.NPC.HumanNpcController>();
+                var cfg = new FicctModulo236.Interaction.NPC.NpcConfig
+                {
+                    displayName = "Estudiante Test",
+                    canFollowPlayer = true,
+                    fleeFromDanger = true,
+                    maxHealth = 60f
+                };
+                human.Configure(cfg, Vector3.zero, Quaternion.identity);
+
+                human.SetFollowPlayer(tempPlayerGo.transform);
+                if (human.CurrentState != FicctModulo236.Interaction.NPC.HumanNpcState.FollowPlayer)
+                    throw new Exception("[TEST FAIL] HumanNpcController did not enter FollowPlayer");
+
+                human.TriggerFleeFrom(new Vector3(3f, 0f, 0f));
+                if (human.CurrentState != FicctModulo236.Interaction.NPC.HumanNpcState.Flee)
+                    throw new Exception("[TEST FAIL] HumanNpcController did not enter Flee");
+
+                human.Health.TakeDamage(100f, DamageType.Fire, Vector3.zero, "TestFuego");
+                if (!human.Health.IsDead || human.CurrentState != FicctModulo236.Interaction.NPC.HumanNpcState.Dead)
+                    throw new Exception("[TEST FAIL] HumanNpcController did not stop/die at 0 HP");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tempNpcGo);
+                UnityEngine.Object.DestroyImmediate(tempPlayerGo);
+            }
+
+            // 4. Test Alligator tranquilization (Sedated != Dead) and Carry/Drop
+            var tempGatorGo = new GameObject("TempTest_Alligator");
+            var tempCarrierGo = new GameObject("TempTest_Carrier");
+            try
+            {
+                var testGator = tempGatorGo.AddComponent<FicctModulo236.Interaction.NPC.AlligatorController>();
+                var inv = tempCarrierGo.AddComponent<PlayerInventory>();
+                var carry = tempCarrierGo.AddComponent<FicctModulo236.Interaction.NPC.AlligatorCarryController>();
+                var tranqDef = InventoryItemDefinition.CreateRuntime("tranquilizante", "Tranquilizante", "Dardo", InventoryItemCategory.Consumable, "[F]", Color.cyan);
+                inv.AddItem(tranqDef, 1);
+
+                bool sedatedOk = testGator.TryUseItem(tempCarrierGo, tranqDef, out _);
+                if (!sedatedOk || !testGator.IsSedated || testGator.GetComponent<FicctModulo236.Interaction.NPC.NpcHealth>().IsDead)
+                    throw new Exception("[TEST FAIL] Alligator tranquilization failed or wrongly killed alligator");
+
+                if (inv.HasItem("tranquilizante"))
+                    throw new Exception("[TEST FAIL] Tranquilizer was not consumed on hit");
+
+                if (!carry.PickUp(testGator) || !testGator.IsCarried || !carry.IsCarrying)
+                    throw new Exception("[TEST FAIL] AlligatorCarryController failed to pick up sedated alligator");
+
+                if (!carry.DropAt(Vector3.zero) || carry.IsCarrying || !testGator.IsSedated)
+                    throw new Exception("[TEST FAIL] AlligatorCarryController failed to drop alligator in Sedated state");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tempGatorGo);
+                UnityEngine.Object.DestroyImmediate(tempCarrierGo);
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: NavMesh, NpcHealth, HumanNpcController (Follow/Flee/Dead), and Alligator (Sedate/Carry/Drop) verified.");
         }
     }
 }

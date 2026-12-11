@@ -42,8 +42,8 @@ namespace FicctModulo236.Destruction
             float impactSpeed = collision.relativeVelocity.magnitude;
             if (impactSpeed < MinPlayerImpactSpeed) return;
 
-            var health = collision.gameObject.GetComponentInParent<PlayerHealth>();
-            if (health != null)
+            var damageable = collision.gameObject.GetComponentInParent<IDamageable>();
+            if (damageable != null && !damageable.IsDead)
             {
                 if (Time.time - _lastPlayerHitTime < PlayerHitCooldown) return;
                 _lastPlayerHitTime = Time.time;
@@ -53,7 +53,7 @@ namespace FicctModulo236.Destruction
                 float damage = Mathf.Clamp(12f * massFactor * speedFactor, 6f, 44f);
 
                 Vector3 hitPoint = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
-                health.TakeDamage(damage, DamageType.Debris, hitPoint, "Impacto de escombro");
+                damageable.TakeDamage(damage, DamageType.Debris, hitPoint, "Impacto de escombro");
                 return;
             }
 

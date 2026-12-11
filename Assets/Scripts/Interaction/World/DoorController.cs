@@ -19,6 +19,7 @@ namespace FicctModulo236.Interaction
         private bool _isOpen;
         private Quaternion _closedRot;
         private Quaternion _openRot;
+        private UnityEngine.AI.NavMeshObstacle _navObstacle;
 
         public bool IsLocked => isLocked;
         public bool IsOpen => _isOpen;
@@ -40,6 +41,19 @@ namespace FicctModulo236.Interaction
         {
             _closedRot = transform.localRotation;
             _openRot = _closedRot * Quaternion.Euler(0f, openAngle, 0f);
+            EnsureNavObstacle();
+        }
+
+        private void EnsureNavObstacle()
+        {
+            _navObstacle = GetComponent<UnityEngine.AI.NavMeshObstacle>();
+            if (_navObstacle == null)
+            {
+                _navObstacle = gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                _navObstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+                _navObstacle.carving = true;
+            }
+            _navObstacle.enabled = !_isOpen;
         }
 
         public void Configure(float angle)
@@ -60,6 +74,8 @@ namespace FicctModulo236.Interaction
         public void Toggle()
         {
             _isOpen = !_isOpen;
+            if (_navObstacle != null)
+                _navObstacle.enabled = !_isOpen;
         }
 
         public void Interact(GameObject interactor)

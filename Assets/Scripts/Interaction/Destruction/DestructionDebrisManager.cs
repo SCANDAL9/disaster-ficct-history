@@ -265,7 +265,15 @@ namespace FicctModulo236.Destruction
                         var col = rb.GetComponent<Collider>();
                         Destroy(rb);
                         if (!keepCol && col != null)
+                        {
                             Destroy(col);
+                        }
+                        else if (keepCol && col != null)
+                        {
+                            var obs = col.gameObject.GetComponent<UnityEngine.AI.NavMeshObstacle>() ?? col.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                            obs.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+                            obs.carving = true;
+                        }
                         age.Remove(rb);
                         _activeBodies.RemoveAt(i);
                     }
