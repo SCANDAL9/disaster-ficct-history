@@ -21,6 +21,7 @@ namespace FicctModulo236.Interaction
         public bool ToggleHelp;              // True if help overlay toggle triggered this frame
         public bool ToggleInventory;         // Disabled modal toggle
         public bool UseSelectedItem;         // True if pick up / use selected item triggered this frame (F)
+        public bool UseToolHeld;             // True while continuous tool action is held (LMB / F)
         public bool DropSelectedItem;        // True if drop selected item triggered this frame (Q)
         public int CycleInventoryDelta;      // -1 / +1 when cycling inventory quickbar
         public bool Respawn;                 // True if respawn to parking lot triggered this frame (R)

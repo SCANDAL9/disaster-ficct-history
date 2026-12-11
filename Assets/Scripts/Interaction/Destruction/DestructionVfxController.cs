@@ -162,9 +162,32 @@ namespace FicctModulo236.Destruction
             Destroy(go, 7.0f);
         }
 
+        public void SpawnDebrisImpactDust(Vector3 pos, float scale = 1.0f)
+        {
+            EnsureMaterials();
+            var go = new GameObject("VFX_DebrisImpactDust");
+            go.transform.SetParent(transform, false);
+            go.transform.position = pos + Vector3.up * 0.1f;
+            _spawnedVfx.Add(go);
+
+            var ps = CreateParticleSystem(go.transform, "ImpactDust", _alphaParticleMat,
+                duration: 0.7f, startLifetime: 1.4f, startSpeed: 2.8f * scale,
+                startSize: 1.4f * scale, maxParticles: 16,
+                startColor: new Color(0.55f, 0.52f, 0.48f, 0.48f), endColor: new Color(0.45f, 0.43f, 0.40f, 0f),
+                gravity: -0.05f, emitCount: 10);
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.5f * scale;
+            shape.rotation = new Vector3(90f, 0f, 0f);
+            Destroy(go, 2.5f);
+        }
+
         public void SpawnResidualFires(Vector3 buildingCenter)
         {
             EnsureMaterials();
+            var audioSynth = GetComponent<DestructionAudioSynthesizer>();
+            AudioClip crackleClip = audioSynth != null ? audioSynth.FireLoopClip : null;
+
             Vector3[] offsets =
             {
                 new Vector3(-6.5f, 0.6f, 8.0f),
@@ -182,7 +205,7 @@ namespace FicctModulo236.Destruction
                 _spawnedVfx.Add(fireRoot);
 
                 var flamePs = CreateLoopingParticleSystem(fireRoot.transform, "Flame", _additiveParticleMat,
-                    rate: 16f, startLifetime: 0.9f, startSpeed: 1.6f, startSize: 1.5f,
+                    rate: 18f, startLifetime: 0.9f, startSpeed: 1.6f, startSize: 1.55f,
                     startColor: new Color(1f, 0.50f, 0.12f, 0.85f), endColor: new Color(0.85f, 0.18f, 0.02f, 0f));
                 var fShape = flamePs.shape;
                 fShape.shapeType = ParticleSystemShapeType.Cone;
@@ -197,17 +220,33 @@ namespace FicctModulo236.Destruction
                 sShape.angle = 22f;
                 sShape.radius = 0.8f;
 
+                Light fireLight = null;
                 if (i % 2 == 0)
                 {
                     var ltGo = new GameObject("FireGlow");
                     ltGo.transform.SetParent(fireRoot.transform, false);
                     ltGo.transform.localPosition = Vector3.up * 1.1f;
-                    var lt = ltGo.AddComponent<Light>();
-                    lt.type = LightType.Point;
-                    lt.color = new Color(1f, 0.45f, 0.12f);
-                    lt.intensity = 4.5f;
-                    lt.range = 14f;
+                    fireLight = ltGo.AddComponent<Light>();
+                    fireLight.type = LightType.Point;
+                    fireLight.color = new Color(1f, 0.45f, 0.12f);
+                    fireLight.intensity = 4.5f;
+                    fireLight.range = 14f;
                 }
+
+                AudioSource fireAudio = null;
+                if (crackleClip != null)
+                {
+                    fireAudio = fireRoot.AddComponent<AudioSource>();
+                    fireAudio.clip = crackleClip;
+                    fireAudio.loop = true;
+                    fireAudio.spatialBlend = 0.9f;
+                    fireAudio.minDistance = 2.5f;
+                    fireAudio.maxDistance = 24f;
+                    fireAudio.volume = 0.28f;
+                }
+
+                var hazard = fireRoot.AddComponent<InteractiveFireHazard>();
+                hazard.Initialize(flamePs, smokePs, fireLight, fireAudio, 1f);
             }
         }
 

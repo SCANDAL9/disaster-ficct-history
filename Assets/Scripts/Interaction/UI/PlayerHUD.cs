@@ -34,6 +34,7 @@ namespace FicctModulo236.Interaction
         private Image _promptPanel;
         private Text _promptText;
         private InventoryHUDView _inventoryView;
+        private HealthHUDView _healthView;
 
         // Modal Settings / Pause Menu elements
         private Image _modalDimmer;
@@ -232,6 +233,11 @@ namespace FicctModulo236.Interaction
                 () => _controller?.UseSelectedItem());
             if (_controller != null && _controller.Inventory != null)
                 _inventoryView.Bind(_controller.Inventory);
+
+            // 3c. Health HUD (compact health bar, damage vignette, death overlay)
+            _healthView = new HealthHUDView(_canvas.transform, () => _controller?.RestartMatch());
+            if (_controller != null && _controller.Health != null)
+                _healthView.Bind(_controller.Health);
 
             // 4. Modal Settings & Pause Menu
             BuildSettingsModal();
@@ -1007,6 +1013,12 @@ namespace FicctModulo236.Interaction
             {
                 if (_controller.Inventory != null) _inventoryView.Bind(_controller.Inventory);
                 _inventoryView.Tick(_controller.IsInVehicle, IsSettingsOpen);
+            }
+
+            if (_healthView != null)
+            {
+                if (_controller.Health != null) _healthView.Bind(_controller.Health);
+                _healthView.Tick(IsSettingsOpen || IsInventoryOpen);
             }
 
             // When settings menu is open, suppress in-game HUD widgets and only handle tab shortcuts

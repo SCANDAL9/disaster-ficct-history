@@ -186,6 +186,15 @@ namespace FicctModulo236.Interaction
             else if (Input.GetKeyDown(KeyCode.F)) useItem = true;
             state.UseSelectedItem = useItem;
 
+            // Continuous tool hold (Left Mouse Button or F held)
+            bool useHeld = false;
+            if (mouse != null && mouse.leftButton.isPressed) useHeld = true;
+            else if (Input.GetMouseButton(0)) useHeld = true;
+            if (keyboard != null && keyboard.fKey.isPressed) useHeld = true;
+            else if (Input.GetKey(KeyCode.F)) useHeld = true;
+            if (gamepad != null && gamepad.rightTrigger.ReadValue() > 0.4f) useHeld = true;
+            state.UseToolHeld = useHeld;
+
             // Drop Selected Item on ground where aimed (Q)
             bool dropItem = false;
             if (keyboard != null && keyboard.qKey.wasPressedThisFrame) dropItem = true;

@@ -19,9 +19,19 @@ namespace FicctModulo236.Interaction
         [SerializeField] private Color fallbackAccent = new Color(0.85f, 0.25f, 0.25f, 1f);
 
         private bool _collected;
+        private float _storedCharge = 1f;
+        private bool _hasStoredCharge;
 
         public InventoryItemDefinition ItemDefinition => itemDefinition;
         public bool IsCollected => _collected;
+        public float StoredCharge => _storedCharge;
+        public bool HasStoredCharge => _hasStoredCharge;
+
+        public void SetStoredCharge(float charge)
+        {
+            _hasStoredCharge = true;
+            _storedCharge = Mathf.Clamp01(charge);
+        }
 
         private string EffectiveName =>
             itemDefinition != null ? itemDefinition.DisplayName :

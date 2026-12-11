@@ -19,6 +19,10 @@ namespace FicctModulo236.Destruction
         [Header("Building References (Auto-Resolved if null)")]
         [SerializeField] private Transform buildingContentRoot;
 
+        [Header("Explosion Damage Tuning")]
+        [SerializeField] private float defaultExplosionRadius = 18f;
+        [SerializeField] private float defaultExplosionMaxDamage = 52f;
+
         private DestructionPhase _phase = DestructionPhase.Intact;
         private DestructionDebrisManager _debris;
         private DestructionVfxController _vfx;
@@ -52,6 +56,7 @@ namespace FicctModulo236.Destruction
             _debris = GetComponent<DestructionDebrisManager>() ?? gameObject.AddComponent<DestructionDebrisManager>();
             _vfx = GetComponent<DestructionVfxController>() ?? gameObject.AddComponent<DestructionVfxController>();
             _audio = GetComponent<DestructionAudioSynthesizer>() ?? gameObject.AddComponent<DestructionAudioSynthesizer>();
+            _debris.BindServices(_vfx, _audio);
             _impulseSource = GetComponent<CinemachineImpulseSource>() ?? gameObject.AddComponent<CinemachineImpulseSource>();
             _impulseSource.ImpulseDefinition.ImpulseDuration = 0.45f;
             _impulseSource.ImpulseDefinition.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Bump;
@@ -91,6 +96,7 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(worldPoint, Mathf.Clamp(radius / 10f, 0.7f, 2.2f), true);
             _audio.PlayExplosion(worldPoint, 0.9f, UnityEngine.Random.Range(0.85f, 1.1f));
             _debris.SpawnFloorCollapseDebris(2, worldPoint, new Vector3(radius * 0.4f, 1.5f, radius * 0.4f), worldPoint, force);
+            ApplyExplosionDamage(worldPoint, Mathf.Max(8f, radius), defaultExplosionMaxDamage);
             GenerateCameraShake(0.6f);
         }
 
@@ -137,6 +143,7 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(roofCenter + new Vector3(-4f, 0f, -6f), 1.45f, true);
             _audio.PlayExplosion(roofCenter, 1.0f, 0.95f);
             _audio.PlayGlassShatter(roofCenter, 0.8f, 1.0f);
+            ApplyExplosionDamage(roofCenter, defaultExplosionRadius, defaultExplosionMaxDamage * 0.75f);
             GenerateCameraShake(0.85f);
 
             yield return new WaitForSeconds(0.55f);
@@ -159,6 +166,7 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(new Vector3(3f, 12.0f, 24f), 1.25f, true);
             _audio.PlayExplosion(f3Pos, 1.0f, 0.88f);
             _audio.PlayGlassShatter(f3Pos, 0.85f, 0.92f);
+            ApplyExplosionDamage(f3Pos, defaultExplosionRadius, defaultExplosionMaxDamage * 0.9f);
             HidePartByName("Floor_3");
             HidePartByName("FrontFacade");
             _debris.SpawnFloorCollapseDebris(3, new Vector3(0f, 11.5f, 16f), new Vector3(9.0f, 1.6f, 16f), f3Pos, 15f);
@@ -171,6 +179,7 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(f2Pos, 1.7f, true);
             _vfx.SpawnExplosion(new Vector3(-5f, 8.5f, 8f), 1.35f, true);
             _audio.PlayExplosion(f2Pos, 1.0f, 0.82f);
+            ApplyExplosionDamage(f2Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
             HidePartByName("Floor_2");
             HidePartByName("SideFacades_BriseSoleil");
             _debris.SpawnFloorCollapseDebris(2, new Vector3(0f, 8.0f, 16f), new Vector3(9.0f, 1.6f, 16f), f2Pos, 14f);
@@ -183,6 +192,7 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(f1Pos, 1.65f, true);
             _audio.PlayExplosion(f1Pos, 1.0f, 0.78f);
             _audio.PlayGlassShatter(f1Pos, 0.8f, 1.05f);
+            ApplyExplosionDamage(f1Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
             HidePartByName("Floor_1");
             HidePartByName("RearFacade");
             _debris.SpawnFloorCollapseDebris(1, new Vector3(0f, 4.5f, 16f), new Vector3(9.0f, 1.6f, 16f), f1Pos, 12f);
@@ -197,6 +207,7 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(basePos + new Vector3(-3f, 0.5f, -4f), 1.85f, false);
             _vfx.SpawnExplosion(basePos + new Vector3(4f, 0.5f, 8f), 1.6f, false);
             _vfx.SpawnGroundDustWave(new Vector3(0f, 0f, 16f), 28f);
+            ApplyExplosionDamage(basePos, defaultExplosionRadius * 1.25f, defaultExplosionMaxDamage * 1.15f);
 
             HidePartByName("StructuralConcreteFrame");
             HidePartByName("FloorSlabs");
@@ -227,6 +238,34 @@ namespace FicctModulo236.Destruction
                     t.gameObject.SetActive(false);
                     _hiddenParts.Add(t.gameObject);
                 }
+            }
+        }
+
+        public void ApplyExplosionDamage(Vector3 origin, float radius, float maxDamage)
+        {
+            if (radius <= 0.1f || maxDamage <= 0f) return;
+
+            var health = UnityEngine.Object.FindFirstObjectByType<FicctModulo236.Interaction.PlayerHealth>();
+            if (health == null || health.IsDead) return;
+
+            Vector3 targetPos = health.transform.position + Vector3.up * 0.9f;
+            Vector3 toPlayer = targetPos - origin;
+            float dist = toPlayer.magnitude;
+            if (dist > radius) return;
+
+            float falloff = Mathf.Clamp01(1f - (dist / radius));
+            float damage = maxDamage * Mathf.Pow(falloff, 1.2f);
+
+            // Cover check: solid walls/slabs halve blast damage
+            if (dist > 0.5f && Physics.Raycast(origin, toPlayer.normalized, out RaycastHit hit, dist - 0.4f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!hit.collider.transform.IsChildOf(health.transform))
+                    damage *= 0.5f;
+            }
+
+            if (damage >= 1f)
+            {
+                health.TakeDamage(damage, FicctModulo236.Interaction.DamageType.Explosion, origin, "Explosión del Módulo 236");
             }
         }
 

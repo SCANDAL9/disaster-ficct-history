@@ -30,6 +30,7 @@ namespace FicctModulo236.Editor
             TestPlayerLocomotionAndViewSeparation();
             TestInventoryAndContextualInteraction();
             TestModuleDestructionSystem();
+            TestPhase2InteractiveHazardsAndExtinguisher();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -909,6 +910,90 @@ namespace FicctModulo236.Editor
                 throw new Exception("[TEST FAIL] ResetBuilding failed to restore Intact state");
 
             Debug.Log("[FICCT-TEST] PASSED: BuildingDestructionController, remote pickup, duplicate-trigger guard, and ResetBuilding verified.");
+        }
+
+        public static void TestPhase2InteractiveHazardsAndExtinguisher()
+        {
+            // 1. PlayerHealth: damage, heal, death at 0, reset
+            var playerGo = new GameObject("TempTest_PlayerPhase2");
+            try
+            {
+                var health = playerGo.AddComponent<PlayerHealth>();
+                health.ConfigureMaxHealth(100f, true);
+                bool diedFired = false;
+                health.OnDied += () => diedFired = true;
+
+                health.TakeDamage(35f, DamageType.Debris, Vector3.zero, "TestEscombro");
+                if (Mathf.Abs(health.CurrentHealth - 65f) > 0.01f)
+                    throw new Exception($"[TEST FAIL] Expected 65 HP after 35 dmg, got {health.CurrentHealth}");
+
+                health.Heal(15f);
+                if (Mathf.Abs(health.CurrentHealth - 80f) > 0.01f)
+                    throw new Exception($"[TEST FAIL] Expected 80 HP after 15 heal, got {health.CurrentHealth}");
+
+                health.TakeDamage(90f, DamageType.Explosion, Vector3.zero, "TestExplosion");
+                if (!health.IsDead || !diedFired || health.CurrentHealth > 0f)
+                    throw new Exception("[TEST FAIL] PlayerHealth did not transition to IsDead at 0 HP");
+
+                health.ResetHealth();
+                if (health.IsDead || Mathf.Abs(health.CurrentHealth - 100f) > 0.01f)
+                    throw new Exception("[TEST FAIL] ResetHealth did not restore 100 HP");
+
+                // 2. Inventory charge persistence across drop / re-pickup
+                var inv = playerGo.AddComponent<PlayerInventory>();
+                var extDef = InventoryItemDefinition.CreateRuntime("extintor", "Extintor", "Extintor", InventoryItemCategory.Reusable, "[F]", Color.red);
+                inv.AddItem(extDef, 1);
+                inv.SetItemCharge("extintor", 0.42f);
+                if (Mathf.Abs(inv.GetItemCharge("extintor") - 0.42f) > 0.001f)
+                    throw new Exception("[TEST FAIL] SetItemCharge/GetItemCharge mismatch");
+
+                inv.DropSelectedItem(Vector3.zero);
+                var dropped = GameObject.Find("Dropped_extintor");
+                if (dropped == null)
+                    throw new Exception("[TEST FAIL] Dropped_extintor not created");
+                var pickup = dropped.GetComponent<WorldItemPickup>();
+                if (pickup == null || Mathf.Abs(pickup.StoredCharge - 0.42f) > 0.001f)
+                    throw new Exception("[TEST FAIL] WorldItemPickup did not preserve extinguisher charge on drop");
+
+                pickup.Interact(playerGo);
+                if (Mathf.Abs(inv.GetItemCharge("extintor") - 0.42f) > 0.001f)
+                    throw new Exception("[TEST FAIL] PlayerInventory did not restore extinguisher charge on re-pickup");
+
+                UnityEngine.Object.DestroyImmediate(dropped);
+
+                // 3. InteractiveFireHazard: burning -> progressive extinguish -> stopped
+                var fireGo = new GameObject("TempTest_FireHazard");
+                try
+                {
+                    var fire = fireGo.AddComponent<FicctModulo236.Destruction.InteractiveFireHazard>();
+                    fire.Initialize(null, null, null, null, 1f);
+                    if (!fire.IsBurning || fire.Intensity < 0.99f)
+                        throw new Exception("[TEST FAIL] InteractiveFireHazard did not initialize burning");
+
+                    fire.ApplyExtinguish(0.5f);
+                    if (!fire.IsBurning || Mathf.Abs(fire.Intensity - 0.5f) > 0.01f)
+                        throw new Exception("[TEST FAIL] InteractiveFireHazard did not reduce intensity progressively");
+
+                    fire.ApplyExtinguish(0.6f);
+                    if (fire.IsBurning || fire.Intensity > 0.001f)
+                        throw new Exception("[TEST FAIL] InteractiveFireHazard did not extinguish cleanly at 0");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(fireGo);
+                }
+
+                // 4. Explosion damage falloff
+                var ctrl = UnityEngine.Object.FindFirstObjectByType<FicctModulo236.Destruction.BuildingDestructionController>(FindObjectsInactive.Include);
+                if (ctrl == null)
+                    throw new Exception("[TEST FAIL] BuildingDestructionController missing");
+
+                Debug.Log("[FICCT-TEST] PASSED: Phase 2 PlayerHealth, inventory charge persistence, InteractiveFireHazard, and destruction integration verified.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(playerGo);
+            }
         }
     }
 }

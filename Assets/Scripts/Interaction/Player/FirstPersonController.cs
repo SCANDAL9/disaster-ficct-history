@@ -31,6 +31,9 @@ namespace FicctModulo236.Interaction
         private PlayerInteraction _interaction;
         private PlayerHUD _hud;
         private PlayerInventory _inventory;
+        private PlayerHealth _health;
+        private EquippedToolController _equippedTools;
+        private Unity.Cinemachine.CinemachineImpulseSource _damageImpulse;
         private IPlayerInputProvider _inputProvider;
         private Camera _cam;
         private Light _flashlight;
@@ -44,6 +47,7 @@ namespace FicctModulo236.Interaction
         public PlayerViewController ViewController => _view;
         public PlayerHUD HUD => _hud;
         public PlayerInventory Inventory => _inventory;
+        public PlayerHealth Health => _health;
 
         public bool IsFlashlightOn => _flashlight != null && _flashlight.enabled;
 
@@ -227,6 +231,14 @@ namespace FicctModulo236.Interaction
             _interaction = GetComponent<PlayerInteraction>();
             _hud = GetComponent<PlayerHUD>();
             _inventory = GetComponent<PlayerInventory>() ?? gameObject.AddComponent<PlayerInventory>();
+            _health = GetComponent<PlayerHealth>() ?? gameObject.AddComponent<PlayerHealth>();
+            _equippedTools = GetComponent<EquippedToolController>() ?? gameObject.AddComponent<EquippedToolController>();
+            _equippedTools.Initialize(this, _inventory);
+            _damageImpulse = GetComponent<Unity.Cinemachine.CinemachineImpulseSource>() ?? gameObject.AddComponent<Unity.Cinemachine.CinemachineImpulseSource>();
+            _damageImpulse.ImpulseDefinition.ImpulseDuration = 0.22f;
+            _damageImpulse.ImpulseDefinition.ImpulseShape = Unity.Cinemachine.CinemachineImpulseDefinition.ImpulseShapes.Bump;
+            _health.OnDamaged += HandlePlayerDamaged;
+            _health.OnDied += HandlePlayerDied;
             if (_inputProvider == null)
                 _inputProvider = GetComponent<IPlayerInputProvider>() ?? gameObject.AddComponent<UnifiedInputProvider>();
 
@@ -274,9 +286,16 @@ namespace FicctModulo236.Interaction
 
         private void Update()
         {
-            if (_inVehicle) return;
-
             PlayerInputState input = _inputProvider != null ? _inputProvider.GetPlayerInput() : default;
+
+            if (_health != null && _health.IsDead)
+            {
+                if (input.Respawn)
+                    RestartMatch();
+                return;
+            }
+
+            if (_inVehicle) return;
 
             // 1. Settings Menu Toggle (ESC)
             if (input.ToggleCursorLock)
@@ -336,7 +355,13 @@ namespace FicctModulo236.Interaction
                 _interaction.UpdateInteraction(_view.PlayerCamera, _view.IsThirdPerson, _view.ThirdPersonDistance, interactTrigger);
             }
 
-            // 5. Shortcuts & Inventory Quick Use (F) / Drop (Q)
+            // 5. Shortcuts & Inventory Quick Use (F) / Drop (Q) / Equipped Tool (LMB or F held)
+            if (_equippedTools != null)
+            {
+                bool allowToolUse = !isVehicleTarget && !isPickupTarget && (_view == null || _view.CursorLocked);
+                _equippedTools.Tick(allowToolUse && input.UseToolHeld, IsThirdPerson, _inVehicle);
+            }
+
             if (!isVehicleTarget && !isPickupTarget && input.UseSelectedItem)
             {
                 UseSelectedItem();
@@ -436,7 +461,7 @@ namespace FicctModulo236.Interaction
                 }
                 else if (selected.ItemId == "extintor")
                 {
-                    _inventory.Notify("Extintor activado (acción de prueba sin afectar al mapa)", false);
+                    // Handled continuously by FireExtinguisherTool via EquippedToolController
                 }
                 else if (selected.ItemId == "llaves_vehiculo")
                 {
@@ -502,6 +527,44 @@ namespace FicctModulo236.Interaction
                 else if (input.TeleportFloor == 5)
                     TeleportTo(new Vector3(0f, 0.2f, -9.5f));
             }
+        }
+
+        private void HandlePlayerDamaged(DamageEventInfo info)
+        {
+            if (_damageImpulse != null && info.Amount >= 8f && info.Type != DamageType.Fire)
+            {
+                float mag = Mathf.Clamp(info.Amount / 55f, 0.18f, 0.65f);
+                _damageImpulse.GenerateImpulseWithVelocity(UnityEngine.Random.insideUnitSphere * mag);
+            }
+        }
+
+        private void HandlePlayerDied()
+        {
+            if (_inVehicle)
+            {
+                var vehicle = GetComponentInParent<EzerealDriveableVehicle>();
+                if (vehicle != null) vehicle.Exit();
+                else SetInVehicle(false, null);
+            }
+            if (_interaction != null) _interaction.ClearPrompt();
+            if (_view != null) _view.SetCursorLock(false);
+        }
+
+        public void RestartMatch()
+        {
+            if (_inVehicle)
+            {
+                var vehicle = GetComponentInParent<EzerealDriveableVehicle>();
+                if (vehicle != null) vehicle.Exit();
+                else SetInVehicle(false, null);
+            }
+            _health?.ResetHealth();
+            var ctrl = FicctModulo236.Destruction.BuildingDestructionController.Instance;
+            if (ctrl != null && ctrl.IsDestroyedOrActive)
+                ctrl.ResetBuilding();
+            RespawnAtParking();
+            if (_view != null) _view.SetCursorLock(true);
+            _inventory?.Notify("Partida reiniciada en el parqueo", false);
         }
 
         public void RespawnAtParking()

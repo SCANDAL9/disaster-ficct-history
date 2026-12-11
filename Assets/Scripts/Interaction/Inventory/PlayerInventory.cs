@@ -10,12 +10,16 @@ namespace FicctModulo236.Interaction
         public InventoryItemDefinition Item;
         public int Quantity;
         public WorldItemPickup SourcePickup;
+        public bool HasCharge;
+        public float Charge = 1f;
 
-        public InventorySlot(InventoryItemDefinition item, int quantity, WorldItemPickup sourcePickup = null)
+        public InventorySlot(InventoryItemDefinition item, int quantity, WorldItemPickup sourcePickup = null, bool hasCharge = false, float charge = 1f)
         {
             Item = item;
             Quantity = quantity;
             SourcePickup = sourcePickup;
+            HasCharge = hasCharge;
+            Charge = Mathf.Clamp01(charge);
         }
     }
 
@@ -36,10 +40,14 @@ namespace FicctModulo236.Interaction
         public int Count => _slots.Count;
         public bool IsFull => _slots.Count >= MaxSlots;
 
+        public InventorySlot SelectedSlot =>
+            (_selectedIndex >= 0 && _selectedIndex < _slots.Count) ? _slots[_selectedIndex] : null;
+
         public InventoryItemDefinition SelectedItem =>
             (_selectedIndex >= 0 && _selectedIndex < _slots.Count) ? _slots[_selectedIndex].Item : null;
 
         public event Action OnInventoryChanged;
+        public event Action OnChargeChanged;
         public event Action<string, bool> OnNotification;
 
         public bool AddItem(InventoryItemDefinition item, int quantity = 1, WorldItemPickup sourcePickup = null)
@@ -70,7 +78,9 @@ namespace FicctModulo236.Interaction
                     return false;
                 }
 
-                _slots.Add(new InventorySlot(item, quantity, sourcePickup));
+                bool hasCharge = item.ItemId == "extintor" || (sourcePickup != null && sourcePickup.HasStoredCharge);
+                float initCharge = (sourcePickup != null && sourcePickup.HasStoredCharge) ? sourcePickup.StoredCharge : 1f;
+                _slots.Add(new InventorySlot(item, quantity, sourcePickup, hasCharge, initCharge));
                 if (_selectedIndex < 0 || _slots.Count == 1)
                     _selectedIndex = _slots.Count - 1;
             }
@@ -91,6 +101,8 @@ namespace FicctModulo236.Interaction
             var slot = _slots[_selectedIndex];
             var item = slot.Item;
             var source = slot.SourcePickup;
+            bool hadCharge = slot.HasCharge;
+            float savedCharge = slot.Charge;
 
             slot.Quantity -= 1;
             if (slot.Quantity <= 0)
@@ -104,6 +116,7 @@ namespace FicctModulo236.Interaction
 
             if (source != null)
             {
+                if (hadCharge) source.SetStoredCharge(savedCharge);
                 source.DropAt(worldDropPosition);
             }
             else if (item != null)
@@ -115,6 +128,7 @@ namespace FicctModulo236.Interaction
                 if (rend != null) rend.material.color = item.AccentColor;
                 var pickup = go.AddComponent<WorldItemPickup>();
                 pickup.Configure(item);
+                if (hadCharge) pickup.SetStoredCharge(savedCharge);
                 pickup.DropAt(worldDropPosition);
             }
 
@@ -190,6 +204,22 @@ namespace FicctModulo236.Interaction
 
             OnInventoryChanged?.Invoke();
             return true;
+        }
+
+        public float GetItemCharge(string itemId)
+        {
+            int idx = FindSlotIndex(itemId);
+            if (idx < 0 || !_slots[idx].HasCharge) return 1f;
+            return _slots[idx].Charge;
+        }
+
+        public void SetItemCharge(string itemId, float charge)
+        {
+            int idx = FindSlotIndex(itemId);
+            if (idx < 0) return;
+            _slots[idx].HasCharge = true;
+            _slots[idx].Charge = Mathf.Clamp01(charge);
+            OnChargeChanged?.Invoke();
         }
 
         public void Notify(string message, bool isWarning)

@@ -18,6 +18,14 @@ namespace FicctModulo236.Destruction
         private Material _fallbackGlass;
         private Material _fallbackWood;
         private Coroutine _stabilizeRoutine;
+        private DestructionVfxController _vfx;
+        private DestructionAudioSynthesizer _audio;
+
+        public void BindServices(DestructionVfxController vfx, DestructionAudioSynthesizer audio)
+        {
+            _vfx = vfx;
+            _audio = audio;
+        }
 
         public void CacheBuildingMaterials(Transform buildingRoot)
         {
@@ -213,6 +221,9 @@ namespace FicctModulo236.Destruction
             rb.linearDamping = 0.25f;
             rb.angularDamping = 0.35f;
 
+            var impactDmg = go.AddComponent<DebrisImpactDamage>();
+            impactDmg.Initialize(rb, _vfx, _audio);
+
             Vector3 dir = (pos - blastOrigin);
             dir.y = Mathf.Abs(dir.y) * 0.4f + RandomRange(rng, 0.25f, 0.85f);
             if (dir.sqrMagnitude < 0.01f) dir = Vector3.up;
@@ -245,6 +256,12 @@ namespace FicctModulo236.Destruction
                     if (settled || age[rb] > 9.0f)
                     {
                         bool keepCol = !rb.gameObject.name.EndsWith("_NoStaticCol");
+                        var dmg = rb.GetComponent<DebrisImpactDamage>();
+                        if (dmg != null)
+                        {
+                            dmg.DisableHazard();
+                            Destroy(dmg);
+                        }
                         var col = rb.GetComponent<Collider>();
                         Destroy(rb);
                         if (!keepCol && col != null)

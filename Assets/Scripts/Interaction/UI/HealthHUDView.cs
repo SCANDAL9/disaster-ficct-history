@@ -1,0 +1,291 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using FicctModulo236.Interaction.UI;
+
+namespace FicctModulo236.Interaction
+{
+    /// <summary>
+    /// Renders the player's compact health bar, red damage vignette flash / critical pulse,
+    /// and clean death overlay with quick [R] restart action.
+    /// </summary>
+    public sealed class HealthHUDView
+    {
+        private readonly Transform _canvasRoot;
+        private readonly Action _onRestartRequested;
+
+        private PlayerHealth _boundHealth;
+
+        // Compact bottom-left health bar
+        private Image _barPanel;
+        private Image _fillBg;
+        private Image _fillBar;
+        private Text _healthLabel;
+        private Text _criticalBadge;
+
+        // Edge vignette flash
+        private Image _vignetteTop;
+        private Image _vignetteBottom;
+        private Image _vignetteLeft;
+        private Image _vignetteRight;
+        private float _damageFlashAlpha;
+
+        // Death overlay
+        private Image _deathDimmer;
+        private Image _deathPanel;
+        private Text _deathCauseText;
+
+        private static readonly Color HealthyColor = new Color(0.18f, 0.78f, 0.45f, 1f);
+        private static readonly Color WarnColor = new Color(0.95f, 0.70f, 0.15f, 1f);
+        private static readonly Color CriticalColor = new Color(0.90f, 0.18f, 0.18f, 1f);
+
+        public bool IsDeathVisible => _deathPanel != null && _deathPanel.gameObject.activeSelf;
+
+        public HealthHUDView(Transform canvasRoot, Action onRestartRequested)
+        {
+            _canvasRoot = canvasRoot;
+            _onRestartRequested = onRestartRequested;
+            BuildVignette();
+            BuildHealthBar();
+            BuildDeathOverlay();
+        }
+
+        public void Bind(PlayerHealth health)
+        {
+            if (_boundHealth == health) return;
+            if (_boundHealth != null)
+            {
+                _boundHealth.OnHealthChanged -= HandleHealthChanged;
+                _boundHealth.OnDamaged -= HandleDamaged;
+                _boundHealth.OnDied -= HandleDied;
+                _boundHealth.OnRevived -= HandleRevived;
+            }
+            _boundHealth = health;
+            if (_boundHealth != null)
+            {
+                _boundHealth.OnHealthChanged += HandleHealthChanged;
+                _boundHealth.OnDamaged += HandleDamaged;
+                _boundHealth.OnDied += HandleDied;
+                _boundHealth.OnRevived += HandleRevived;
+                HandleHealthChanged(_boundHealth.CurrentHealth, _boundHealth.MaxHealth);
+                if (_boundHealth.IsDead) HandleDied();
+                else HandleRevived();
+            }
+        }
+
+        public void Tick(bool hideForModal)
+        {
+            if (_barPanel != null)
+                _barPanel.gameObject.SetActive(!hideForModal && !IsDeathVisible);
+
+            if (_damageFlashAlpha > 0f)
+                _damageFlashAlpha = Mathf.Max(0f, _damageFlashAlpha - Time.unscaledDeltaTime * 1.9f);
+
+            float criticalPulse = 0f;
+            if (_boundHealth != null && _boundHealth.IsCritical)
+                criticalPulse = 0.14f + 0.10f * Mathf.Sin(Time.unscaledTime * 5.2f);
+            else if (_boundHealth != null && _boundHealth.IsDead)
+                criticalPulse = 0.35f;
+
+            float alpha = Mathf.Clamp01(Mathf.Max(_damageFlashAlpha, criticalPulse));
+            SetVignetteAlpha(alpha);
+        }
+
+        private void HandleHealthChanged(float current, float max)
+        {
+            float norm = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+            if (_fillBar != null)
+            {
+                _fillBar.rectTransform.anchorMax = new Vector2(norm, 1f);
+                _fillBar.color = norm > 0.55f ? HealthyColor : (norm > 0.25f ? WarnColor : CriticalColor);
+            }
+            if (_healthLabel != null)
+                _healthLabel.text = $"SALUD  {Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";
+
+            if (_criticalBadge != null)
+                _criticalBadge.gameObject.SetActive(norm > 0f && norm <= 0.25f);
+        }
+
+        private void HandleDamaged(DamageEventInfo info)
+        {
+            float spike = info.Type == DamageType.Fire ? 0.28f : Mathf.Clamp(0.28f + info.Amount * 0.012f, 0.30f, 0.65f);
+            _damageFlashAlpha = Mathf.Max(_damageFlashAlpha, spike);
+        }
+
+        private void HandleDied()
+        {
+            if (_deathDimmer != null) _deathDimmer.gameObject.SetActive(true);
+            if (_deathPanel != null) _deathPanel.gameObject.SetActive(true);
+            if (_deathCauseText != null && _boundHealth != null)
+                _deathCauseText.text = $"Causa: {_boundHealth.LastDamageCause}";
+        }
+
+        private void HandleRevived()
+        {
+            _damageFlashAlpha = 0f;
+            SetVignetteAlpha(0f);
+            if (_deathDimmer != null) _deathDimmer.gameObject.SetActive(false);
+            if (_deathPanel != null) _deathPanel.gameObject.SetActive(false);
+        }
+
+        private void SetVignetteAlpha(float alpha)
+        {
+            Color c = new Color(0.75f, 0.04f, 0.04f, alpha);
+            if (_vignetteTop != null) _vignetteTop.color = c;
+            if (_vignetteBottom != null) _vignetteBottom.color = c;
+            if (_vignetteLeft != null) _vignetteLeft.color = c;
+            if (_vignetteRight != null) _vignetteRight.color = c;
+        }
+
+        private void BuildVignette()
+        {
+            const float thickness = 44f;
+            _vignetteTop = CreateEdgePanel("DamageVignette_Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -thickness), Vector2.zero);
+            _vignetteBottom = CreateEdgePanel("DamageVignette_Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, thickness));
+            _vignetteLeft = CreateEdgePanel("DamageVignette_Left", new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(thickness, 0f));
+            _vignetteRight = CreateEdgePanel("DamageVignette_Right", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-thickness, 0f), Vector2.zero);
+            SetVignetteAlpha(0f);
+        }
+
+        private Image CreateEdgePanel(string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(_canvasRoot, false);
+            var img = go.AddComponent<Image>();
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+            return img;
+        }
+
+        private void BuildHealthBar()
+        {
+            _barPanel = CanvasHUDBuilder.CreatePanel(
+                _canvasRoot,
+                "HealthBarPanel",
+                new Vector2(0f, 0f),
+                new Vector2(0f, 0f),
+                new Vector2(0f, 0f),
+                new Vector2(20f, 20f),
+                new Vector2(236f, 52f),
+                FicctUITheme.CardBackground,
+                CanvasHUDBuilder.GetRoundedPanelSprite());
+
+            _healthLabel = CanvasHUDBuilder.CreateText(
+                _barPanel.transform,
+                "HealthLabel",
+                new Vector2(0f, 0.45f),
+                new Vector2(0.68f, 1f),
+                new Vector2(12f, 0f),
+                new Vector2(-4f, -4f),
+                13,
+                TextAnchor.MiddleLeft,
+                FicctUITheme.TextPrimary,
+                FontStyle.Bold);
+            _healthLabel.text = "SALUD  100 / 100";
+
+            _criticalBadge = CanvasHUDBuilder.CreateText(
+                _barPanel.transform,
+                "CriticalBadge",
+                new Vector2(0.62f, 0.45f),
+                new Vector2(1f, 1f),
+                new Vector2(0f, 0f),
+                new Vector2(-12f, -4f),
+                11,
+                TextAnchor.MiddleRight,
+                CriticalColor,
+                FontStyle.Bold);
+            _criticalBadge.text = "CRÍTICO";
+            _criticalBadge.gameObject.SetActive(false);
+
+            _fillBg = CanvasHUDBuilder.CreatePanel(
+                _barPanel.transform,
+                "HealthFillBg",
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0f, 10f),
+                new Vector2(-24f, 12f),
+                new Color(0.14f, 0.16f, 0.20f, 0.95f));
+
+            var fillGo = new GameObject("HealthFill");
+            fillGo.transform.SetParent(_fillBg.transform, false);
+            _fillBar = fillGo.AddComponent<Image>();
+            _fillBar.color = HealthyColor;
+            _fillBar.raycastTarget = false;
+            var rt = _fillBar.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private void BuildDeathOverlay()
+        {
+            _deathDimmer = new GameObject("DeathDimmer").AddComponent<Image>();
+            _deathDimmer.transform.SetParent(_canvasRoot, false);
+            _deathDimmer.color = new Color(0.12f, 0.02f, 0.02f, 0.78f);
+            var dRt = _deathDimmer.rectTransform;
+            dRt.anchorMin = Vector2.zero;
+            dRt.anchorMax = Vector2.one;
+            dRt.offsetMin = Vector2.zero;
+            dRt.offsetMax = Vector2.zero;
+
+            _deathPanel = CanvasHUDBuilder.CreatePanel(
+                _deathDimmer.transform,
+                "DeathPanel",
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                new Vector2(440f, 220f),
+                FicctUITheme.DialogBackground,
+                CanvasHUDBuilder.GetRoundedPanelSprite());
+
+            var title = CanvasHUDBuilder.CreateText(
+                _deathPanel.transform,
+                "DeathTitle",
+                new Vector2(0f, 0.58f),
+                new Vector2(1f, 0.92f),
+                new Vector2(16f, 0f),
+                new Vector2(-16f, 0f),
+                28,
+                TextAnchor.MiddleCenter,
+                CriticalColor,
+                FontStyle.Bold);
+            title.text = "HAS MUERTO";
+
+            _deathCauseText = CanvasHUDBuilder.CreateText(
+                _deathPanel.transform,
+                "DeathCause",
+                new Vector2(0f, 0.36f),
+                new Vector2(1f, 0.58f),
+                new Vector2(18f, 0f),
+                new Vector2(-18f, 0f),
+                15,
+                TextAnchor.MiddleCenter,
+                FicctUITheme.TextSecondary,
+                FontStyle.Normal);
+            _deathCauseText.text = "Causa: Impacto fatal";
+
+            var btn = CanvasHUDBuilder.CreateButton(
+                _deathPanel.transform,
+                "RestartBtn",
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0f, 30f),
+                new Vector2(270f, 44f),
+                FicctUITheme.AccentPrimary,
+                "REINICIAR PARTIDA  [R]",
+                14);
+            btn.onClick.AddListener(() => _onRestartRequested?.Invoke());
+
+            _deathDimmer.gameObject.SetActive(false);
+            _deathPanel.gameObject.SetActive(false);
+        }
+    }
+}

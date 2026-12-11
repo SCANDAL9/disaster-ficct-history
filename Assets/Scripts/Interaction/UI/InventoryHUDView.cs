@@ -69,12 +69,14 @@ namespace FicctModulo236.Interaction
             if (_boundInventory != null)
             {
                 _boundInventory.OnInventoryChanged -= Refresh;
+                _boundInventory.OnChargeChanged -= RefreshChargeOnly;
                 _boundInventory.OnNotification -= ShowToast;
             }
             _boundInventory = inventory;
             if (_boundInventory != null)
             {
                 _boundInventory.OnInventoryChanged += Refresh;
+                _boundInventory.OnChargeChanged += RefreshChargeOnly;
                 _boundInventory.OnNotification += ShowToast;
             }
             Refresh();
@@ -137,16 +139,12 @@ namespace FicctModulo236.Interaction
                 _hotbarBgs[i].color = isSel ? FicctUITheme.CardSelected : FicctUITheme.CardBackground;
                 _hotbarIcons[i].sprite = slot.Item.Icon;
                 _hotbarIcons[i].enabled = slot.Item.Icon != null;
-                _hotbarQtys[i].text = slot.Quantity > 1 ? $"x{slot.Quantity}" : string.Empty;
+                _hotbarQtys[i].text = slot.HasCharge
+                    ? $"{Mathf.CeilToInt(slot.Charge * 100f)}%"
+                    : (slot.Quantity > 1 ? $"x{slot.Quantity}" : string.Empty);
             }
 
-            if (_hotbarCaption != null)
-            {
-                var selItem = _boundInventory.SelectedItem;
-                _hotbarCaption.text = selItem != null
-                    ? $"<b>{selItem.DisplayName}</b> ({slots.Count}/{MaxHotbarSlots})  ·  <color=#CBD5E1>[F] Usar · [Q] Soltar</color>  ·  <color=#93C5FD>Rueda: Cambiar</color>"
-                    : $"Inventario ({slots.Count}/{MaxHotbarSlots})";
-            }
+            RefreshHotbarCaption();
 
             // 2. Update Modal List & Details
             if (_listContainer == null) return;
@@ -183,6 +181,40 @@ namespace FicctModulo236.Interaction
                 _detailHint.text = hasCurrent ? current.UseHint : string.Empty;
             if (_useBtn != null)
                 _useBtn.interactable = hasCurrent;
+        }
+
+        private void RefreshChargeOnly()
+        {
+            if (_boundInventory == null) return;
+            var slots = _boundInventory.Slots;
+            for (int i = 0; i < MaxHotbarSlots && i < slots.Count; i++)
+            {
+                if (slots[i].HasCharge && _hotbarQtys[i] != null)
+                    _hotbarQtys[i].text = $"{Mathf.CeilToInt(slots[i].Charge * 100f)}%";
+            }
+            RefreshHotbarCaption();
+        }
+
+        private void RefreshHotbarCaption()
+        {
+            if (_hotbarCaption == null || _boundInventory == null) return;
+            var slots = _boundInventory.Slots;
+            var selSlot = _boundInventory.SelectedSlot;
+            var selItem = _boundInventory.SelectedItem;
+            if (selItem != null)
+            {
+                string chargeTxt = selSlot != null && selSlot.HasCharge
+                    ? (selSlot.Charge > 0.001f ? $" <color=#34D399>[{Mathf.CeilToInt(selSlot.Charge * 100f)}%]</color>" : " <color=#F87171>[AGOTADO]</color>")
+                    : string.Empty;
+                string actionTxt = selSlot != null && selSlot.HasCharge
+                    ? "[Clic Izq / F] Descargar · [Q] Soltar"
+                    : "[F] Usar · [Q] Soltar";
+                _hotbarCaption.text = $"<b>{selItem.DisplayName}</b>{chargeTxt} ({slots.Count}/{MaxHotbarSlots})  ·  <color=#CBD5E1>{actionTxt}</color>  ·  <color=#93C5FD>Rueda: Cambiar</color>";
+            }
+            else
+            {
+                _hotbarCaption.text = $"Inventario ({slots.Count}/{MaxHotbarSlots})";
+            }
         }
 
         private void BuildToast()

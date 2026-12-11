@@ -49,6 +49,24 @@ namespace FicctModulo236.Destruction
             PlayOneShotAt(pos, _glassClip, volume, pitch, 90f, 0.7f);
         }
 
+        public AudioClip FireLoopClip
+        {
+            get
+            {
+                EnsureClips();
+                return _fireLoopClip;
+            }
+        }
+
+        public void PlayDebrisImpact(Vector3 pos, float mass, float speed)
+        {
+            EnsureClips();
+            float massNorm = Mathf.Clamp01(mass / 120f);
+            float vol = Mathf.Clamp((0.18f + 0.32f * massNorm) * (speed / 12f), 0.12f, 0.55f);
+            float pitch = Mathf.Lerp(1.35f, 0.65f, massNorm);
+            PlayOneShotAt(pos, _collapseClip, vol, pitch, 55f, 0.85f);
+        }
+
         public void PlayStructuralCollapse(Vector3 pos, float volume = 1.0f)
         {
             EnsureClips();
