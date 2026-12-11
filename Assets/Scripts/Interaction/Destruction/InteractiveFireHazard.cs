@@ -18,17 +18,18 @@ namespace FicctModulo236.Destruction
         [SerializeField] private float damagePerSecond = 14f;
         [SerializeField] private float residualSmokeDuration = 6.0f;
 
-        private ParticleSystem _flamePs;
-        private ParticleSystem _smokePs;
+        private ParticleSystem[] _flameSystems = System.Array.Empty<ParticleSystem>();
+        private ParticleSystem[] _smokeSystems = System.Array.Empty<ParticleSystem>();
+        private float[] _baseFlameRates = System.Array.Empty<float>();
+        private float[] _baseFlameMinSizes = System.Array.Empty<float>();
+        private float[] _baseFlameMaxSizes = System.Array.Empty<float>();
+        private float[] _baseSmokeRates = System.Array.Empty<float>();
         private Light _fireLight;
         private AudioSource _fireAudio;
         private SphereCollider _extinguishCollider;
 
         private float _intensity = 1f;
         private float _baseLightIntensity = 4.5f;
-        private float _baseFlameRate = 18f;
-        private float _baseFlameSize = 1.55f;
-        private float _baseSmokeRate = 9f;
 
         private float _damageTickTimer;
         private float _postExtinguishSmokeTimer;
@@ -55,19 +56,47 @@ namespace FicctModulo236.Destruction
             AudioSource fireAudio,
             float initialIntensity = 1f)
         {
-            _flamePs = flamePs;
-            _smokePs = smokePs;
+            InitializeMulti(
+                flamePs != null ? new[] { flamePs } : System.Array.Empty<ParticleSystem>(),
+                smokePs != null ? new[] { smokePs } : System.Array.Empty<ParticleSystem>(),
+                fireLight,
+                fireAudio,
+                initialIntensity);
+        }
+
+        public void InitializeMulti(
+            ParticleSystem[] flameSystems,
+            ParticleSystem[] smokeSystems,
+            Light fireLight,
+            AudioSource fireAudio,
+            float initialIntensity = 1f)
+        {
+            _flameSystems = flameSystems ?? System.Array.Empty<ParticleSystem>();
+            _smokeSystems = smokeSystems ?? System.Array.Empty<ParticleSystem>();
             _fireLight = fireLight;
             _fireAudio = fireAudio;
 
-            if (_fireLight != null) _baseLightIntensity = _fireLight.intensity;
-            if (_flamePs != null)
+            if (_fireLight != null) _baseLightIntensity = Mathf.Max(0.5f, _fireLight.intensity);
+
+            _baseFlameRates = new float[_flameSystems.Length];
+            _baseFlameMinSizes = new float[_flameSystems.Length];
+            _baseFlameMaxSizes = new float[_flameSystems.Length];
+            for (int i = 0; i < _flameSystems.Length; i++)
             {
-                _baseFlameRate = _flamePs.emission.rateOverTime.constant;
-                _baseFlameSize = _flamePs.main.startSize.constantMax;
+                var ps = _flameSystems[i];
+                if (ps == null) continue;
+                _baseFlameRates[i] = Mathf.Max(1f, ps.emission.rateOverTime.constant);
+                _baseFlameMinSizes[i] = Mathf.Max(0.05f, ps.main.startSize.constantMin);
+                _baseFlameMaxSizes[i] = Mathf.Max(_baseFlameMinSizes[i], ps.main.startSize.constantMax);
             }
-            if (_smokePs != null)
-                _baseSmokeRate = _smokePs.emission.rateOverTime.constant;
+
+            _baseSmokeRates = new float[_smokeSystems.Length];
+            for (int i = 0; i < _smokeSystems.Length; i++)
+            {
+                var ps = _smokeSystems[i];
+                if (ps == null) continue;
+                _baseSmokeRates[i] = Mathf.Max(1f, ps.emission.rateOverTime.constant);
+            }
 
             _extinguishCollider = GetComponent<SphereCollider>();
             if (_extinguishCollider == null)
@@ -145,8 +174,11 @@ namespace FicctModulo236.Destruction
                 if (_postExtinguishSmokeTimer <= 0f)
                 {
                     _smokePostActive = false;
-                    if (_smokePs != null)
-                        _smokePs.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                    for (int i = 0; i < _smokeSystems.Length; i++)
+                    {
+                        if (_smokeSystems[i] != null)
+                            _smokeSystems[i].Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                    }
                 }
             }
         }
@@ -184,22 +216,30 @@ namespace FicctModulo236.Destruction
 
         private void SyncVisualsAndAudio()
         {
-            if (_flamePs != null)
+            for (int i = 0; i < _flameSystems.Length; i++)
             {
-                var em = _flamePs.emission;
-                em.rateOverTime = _baseFlameRate * _intensity;
-                var main = _flamePs.main;
-                main.startSize = new ParticleSystem.MinMaxCurve(_baseFlameSize * 0.6f * _intensity, _baseFlameSize * 1.15f * _intensity);
+                var ps = _flameSystems[i];
+                if (ps == null) continue;
+                var em = ps.emission;
+                em.rateOverTime = _baseFlameRates[i] * _intensity;
+                var main = ps.main;
+                main.startSize = new ParticleSystem.MinMaxCurve(
+                    _baseFlameMinSizes[i] * Mathf.Lerp(0.15f, 1f, _intensity),
+                    _baseFlameMaxSizes[i] * Mathf.Lerp(0.15f, 1f, _intensity));
 
-                if (IsBurning && !_flamePs.isPlaying) _flamePs.Play();
-                else if (!IsBurning && _flamePs.isPlaying) _flamePs.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                if (IsBurning && !ps.isPlaying) ps.Play();
+                else if (!IsBurning && ps.isPlaying) ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
 
-            if (_smokePs != null)
+            for (int i = 0; i < _smokeSystems.Length; i++)
             {
-                var em = _smokePs.emission;
-                em.rateOverTime = IsBurning ? _baseSmokeRate * Mathf.Lerp(0.45f, 1f, _intensity) : (_smokePostActive ? _baseSmokeRate * 0.45f : 0f);
-                if ((IsBurning || _smokePostActive) && !_smokePs.isPlaying) _smokePs.Play();
+                var ps = _smokeSystems[i];
+                if (ps == null) continue;
+                var em = ps.emission;
+                em.rateOverTime = IsBurning
+                    ? _baseSmokeRates[i] * Mathf.Lerp(0.45f, 1f, _intensity)
+                    : (_smokePostActive ? _baseSmokeRates[i] * 0.45f : 0f);
+                if ((IsBurning || _smokePostActive) && !ps.isPlaying) ps.Play();
             }
 
             if (_fireLight != null)

@@ -15,6 +15,7 @@ namespace FicctModulo236.Destruction
         private Material _alphaParticleMat;
         private Material _meshChunkMat;
         private Mesh _shardMesh;
+        private PyroEffectsCatalog _catalog;
 
         private void Awake()
         {
@@ -23,6 +24,9 @@ namespace FicctModulo236.Destruction
 
         private void EnsureMaterials()
         {
+            if (_catalog == null)
+                _catalog = PyroEffectsCatalog.LoadDefault();
+
             if (_additiveParticleMat == null)
             {
                 var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
@@ -67,15 +71,28 @@ namespace FicctModulo236.Destruction
             root.transform.position = pos;
             _spawnedVfx.Add(root);
 
-            // 1. Fireball burst
-            var firePs = CreateParticleSystem(root.transform, "Fireball", _additiveParticleMat,
-                duration: 1.2f * scale, startLifetime: 0.55f + 0.35f * scale, startSpeed: 4f * scale,
-                startSize: 3.8f * scale, maxParticles: 45,
-                startColor: new Color(1f, 0.55f, 0.12f, 0.95f), endColor: new Color(0.7f, 0.12f, 0.02f, 0f),
-                gravity: -0.35f, emitCount: (int)(26 * Mathf.Clamp(scale, 0.7f, 1.8f)));
-            var fireShape = firePs.shape;
-            fireShape.shapeType = ParticleSystemShapeType.Sphere;
-            fireShape.radius = 1.2f * scale;
+            // 1. PyroParticles FireExplosion (URP sprite-sheet fireball + shrapnel) or procedural fallback
+            if (_catalog != null && _catalog.fireExplosionPrefab != null)
+            {
+                var pyroExp = Instantiate(_catalog.fireExplosionPrefab, root.transform, false);
+                pyroExp.transform.localPosition = Vector3.zero;
+                pyroExp.transform.localScale = Vector3.one * Mathf.Clamp(scale * 1.15f, 0.8f, 2.2f);
+                foreach (var ps in pyroExp.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    if (!ps.isPlaying) ps.Play();
+                }
+            }
+            else
+            {
+                var firePs = CreateParticleSystem(root.transform, "Fireball", _additiveParticleMat,
+                    duration: 1.2f * scale, startLifetime: 0.55f + 0.35f * scale, startSpeed: 4f * scale,
+                    startSize: 3.8f * scale, maxParticles: 45,
+                    startColor: new Color(1f, 0.55f, 0.12f, 0.95f), endColor: new Color(0.7f, 0.12f, 0.02f, 0f),
+                    gravity: -0.35f, emitCount: (int)(26 * Mathf.Clamp(scale, 0.7f, 1.8f)));
+                var fireShape = firePs.shape;
+                fireShape.shapeType = ParticleSystemShapeType.Sphere;
+                fireShape.radius = 1.2f * scale;
+            }
 
             // 2. Dark smoke & construction dust plume
             var smokePs = CreateParticleSystem(root.transform, "SmokeDust", _alphaParticleMat,
@@ -182,6 +199,23 @@ namespace FicctModulo236.Destruction
             Destroy(go, 2.5f);
         }
 
+        public GameObject SpawnDirectionalFireBlast(Vector3 origin, Vector3 direction, bool large = false)
+        {
+            EnsureMaterials();
+            if (_catalog == null) return null;
+            GameObject prefab = large ? _catalog.flamestrikePrefab : _catalog.fireballPrefab;
+            if (prefab == null) return null;
+
+            Quaternion rot = direction.sqrMagnitude > 0.001f ? Quaternion.LookRotation(direction.normalized) : Quaternion.identity;
+            var go = Instantiate(prefab, origin, rot, transform);
+            _spawnedVfx.Add(go);
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (!ps.isPlaying) ps.Play();
+            }
+            return go;
+        }
+
         public void SpawnResidualFires(Vector3 buildingCenter)
         {
             EnsureMaterials();
@@ -204,24 +238,54 @@ namespace FicctModulo236.Destruction
                 fireRoot.transform.position = buildingCenter + offsets[i];
                 _spawnedVfx.Add(fireRoot);
 
-                var flamePs = CreateLoopingParticleSystem(fireRoot.transform, "Flame", _additiveParticleMat,
-                    rate: 18f, startLifetime: 0.9f, startSpeed: 1.6f, startSize: 1.55f,
-                    startColor: new Color(1f, 0.50f, 0.12f, 0.85f), endColor: new Color(0.85f, 0.18f, 0.02f, 0f));
-                var fShape = flamePs.shape;
-                fShape.shapeType = ParticleSystemShapeType.Cone;
-                fShape.angle = 18f;
-                fShape.radius = 0.6f;
+                GameObject pyroPrefab = _catalog != null
+                    ? ((i % 2 == 0 && _catalog.smallFiresPrefab != null) ? _catalog.smallFiresPrefab : _catalog.campFirePrefab ?? _catalog.smallFiresPrefab)
+                    : null;
 
-                var smokePs = CreateLoopingParticleSystem(fireRoot.transform, "Smoke", _alphaParticleMat,
-                    rate: 9f, startLifetime: 4.2f, startSpeed: 2.1f, startSize: 2.8f,
-                    startColor: new Color(0.16f, 0.16f, 0.16f, 0.52f), endColor: new Color(0.10f, 0.10f, 0.10f, 0f));
-                var sShape = smokePs.shape;
-                sShape.shapeType = ParticleSystemShapeType.Cone;
-                sShape.angle = 22f;
-                sShape.radius = 0.8f;
-
+                var flameList = new List<ParticleSystem>();
+                var smokeList = new List<ParticleSystem>();
                 Light fireLight = null;
-                if (i % 2 == 0)
+                AudioSource fireAudio = null;
+
+                if (pyroPrefab != null)
+                {
+                    var pyroGo = Instantiate(pyroPrefab, fireRoot.transform, false);
+                    pyroGo.transform.localPosition = Vector3.zero;
+                    pyroGo.transform.localScale = Vector3.one * 1.45f;
+
+                    foreach (var ps in pyroGo.GetComponentsInChildren<ParticleSystem>(true))
+                    {
+                        if (ps.name.ToLowerInvariant().Contains("smoke"))
+                            smokeList.Add(ps);
+                        else
+                            flameList.Add(ps);
+                    }
+
+                    fireLight = pyroGo.GetComponentInChildren<Light>(true);
+                    fireAudio = pyroGo.GetComponentInChildren<AudioSource>(true);
+                }
+                else
+                {
+                    var flamePs = CreateLoopingParticleSystem(fireRoot.transform, "Flame", _additiveParticleMat,
+                        rate: 18f, startLifetime: 0.9f, startSpeed: 1.6f, startSize: 1.55f,
+                        startColor: new Color(1f, 0.50f, 0.12f, 0.85f), endColor: new Color(0.85f, 0.18f, 0.02f, 0f));
+                    var fShape = flamePs.shape;
+                    fShape.shapeType = ParticleSystemShapeType.Cone;
+                    fShape.angle = 18f;
+                    fShape.radius = 0.6f;
+                    flameList.Add(flamePs);
+
+                    var smokePs = CreateLoopingParticleSystem(fireRoot.transform, "Smoke", _alphaParticleMat,
+                        rate: 9f, startLifetime: 4.2f, startSpeed: 2.1f, startSize: 2.8f,
+                        startColor: new Color(0.16f, 0.16f, 0.16f, 0.52f), endColor: new Color(0.10f, 0.10f, 0.10f, 0f));
+                    var sShape = smokePs.shape;
+                    sShape.shapeType = ParticleSystemShapeType.Cone;
+                    sShape.angle = 22f;
+                    sShape.radius = 0.8f;
+                    smokeList.Add(smokePs);
+                }
+
+                if (fireLight == null && i % 2 == 0)
                 {
                     var ltGo = new GameObject("FireGlow");
                     ltGo.transform.SetParent(fireRoot.transform, false);
@@ -233,11 +297,13 @@ namespace FicctModulo236.Destruction
                     fireLight.range = 14f;
                 }
 
-                AudioSource fireAudio = null;
-                if (crackleClip != null)
+                if (fireAudio == null && crackleClip != null)
                 {
                     fireAudio = fireRoot.AddComponent<AudioSource>();
                     fireAudio.clip = crackleClip;
+                }
+                if (fireAudio != null)
+                {
                     fireAudio.loop = true;
                     fireAudio.spatialBlend = 0.9f;
                     fireAudio.minDistance = 2.5f;
@@ -246,7 +312,7 @@ namespace FicctModulo236.Destruction
                 }
 
                 var hazard = fireRoot.AddComponent<InteractiveFireHazard>();
-                hazard.Initialize(flamePs, smokePs, fireLight, fireAudio, 1f);
+                hazard.InitializeMulti(flameList.ToArray(), smokeList.ToArray(), fireLight, fireAudio, 1f);
             }
         }
 

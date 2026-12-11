@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e209720fee02a55a4a74049e3ad03c9f, type: 3}
+  m_Name: PyroEffectsCatalog
+  m_EditorClassIdentifier: FicctModulo236.Interaction::FicctModulo236.Destruction.PyroEffectsCatalog
+  fireExplosionPrefab: {fileID: 5073291264640463567, guid: 69686abddd4a2e28d94f7faad9f2ac51, type: 3}
+  smallFiresPrefab: {fileID: 6281563238268783307, guid: 2a2b9b2a1de7c0aab8159ea3268f9e0d, type: 3}
+  campFirePrefab: {fileID: 6558822375320108386, guid: feb8a420a682290a1aa318aa51514064, type: 3}
+  fireballPrefab: {fileID: 1393169999739114890, guid: e95687f3a33d3487baf333e5419e4615, type: 3}
+  flamestrikePrefab: {fileID: 1846754667980301501, guid: 2556ff13532326bb788f174e07a9519b, type: 3}
+  explosionClips:
+  - {fileID: 8300000, guid: 31dbe1f047a081845bd95a5b256ee829, type: 3}
+  - {fileID: 8300000, guid: b57a5b81c8663e14bbf70a3cc6ff01ad, type: 3}
+  - {fileID: 8300000, guid: 83a3d45944f24b647a973099cc6fb1d3, type: 3}
+  - {fileID: 8300000, guid: 222141dd968fb6447b5c790b6d87a27b, type: 3}
+  - {fileID: 8300000, guid: 0dcfe736485e63542b5036dc5b360032, type: 3}
+  - {fileID: 8300000, guid: 15b61cecc9c413944b23744fbd523914, type: 3}
+  - {fileID: 8300000, guid: 1b1e870555539084e867c27366722812, type: 3}
+  - {fileID: 8300000, guid: 3bbe242bc37c8614fbe02c843ed5b465, type: 3}
+  - {fileID: 8300000, guid: 00567c9401ce5364fa0b2830749f785a, type: 3}
+  fireLoopClips:
+  - {fileID: 8300000, guid: d0d0b7f865e3a50448df4610cf2681dd, type: 3}
+  - {fileID: 8300000, guid: 8a2043d14545b4b45b5cbc0c8cbb8874, type: 3}
+  - {fileID: 8300000, guid: 5aadc4dc07dd8c0448550fc57a19a72c, type: 3}
+  - {fileID: 8300000, guid: dd4cb05799dab124e9b5105f893be5d5, type: 3}
+  - {fileID: 8300000, guid: b421470cd558efa48b54c60debd59321, type: 3}
+  - {fileID: 8300000, guid: 7143268172057c144bb596799d50ab38, type: 3}
+  fireShootClips:
+  - {fileID: 8300000, guid: da5aeec65dfce4d449024607b399a5ec, type: 3}
+  - {fileID: 8300000, guid: ca679721d8a1b6243acc9a7ce566789b, type: 3}
+  - {fileID: 8300000, guid: 04f423841d9fff345a394fdb44f4bac4, type: 3}
+  - {fileID: 8300000, guid: 4e44e54a7843332488751c1d44253487, type: 3}
+  - {fileID: 8300000, guid: 0b02c09b276fdeb40a0378331b9baef5, type: 3}
+  - {fileID: 8300000, guid: a2cb9f8f4930f7e48b48bf85834f464c, type: 3}
+  - {fileID: 8300000, guid: 074ccb664b11e1341a5ac9b972ea3ab8, type: 3}
+  - {fileID: 8300000, guid: 9e8ce623bafed8e43bedc188b3fc046f, type: 3}

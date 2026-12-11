@@ -200,6 +200,32 @@ namespace FicctModulo236.Destruction
             _debrisObjects.Clear();
         }
 
+        public Material ConcreteCutMaterial => _fallbackConcrete;
+
+        public void RegisterExternalChunk(GameObject go, Rigidbody rb, Vector3 blastOrigin, float blastForce, bool keepColliderWhenStatic)
+        {
+            if (go == null) return;
+            if (!keepColliderWhenStatic)
+                go.name += "_NoStaticCol";
+
+            if (rb != null)
+            {
+                var impactDmg = go.GetComponent<DebrisImpactDamage>() ?? go.AddComponent<DebrisImpactDamage>();
+                impactDmg.Initialize(rb, _vfx, _audio);
+
+                Vector3 dir = (go.transform.position - blastOrigin);
+                dir.y = Mathf.Abs(dir.y) * 0.35f + Random.Range(0.25f, 0.8f);
+                if (dir.sqrMagnitude < 0.01f) dir = Vector3.up;
+                rb.AddForce(dir.normalized * blastForce * Random.Range(0.65f, 1.35f), ForceMode.VelocityChange);
+                rb.AddTorque(new Vector3(Random.Range(-5f, 5f), Random.Range(-5f, 5f), Random.Range(-5f, 5f)), ForceMode.VelocityChange);
+                _activeBodies.Add(rb);
+                if (_stabilizeRoutine == null)
+                    _stabilizeRoutine = StartCoroutine(StabilizeRestingDebrisRoutine());
+            }
+
+            _debrisObjects.Add(go);
+        }
+
         private void SpawnChunk(
             string objName, Vector3 pos, Vector3 scale, Material mat, float mass,
             Vector3 blastOrigin, float blastForce, bool keepColliderWhenStatic, System.Random rng)

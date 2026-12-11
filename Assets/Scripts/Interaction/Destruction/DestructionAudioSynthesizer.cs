@@ -14,6 +14,7 @@ namespace FicctModulo236.Destruction
         private AudioClip _glassClip;
         private AudioClip _collapseClip;
         private AudioClip _fireLoopClip;
+        private PyroEffectsCatalog _catalog;
 
         private AudioSource _fireLoopSource;
 
@@ -24,6 +25,7 @@ namespace FicctModulo236.Destruction
 
         public void EnsureClips()
         {
+            if (_catalog == null) _catalog = PyroEffectsCatalog.LoadDefault();
             if (_beepClip == null) _beepClip = BuildBeepClip();
             if (_explosionClip == null) _explosionClip = BuildExplosionClip();
             if (_glassClip == null) _glassClip = BuildGlassClip();
@@ -40,7 +42,28 @@ namespace FicctModulo236.Destruction
         public void PlayExplosion(Vector3 pos, float volume = 1.0f, float pitch = 1.0f)
         {
             EnsureClips();
-            PlayOneShotAt(pos, _explosionClip, volume, pitch, 140f, 0.65f);
+            AudioClip clip = _explosionClip;
+            if (_catalog != null && _catalog.explosionClips != null && _catalog.explosionClips.Length > 0)
+            {
+                var c = _catalog.explosionClips[UnityEngine.Random.Range(0, _catalog.explosionClips.Length)];
+                if (c != null) clip = c;
+            }
+            PlayOneShotAt(pos, clip, volume, pitch, 140f, 0.65f);
+        }
+
+        public void PlayFireShoot(Vector3 pos, float volume = 0.85f)
+        {
+            EnsureClips();
+            if (_catalog != null && _catalog.fireShootClips != null && _catalog.fireShootClips.Length > 0)
+            {
+                var c = _catalog.fireShootClips[UnityEngine.Random.Range(0, _catalog.fireShootClips.Length)];
+                if (c != null)
+                {
+                    PlayOneShotAt(pos, c, volume, UnityEngine.Random.Range(0.92f, 1.08f), 90f, 0.7f);
+                    return;
+                }
+            }
+            PlayExplosion(pos, volume * 0.75f, 1.2f);
         }
 
         public void PlayGlassShatter(Vector3 pos, float volume = 0.75f, float pitch = 1.0f)
@@ -54,6 +77,8 @@ namespace FicctModulo236.Destruction
             get
             {
                 EnsureClips();
+                if (_catalog != null && _catalog.fireLoopClips != null && _catalog.fireLoopClips.Length > 0 && _catalog.fireLoopClips[0] != null)
+                    return _catalog.fireLoopClips[0];
                 return _fireLoopClip;
             }
         }
@@ -82,7 +107,7 @@ namespace FicctModulo236.Destruction
                 go.transform.SetParent(transform, false);
                 go.transform.position = pos;
                 _fireLoopSource = go.AddComponent<AudioSource>();
-                _fireLoopSource.clip = _fireLoopClip;
+                _fireLoopSource.clip = FireLoopClip;
                 _fireLoopSource.loop = true;
                 _fireLoopSource.spatialBlend = 0.8f;
                 _fireLoopSource.minDistance = 6f;

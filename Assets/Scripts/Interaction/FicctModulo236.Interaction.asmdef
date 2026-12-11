@@ -4,6 +4,7 @@
     "references": [
         "Ezereal.CarController",
         "FicctModulo236.Architecture",
+        "FractureTool",
         "Unity.AI.Navigation",
         "Unity.Cinemachine",
         "Unity.InputSystem",

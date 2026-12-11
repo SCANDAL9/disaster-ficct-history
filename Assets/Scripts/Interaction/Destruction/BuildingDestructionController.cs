@@ -27,6 +27,7 @@ namespace FicctModulo236.Destruction
         private DestructionDebrisManager _debris;
         private DestructionVfxController _vfx;
         private DestructionAudioSynthesizer _audio;
+        private EzySliceFractureBridge _fractureBridge;
         private CinemachineImpulseSource _impulseSource;
 
         private readonly List<GameObject> _hiddenParts = new List<GameObject>();
@@ -56,6 +57,7 @@ namespace FicctModulo236.Destruction
             _debris = GetComponent<DestructionDebrisManager>() ?? gameObject.AddComponent<DestructionDebrisManager>();
             _vfx = GetComponent<DestructionVfxController>() ?? gameObject.AddComponent<DestructionVfxController>();
             _audio = GetComponent<DestructionAudioSynthesizer>() ?? gameObject.AddComponent<DestructionAudioSynthesizer>();
+            _fractureBridge = GetComponent<EzySliceFractureBridge>() ?? gameObject.AddComponent<EzySliceFractureBridge>();
             _debris.BindServices(_vfx, _audio);
             _impulseSource = GetComponent<CinemachineImpulseSource>() ?? gameObject.AddComponent<CinemachineImpulseSource>();
             _impulseSource.ImpulseDefinition.ImpulseDuration = 0.45f;
@@ -102,11 +104,8 @@ namespace FicctModulo236.Destruction
 
         public void ResetBuilding()
         {
-            if (_sequenceRoutine != null)
-            {
-                StopCoroutine(_sequenceRoutine);
-                _sequenceRoutine = null;
-            }
+            StopAllCoroutines();
+            _sequenceRoutine = null;
 
             for (int i = 0; i < _hiddenParts.Count; i++)
             {
@@ -150,6 +149,8 @@ namespace FicctModulo236.Destruction
 
             _vfx.SpawnExplosion(new Vector3(4.5f, 15.0f, 22f), 1.35f, true);
             _audio.PlayExplosion(new Vector3(4.5f, 15.0f, 22f), 0.95f, 1.08f);
+            if (_fractureBridge != null)
+                StartCoroutine(_fractureBridge.FracturePartSubsetCoroutine(buildingContentRoot, "RoofAndTowers", origin, 12f, _debris, _debris.ConcreteCutMaterial, maxTargets: 4, planeCutsPerTarget: 4));
             HidePartByName("RoofAndTowers");
             HidePartByName("Floor_4");
             _debris.SpawnFloorCollapseDebris(4, new Vector3(0f, 15.5f, 16f), new Vector3(8.5f, 1.6f, 15f), origin, 13f);
@@ -167,6 +168,8 @@ namespace FicctModulo236.Destruction
             _audio.PlayExplosion(f3Pos, 1.0f, 0.88f);
             _audio.PlayGlassShatter(f3Pos, 0.85f, 0.92f);
             ApplyExplosionDamage(f3Pos, defaultExplosionRadius, defaultExplosionMaxDamage * 0.9f);
+            if (_fractureBridge != null)
+                StartCoroutine(_fractureBridge.FracturePartSubsetCoroutine(buildingContentRoot, "FrontFacade", f3Pos, 14f, _debris, _debris.ConcreteCutMaterial, maxTargets: 5, planeCutsPerTarget: 4));
             HidePartByName("Floor_3");
             HidePartByName("FrontFacade");
             _debris.SpawnFloorCollapseDebris(3, new Vector3(0f, 11.5f, 16f), new Vector3(9.0f, 1.6f, 16f), f3Pos, 15f);
@@ -193,6 +196,8 @@ namespace FicctModulo236.Destruction
             _audio.PlayExplosion(f1Pos, 1.0f, 0.78f);
             _audio.PlayGlassShatter(f1Pos, 0.8f, 1.05f);
             ApplyExplosionDamage(f1Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
+            if (_fractureBridge != null)
+                StartCoroutine(_fractureBridge.FracturePartSubsetCoroutine(buildingContentRoot, "RearFacade", f1Pos, 12f, _debris, _debris.ConcreteCutMaterial, maxTargets: 4, planeCutsPerTarget: 4));
             HidePartByName("Floor_1");
             HidePartByName("RearFacade");
             _debris.SpawnFloorCollapseDebris(1, new Vector3(0f, 4.5f, 16f), new Vector3(9.0f, 1.6f, 16f), f1Pos, 12f);
@@ -208,6 +213,8 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(basePos + new Vector3(4f, 0.5f, 8f), 1.6f, false);
             _vfx.SpawnGroundDustWave(new Vector3(0f, 0f, 16f), 28f);
             ApplyExplosionDamage(basePos, defaultExplosionRadius * 1.25f, defaultExplosionMaxDamage * 1.15f);
+            if (_fractureBridge != null)
+                StartCoroutine(_fractureBridge.FracturePartSubsetCoroutine(buildingContentRoot, "StructuralConcreteFrame", basePos, 11f, _debris, _debris.ConcreteCutMaterial, maxTargets: 6, planeCutsPerTarget: 4));
 
             HidePartByName("StructuralConcreteFrame");
             HidePartByName("FloorSlabs");
@@ -246,10 +253,16 @@ namespace FicctModulo236.Destruction
             if (radius <= 0.1f || maxDamage <= 0f) return;
 
             var hitTargets = new HashSet<FicctModulo236.Interaction.IDamageable>();
+            var hitFracturables = new HashSet<FractureTool.FractureController>();
             Collider[] cols = Physics.OverlapSphere(origin, radius, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < cols.Length; i++)
             {
                 if (cols[i] == null) continue;
+
+                var fc = cols[i].GetComponentInParent<FractureTool.FractureController>();
+                if (fc != null && !fc.HasFractured && hitFracturables.Add(fc))
+                    fc.Fracture();
+
                 var dmgTarget = cols[i].GetComponentInParent<FicctModulo236.Interaction.IDamageable>();
                 if (dmgTarget == null || dmgTarget.IsDead || !hitTargets.Add(dmgTarget)) continue;
 

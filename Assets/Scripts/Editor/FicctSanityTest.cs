@@ -32,6 +32,7 @@ namespace FicctModulo236.Editor
             TestModuleDestructionSystem();
             TestPhase2InteractiveHazardsAndExtinguisher();
             TestNpcHumansAndAlligatorSystem();
+            TestFractureAndPyroUrpIntegration();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1091,6 +1092,56 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: NavMesh, NpcHealth, HumanNpcController (Follow/Flee/Dead), and Alligator (Sedate/Carry/Drop) verified.");
+        }
+
+        public static void TestFractureAndPyroUrpIntegration()
+        {
+            // 1. FireLayer must exist
+            if (LayerMask.NameToLayer("FireLayer") < 0)
+                throw new Exception("[TEST FAIL] Layer 'FireLayer' missing in TagManager");
+
+            // 2. PyroEffectsCatalog and URP materials must load cleanly without Legacy/Standard shaders
+            var catalog = FicctModulo236.Destruction.PyroEffectsCatalog.LoadDefault();
+            if (catalog == null || catalog.fireExplosionPrefab == null || catalog.smallFiresPrefab == null || catalog.campFirePrefab == null)
+                throw new Exception("[TEST FAIL] PyroEffectsCatalog missing or incomplete in Resources/PyroURP");
+
+            foreach (var r in catalog.smallFiresPrefab.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.sharedMaterial == null || r.sharedMaterial.shader == null || !r.sharedMaterial.shader.name.Contains("Universal Render Pipeline"))
+                    throw new Exception($"[TEST FAIL] SmallFires_URP renderer {r.name} not using URP shader");
+            }
+            foreach (var r in catalog.fireExplosionPrefab.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.sharedMaterial == null || r.sharedMaterial.shader == null || !r.sharedMaterial.shader.name.Contains("Universal Render Pipeline"))
+                    throw new Exception($"[TEST FAIL] FireExplosion_URP renderer {r.name} not using URP shader");
+            }
+
+            if (catalog.explosionClips == null || catalog.explosionClips.Length == 0 || catalog.fireLoopClips == null || catalog.fireLoopClips.Length == 0)
+                throw new Exception("[TEST FAIL] PyroEffectsCatalog audio clips missing");
+
+            // 3. EzySliceFractureBridge must slice a clone into real shards without destroying original
+            var tempHost = new GameObject("TempTest_FractureHost");
+            var sampleCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                sampleCube.transform.localScale = new Vector3(2f, 2f, 0.4f);
+                var bridge = tempHost.AddComponent<FicctModulo236.Destruction.EzySliceFractureBridge>();
+                var debrisMgr = tempHost.AddComponent<FicctModulo236.Destruction.DestructionDebrisManager>();
+                int count = bridge.FractureSingleTargetSync(sampleCube, Vector3.zero, 8f, 3, debrisMgr, null);
+                if (count < 2)
+                    throw new Exception($"[TEST FAIL] Expected >= 2 fractured shards from EzySliceFractureBridge, got {count}");
+                if (sampleCube == null)
+                    throw new Exception("[TEST FAIL] FractureSingleTargetSync destroyed source mesh instead of slicing clone");
+                if (tempHost.GetComponentsInChildren<FicctModulo236.Destruction.DebrisImpactDamage>(true).Length < 2)
+                    throw new Exception("[TEST FAIL] Fractured shards missing DebrisImpactDamage");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(sampleCube);
+                UnityEngine.Object.DestroyImmediate(tempHost);
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: FireLayer, PyroParticles URP catalog & shaders, and EzySliceFractureBridge verified.");
         }
     }
 }
