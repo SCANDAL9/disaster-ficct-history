@@ -120,6 +120,7 @@ namespace FicctModulo236.Interaction
                 firstPersonVcam.transform.localRotation = Quaternion.identity;
                 firstPersonVcam.Target.TrackingTarget = cinemachineCameraTarget.transform;
                 firstPersonVcam.Target.LookAtTarget = cinemachineCameraTarget.transform;
+                EnsureImpulseListener(firstPersonVcam);
             }
 
             // Ensure Third Person CinemachineCamera exists with proper obstacle avoidance
@@ -160,9 +161,19 @@ namespace FicctModulo236.Interaction
                     ao.IgnoreTag = "Player";
                     follow.AvoidObstacles = ao;
                 }
+                EnsureImpulseListener(thirdPersonVcam);
             }
 
             _hasCinemachine = _brain != null && firstPersonVcam != null && thirdPersonVcam != null;
+        }
+
+        private static void EnsureImpulseListener(CinemachineCamera vcam)
+        {
+            if (vcam != null && vcam.GetComponent<CinemachineImpulseListener>() == null)
+            {
+                vcam.gameObject.AddComponent<CinemachineImpulseListener>();
+            }
+        }
         }
 
         public void SetCursorLock(bool locked)

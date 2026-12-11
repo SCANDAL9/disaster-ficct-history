@@ -29,6 +29,7 @@ namespace FicctModulo236.Editor
             TestInputBoundaryAndMockProviders();
             TestPlayerLocomotionAndViewSeparation();
             TestInventoryAndContextualInteraction();
+            TestModuleDestructionSystem();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -880,6 +881,34 @@ namespace FicctModulo236.Editor
             {
                 UnityEngine.Object.DestroyImmediate(tempActor);
             }
+        }
+
+        public static void TestModuleDestructionSystem()
+        {
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<FicctModulo236.Destruction.BuildingDestructionController>(FindObjectsInactive.Include);
+            if (ctrl == null)
+                throw new Exception("[TEST FAIL] BuildingDestructionController not found in Modulo236_FICCT scene");
+
+            var remotePickup = GameObject.Find("Pickup_MandoDestruccion");
+            if (remotePickup == null || remotePickup.GetComponent<WorldItemPickup>() == null)
+                throw new Exception("[TEST FAIL] Pickup_MandoDestruccion not found in Parqueo_Objetos_Inicio");
+
+            if (ctrl.CurrentPhase != FicctModulo236.Destruction.DestructionPhase.Intact)
+                throw new Exception("[TEST FAIL] Expected BuildingDestructionController to start Intact");
+
+            bool started = ctrl.TriggerDestruction(new Vector3(0f, 8.5f, 16f), "Test");
+            if (!started || ctrl.CurrentPhase == FicctModulo236.Destruction.DestructionPhase.Intact)
+                throw new Exception("[TEST FAIL] TriggerDestruction failed to start sequence");
+
+            bool duplicate = ctrl.TriggerDestruction(new Vector3(0f, 8.5f, 16f), "DuplicateTest");
+            if (duplicate)
+                throw new Exception("[TEST FAIL] TriggerDestruction allowed simultaneous duplicate activation");
+
+            ctrl.ResetBuilding();
+            if (ctrl.CurrentPhase != FicctModulo236.Destruction.DestructionPhase.Intact)
+                throw new Exception("[TEST FAIL] ResetBuilding failed to restore Intact state");
+
+            Debug.Log("[FICCT-TEST] PASSED: BuildingDestructionController, remote pickup, duplicate-trigger guard, and ResetBuilding verified.");
         }
     }
 }

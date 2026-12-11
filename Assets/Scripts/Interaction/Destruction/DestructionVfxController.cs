@@ -1,0 +1,316 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FicctModulo236.Destruction
+{
+    /// <summary>
+    /// Spawns varied explosions, shockwaves, dust clouds, glass/concrete particle bursts,
+    /// temporary flash lights, and persistent residual fires for the building destruction sequence.
+    /// </summary>
+    public sealed class DestructionVfxController : MonoBehaviour
+    {
+        private readonly List<GameObject> _spawnedVfx = new List<GameObject>();
+        private Material _additiveParticleMat;
+        private Material _alphaParticleMat;
+        private Material _meshChunkMat;
+        private Mesh _shardMesh;
+
+        private void Awake()
+        {
+            EnsureMaterials();
+        }
+
+        private void EnsureMaterials()
+        {
+            if (_additiveParticleMat == null)
+            {
+                var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
+                _additiveParticleMat = new Material(sh) { name = "Destruction_AdditiveVfx" };
+                _additiveParticleMat.SetFloat("_Surface", 1f);
+                _additiveParticleMat.SetFloat("_Blend", 1f); // Additive
+                _additiveParticleMat.SetColor("_BaseColor", Color.white);
+                _additiveParticleMat.renderQueue = 3000;
+            }
+
+            if (_alphaParticleMat == null)
+            {
+                var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
+                _alphaParticleMat = new Material(sh) { name = "Destruction_AlphaVfx" };
+                _alphaParticleMat.SetFloat("_Surface", 1f);
+                _alphaParticleMat.SetFloat("_Blend", 0f); // Alpha
+                _alphaParticleMat.SetColor("_BaseColor", Color.white);
+                _alphaParticleMat.renderQueue = 3000;
+            }
+
+            if (_meshChunkMat == null)
+            {
+                var sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                _meshChunkMat = new Material(sh) { name = "Destruction_ParticleChunkMat" };
+                _meshChunkMat.color = new Color(0.75f, 0.75f, 0.76f, 1f);
+            }
+
+            if (_shardMesh == null)
+            {
+                var temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                _shardMesh = Instantiate(temp.GetComponent<MeshFilter>().sharedMesh);
+                _shardMesh.name = "Destruction_ParticleShardMesh";
+                DestroyImmediate(temp);
+            }
+        }
+
+        public void SpawnExplosion(Vector3 pos, float scale = 1.0f, bool includeGlass = true)
+        {
+            EnsureMaterials();
+            var root = new GameObject("VFX_Explosion");
+            root.transform.SetParent(transform, false);
+            root.transform.position = pos;
+            _spawnedVfx.Add(root);
+
+            // 1. Fireball burst
+            var firePs = CreateParticleSystem(root.transform, "Fireball", _additiveParticleMat,
+                duration: 1.2f * scale, startLifetime: 0.55f + 0.35f * scale, startSpeed: 4f * scale,
+                startSize: 3.8f * scale, maxParticles: 45,
+                startColor: new Color(1f, 0.55f, 0.12f, 0.95f), endColor: new Color(0.7f, 0.12f, 0.02f, 0f),
+                gravity: -0.35f, emitCount: (int)(26 * Mathf.Clamp(scale, 0.7f, 1.8f)));
+            var fireShape = firePs.shape;
+            fireShape.shapeType = ParticleSystemShapeType.Sphere;
+            fireShape.radius = 1.2f * scale;
+
+            // 2. Dark smoke & construction dust plume
+            var smokePs = CreateParticleSystem(root.transform, "SmokeDust", _alphaParticleMat,
+                duration: 3.5f, startLifetime: 3.2f + scale, startSpeed: 3.0f * scale,
+                startSize: 4.5f * scale, maxParticles: 55,
+                startColor: new Color(0.22f, 0.21f, 0.20f, 0.68f), endColor: new Color(0.14f, 0.14f, 0.14f, 0f),
+                gravity: -0.18f, emitCount: (int)(28 * Mathf.Clamp(scale, 0.7f, 1.8f)));
+            var smokeShape = smokePs.shape;
+            smokeShape.shapeType = ParticleSystemShapeType.Sphere;
+            smokeShape.radius = 1.8f * scale;
+
+            // 3. Incandescent sparks
+            var sparkPs = CreateParticleSystem(root.transform, "Sparks", _additiveParticleMat,
+                duration: 1.4f, startLifetime: 1.1f, startSpeed: 15f * scale,
+                startSize: 0.22f, maxParticles: 60,
+                startColor: new Color(1f, 0.82f, 0.35f, 1f), endColor: new Color(1f, 0.3f, 0.05f, 0f),
+                gravity: 1.4f, emitCount: 42);
+            var sparkCol = sparkPs.collision;
+            sparkCol.enabled = true;
+            sparkCol.type = ParticleSystemCollisionType.World;
+            sparkCol.bounce = 0.45f;
+
+            // 4. Concrete & optional glass micro-debris particles with world collision
+            var debrisPs = CreateParticleSystem(root.transform, "MicroDebris", _meshChunkMat,
+                duration: 2.0f, startLifetime: 4.0f, startSpeed: 12f * scale,
+                startSize: 0.28f * scale, maxParticles: 90,
+                startColor: new Color(0.75f, 0.74f, 0.72f, 1f), endColor: new Color(0.65f, 0.65f, 0.65f, 1f),
+                gravity: 1.8f, emitCount: includeGlass ? 55 : 35);
+            var debrisRend = debrisPs.GetComponent<ParticleSystemRenderer>();
+            debrisRend.renderMode = ParticleSystemRenderMode.Mesh;
+            debrisRend.mesh = _shardMesh;
+            var debCol = debrisPs.collision;
+            debCol.enabled = true;
+            debCol.type = ParticleSystemCollisionType.World;
+            debCol.bounce = 0.35f;
+            debCol.dampen = 0.4f;
+
+            if (includeGlass)
+            {
+                var glassPs = CreateParticleSystem(root.transform, "GlassShards", _additiveParticleMat,
+                    duration: 1.5f, startLifetime: 2.2f, startSpeed: 13f * scale,
+                    startSize: 0.22f, maxParticles: 45,
+                    startColor: new Color(0.72f, 0.90f, 1f, 0.85f), endColor: new Color(0.72f, 0.90f, 1f, 0f),
+                    gravity: 1.6f, emitCount: 32);
+                var gCol = glassPs.collision;
+                gCol.enabled = true;
+                gCol.type = ParticleSystemCollisionType.World;
+                gCol.bounce = 0.3f;
+            }
+
+            // 5. Temporary flash PointLight + expanding shockwave ring burst
+            StartCoroutine(FlashLightRoutine(pos, 7f * scale, 22f * scale, 0.45f));
+            var ringPs = CreateParticleSystem(root.transform, "ShockwaveRing", _additiveParticleMat,
+                duration: 0.6f, startLifetime: 0.5f, startSpeed: 15f * scale,
+                startSize: 2.0f * scale, maxParticles: 40,
+                startColor: new Color(1f, 0.72f, 0.30f, 0.55f), endColor: new Color(1f, 0.45f, 0.10f, 0f),
+                gravity: 0f, emitCount: 36);
+            var ringShape = ringPs.shape;
+            ringShape.shapeType = ParticleSystemShapeType.Circle;
+            ringShape.radius = 0.8f * scale;
+            ringShape.rotation = new Vector3(90f, 0f, 0f);
+
+            Destroy(root, 6.5f);
+        }
+
+        public void SpawnGroundDustWave(Vector3 center, float radius = 26f)
+        {
+            EnsureMaterials();
+            var go = new GameObject("VFX_GroundDustWave");
+            go.transform.SetParent(transform, false);
+            go.transform.position = center + Vector3.up * 0.4f;
+            _spawnedVfx.Add(go);
+
+            var ps = CreateParticleSystem(go.transform, "DustRing", _alphaParticleMat,
+                duration: 2.5f, startLifetime: 4.5f, startSpeed: 9.5f,
+                startSize: 6.5f, maxParticles: 110,
+                startColor: new Color(0.58f, 0.54f, 0.48f, 0.55f), endColor: new Color(0.48f, 0.46f, 0.42f, 0f),
+                gravity: -0.05f, emitCount: 90);
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = radius * 0.35f;
+            shape.rotation = new Vector3(90f, 0f, 0f);
+
+            Destroy(go, 7.0f);
+        }
+
+        public void SpawnResidualFires(Vector3 buildingCenter)
+        {
+            EnsureMaterials();
+            Vector3[] offsets =
+            {
+                new Vector3(-6.5f, 0.6f, 8.0f),
+                new Vector3(5.5f, 0.8f, 14.0f),
+                new Vector3(-4.0f, 1.1f, 22.0f),
+                new Vector3(7.0f, 0.5f, 28.0f),
+                new Vector3(0.0f, 1.3f, 16.5f)
+            };
+
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                var fireRoot = new GameObject($"VFX_ResidualFire_{i}");
+                fireRoot.transform.SetParent(transform, false);
+                fireRoot.transform.position = buildingCenter + offsets[i];
+                _spawnedVfx.Add(fireRoot);
+
+                var flamePs = CreateLoopingParticleSystem(fireRoot.transform, "Flame", _additiveParticleMat,
+                    rate: 16f, startLifetime: 0.9f, startSpeed: 1.6f, startSize: 1.5f,
+                    startColor: new Color(1f, 0.50f, 0.12f, 0.85f), endColor: new Color(0.85f, 0.18f, 0.02f, 0f));
+                var fShape = flamePs.shape;
+                fShape.shapeType = ParticleSystemShapeType.Cone;
+                fShape.angle = 18f;
+                fShape.radius = 0.6f;
+
+                var smokePs = CreateLoopingParticleSystem(fireRoot.transform, "Smoke", _alphaParticleMat,
+                    rate: 9f, startLifetime: 4.2f, startSpeed: 2.1f, startSize: 2.8f,
+                    startColor: new Color(0.16f, 0.16f, 0.16f, 0.52f), endColor: new Color(0.10f, 0.10f, 0.10f, 0f));
+                var sShape = smokePs.shape;
+                sShape.shapeType = ParticleSystemShapeType.Cone;
+                sShape.angle = 22f;
+                sShape.radius = 0.8f;
+
+                if (i % 2 == 0)
+                {
+                    var ltGo = new GameObject("FireGlow");
+                    ltGo.transform.SetParent(fireRoot.transform, false);
+                    ltGo.transform.localPosition = Vector3.up * 1.1f;
+                    var lt = ltGo.AddComponent<Light>();
+                    lt.type = LightType.Point;
+                    lt.color = new Color(1f, 0.45f, 0.12f);
+                    lt.intensity = 4.5f;
+                    lt.range = 14f;
+                }
+            }
+        }
+
+        public void ClearAll()
+        {
+            StopAllCoroutines();
+            for (int i = 0; i < _spawnedVfx.Count; i++)
+            {
+                if (_spawnedVfx[i] != null) Destroy(_spawnedVfx[i]);
+            }
+            _spawnedVfx.Clear();
+        }
+
+        private ParticleSystem CreateParticleSystem(
+            Transform parent, string name, Material mat,
+            float duration, float startLifetime, float startSpeed, float startSize, int maxParticles,
+            Color startColor, Color endColor, float gravity, int emitCount)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.duration = duration;
+            main.loop = false;
+            main.startLifetime = startLifetime;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(startSpeed * 0.5f, startSpeed * 1.25f);
+            main.startSize = new ParticleSystem.MinMaxCurve(startSize * 0.65f, startSize * 1.3f);
+            main.maxParticles = maxParticles;
+            main.gravityModifier = gravity;
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(startColor, 0f), new GradientColorKey(endColor, 1f) },
+                new[] { new GradientAlphaKey(startColor.a, 0f), new GradientAlphaKey(endColor.a, 1f) });
+            col.color = grad;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)Mathf.Max(1, emitCount)) });
+
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            rend.sharedMaterial = mat;
+            ps.Play();
+            return ps;
+        }
+
+        private ParticleSystem CreateLoopingParticleSystem(
+            Transform parent, string name, Material mat,
+            float rate, float startLifetime, float startSpeed, float startSize,
+            Color startColor, Color endColor)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.startLifetime = startLifetime;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(startSpeed * 0.7f, startSpeed * 1.3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(startSize * 0.7f, startSize * 1.25f);
+            main.maxParticles = 60;
+            main.gravityModifier = -0.15f;
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(startColor, 0f), new GradientColorKey(endColor, 1f) },
+                new[] { new GradientAlphaKey(startColor.a, 0f), new GradientAlphaKey(endColor.a, 1f) });
+            col.color = grad;
+
+            var emission = ps.emission;
+            emission.rateOverTime = rate;
+
+            var rend = go.GetComponent<ParticleSystemRenderer>();
+            rend.sharedMaterial = mat;
+            ps.Play();
+            return ps;
+        }
+
+        private IEnumerator FlashLightRoutine(Vector3 pos, float peakIntensity, float range, float duration)
+        {
+            var go = new GameObject("TempExplosionFlash");
+            go.transform.SetParent(transform, false);
+            go.transform.position = pos;
+            _spawnedVfx.Add(go);
+            var lt = go.AddComponent<Light>();
+            lt.type = LightType.Point;
+            lt.color = new Color(1f, 0.65f, 0.25f);
+            lt.range = range;
+
+            float elapsed = 0f;
+            while (elapsed < duration && go != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                lt.intensity = peakIntensity * (1f - t) * (1f - t);
+                yield return null;
+            }
+            if (go != null) Destroy(go);
+        }
+    }
+}

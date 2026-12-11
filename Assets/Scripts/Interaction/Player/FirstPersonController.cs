@@ -442,6 +442,24 @@ namespace FicctModulo236.Interaction
                 {
                     _inventory.Notify("Llaves de vehículo listas (integración futura)", false);
                 }
+                else if (selected.ItemId == "mando_destruccion")
+                {
+                    var ctrl = FicctModulo236.Destruction.BuildingDestructionController.Instance
+                        ?? Object.FindFirstObjectByType<FicctModulo236.Destruction.BuildingDestructionController>();
+                    if (ctrl == null)
+                    {
+                        var go = new GameObject("Modulo236_DestructionSystem");
+                        ctrl = go.AddComponent<FicctModulo236.Destruction.BuildingDestructionController>();
+                    }
+                    if (ctrl.TriggerDestruction(new Vector3(0f, 8.5f, 16f), "MandoRemoto"))
+                    {
+                        _inventory.Notify("¡Mando activado! Iniciando destrucción del Módulo 236...", false);
+                    }
+                    else
+                    {
+                        _inventory.Notify("El Módulo 236 ya está en destrucción o destruido.", true);
+                    }
+                }
                 else
                 {
                     _inventory.Notify($"Acércate a un objetivo compatible para usar {selected.DisplayName}.", true);
@@ -464,6 +482,17 @@ namespace FicctModulo236.Interaction
 
             if (input.Respawn)
                 RespawnAtParking();
+
+            if ((UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f8Key.wasPressedThisFrame)
+                || Input.GetKeyDown(KeyCode.F8))
+            {
+                var ctrl = FicctModulo236.Destruction.BuildingDestructionController.Instance;
+                if (ctrl != null && ctrl.IsDestroyedOrActive)
+                {
+                    ctrl.ResetBuilding();
+                    _inventory?.Notify("Módulo 236 restaurado intacto [F8]", false);
+                }
+            }
 
             // Floor debug teleportation shortcuts
             if (input.HasTeleportRequest)

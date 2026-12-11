@@ -1,0 +1,241 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using Unity.Cinemachine;
+
+namespace FicctModulo236.Destruction
+{
+    /// <summary>
+    /// Decoupled orchestrator for the progressive destruction of Módulo 236.
+    /// Can be triggered by the experimental remote detonator, narrative events,
+    /// cinematics, or future giant creature attacks without coupling to any specific trigger.
+    /// Preserves original building GameObjects inactive so ResetBuilding() restores them cleanly.
+    /// </summary>
+    public sealed class BuildingDestructionController : MonoBehaviour
+    {
+        public static BuildingDestructionController Instance { get; private set; }
+
+        [Header("Building References (Auto-Resolved if null)")]
+        [SerializeField] private Transform buildingContentRoot;
+
+        private DestructionPhase _phase = DestructionPhase.Intact;
+        private DestructionDebrisManager _debris;
+        private DestructionVfxController _vfx;
+        private DestructionAudioSynthesizer _audio;
+        private CinemachineImpulseSource _impulseSource;
+
+        private readonly List<GameObject> _hiddenParts = new List<GameObject>();
+        private Coroutine _sequenceRoutine;
+
+        public DestructionPhase CurrentPhase => _phase;
+        public bool IsDestroyedOrActive => _phase != DestructionPhase.Intact;
+
+        public event Action<string> OnDestructionStarted;
+        public event Action<DestructionPhase> OnPhaseChanged;
+        public event Action OnDestructionCompleted;
+
+        private void Awake()
+        {
+            Instance = this;
+            EnsureSubsystems();
+            ResolveBuilding();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        private void EnsureSubsystems()
+        {
+            _debris = GetComponent<DestructionDebrisManager>() ?? gameObject.AddComponent<DestructionDebrisManager>();
+            _vfx = GetComponent<DestructionVfxController>() ?? gameObject.AddComponent<DestructionVfxController>();
+            _audio = GetComponent<DestructionAudioSynthesizer>() ?? gameObject.AddComponent<DestructionAudioSynthesizer>();
+            _impulseSource = GetComponent<CinemachineImpulseSource>() ?? gameObject.AddComponent<CinemachineImpulseSource>();
+            _impulseSource.ImpulseDefinition.ImpulseDuration = 0.45f;
+            _impulseSource.ImpulseDefinition.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Bump;
+        }
+
+        private void ResolveBuilding()
+        {
+            if (buildingContentRoot == null)
+            {
+                var content = GameObject.Find("Modulo236_CampusContent") ?? GameObject.Find("Modulo236_CampusPivot");
+                if (content != null) buildingContentRoot = content.transform;
+            }
+            if (buildingContentRoot != null && _debris != null)
+                _debris.CacheBuildingMaterials(buildingContentRoot);
+        }
+
+        public bool TriggerDestruction(Vector3? impactOrigin = null, string sourceTag = "Manual")
+        {
+            if (_phase != DestructionPhase.Intact)
+                return false;
+
+            EnsureSubsystems();
+            ResolveBuilding();
+
+            Vector3 origin = impactOrigin ?? new Vector3(0f, 8.5f, 16f);
+            _sequenceRoutine = StartCoroutine(DestructionSequenceRoutine(origin, sourceTag));
+            return true;
+        }
+
+        /// <summary>
+        /// Reusable entry point for future localized impacts (e.g. creature energy beams).
+        /// </summary>
+        public void TriggerLocalizedImpact(Vector3 worldPoint, float radius, float force)
+        {
+            EnsureSubsystems();
+            ResolveBuilding();
+            _vfx.SpawnExplosion(worldPoint, Mathf.Clamp(radius / 10f, 0.7f, 2.2f), true);
+            _audio.PlayExplosion(worldPoint, 0.9f, UnityEngine.Random.Range(0.85f, 1.1f));
+            _debris.SpawnFloorCollapseDebris(2, worldPoint, new Vector3(radius * 0.4f, 1.5f, radius * 0.4f), worldPoint, force);
+            GenerateCameraShake(0.6f);
+        }
+
+        public void ResetBuilding()
+        {
+            if (_sequenceRoutine != null)
+            {
+                StopCoroutine(_sequenceRoutine);
+                _sequenceRoutine = null;
+            }
+
+            for (int i = 0; i < _hiddenParts.Count; i++)
+            {
+                if (_hiddenParts[i] != null)
+                    _hiddenParts[i].SetActive(true);
+            }
+            _hiddenParts.Clear();
+
+            _debris?.ClearAll();
+            _vfx?.ClearAll();
+            _audio?.StopResidualFireLoop();
+
+            SetPhase(DestructionPhase.Intact);
+        }
+
+        private void SetPhase(DestructionPhase next)
+        {
+            _phase = next;
+            OnPhaseChanged?.Invoke(next);
+        }
+
+        private IEnumerator DestructionSequenceRoutine(Vector3 origin, string sourceTag)
+        {
+            OnDestructionStarted?.Invoke(sourceTag);
+
+            // Phase 1: Activation (0.0s - 1.1s)
+            SetPhase(DestructionPhase.Activation);
+            _audio.PlayRemoteBeep(Camera.main != null ? Camera.main.transform.position : origin);
+            yield return new WaitForSeconds(1.1f);
+
+            // Phase 2: Initial Impact (1.1s - 3.0s) - Roof, towers & Floor 4
+            SetPhase(DestructionPhase.InitialImpact);
+            Vector3 roofCenter = new Vector3(0f, 17.5f, 16f);
+            _vfx.SpawnExplosion(roofCenter + new Vector3(-4f, 0f, -6f), 1.45f, true);
+            _audio.PlayExplosion(roofCenter, 1.0f, 0.95f);
+            _audio.PlayGlassShatter(roofCenter, 0.8f, 1.0f);
+            GenerateCameraShake(0.85f);
+
+            yield return new WaitForSeconds(0.55f);
+
+            _vfx.SpawnExplosion(new Vector3(4.5f, 15.0f, 22f), 1.35f, true);
+            _audio.PlayExplosion(new Vector3(4.5f, 15.0f, 22f), 0.95f, 1.08f);
+            HidePartByName("RoofAndTowers");
+            HidePartByName("Floor_4");
+            _debris.SpawnFloorCollapseDebris(4, new Vector3(0f, 15.5f, 16f), new Vector3(8.5f, 1.6f, 15f), origin, 13f);
+            GenerateCameraShake(0.9f);
+
+            yield return new WaitForSeconds(1.25f);
+
+            // Phase 3: Main Destruction (3.0s - 7.5s) - Floors 3, 2, 1 & Facades
+            SetPhase(DestructionPhase.MainDestruction);
+
+            // Floor 3 + FrontFacade
+            Vector3 f3Pos = new Vector3(-2f, 11.5f, 14f);
+            _vfx.SpawnExplosion(f3Pos, 1.6f, true);
+            _vfx.SpawnExplosion(new Vector3(3f, 12.0f, 24f), 1.25f, true);
+            _audio.PlayExplosion(f3Pos, 1.0f, 0.88f);
+            _audio.PlayGlassShatter(f3Pos, 0.85f, 0.92f);
+            HidePartByName("Floor_3");
+            HidePartByName("FrontFacade");
+            _debris.SpawnFloorCollapseDebris(3, new Vector3(0f, 11.5f, 16f), new Vector3(9.0f, 1.6f, 16f), f3Pos, 15f);
+            GenerateCameraShake(1.0f);
+
+            yield return new WaitForSeconds(1.4f);
+
+            // Floor 2 + SideFacades_BriseSoleil
+            Vector3 f2Pos = new Vector3(2f, 8.0f, 18f);
+            _vfx.SpawnExplosion(f2Pos, 1.7f, true);
+            _vfx.SpawnExplosion(new Vector3(-5f, 8.5f, 8f), 1.35f, true);
+            _audio.PlayExplosion(f2Pos, 1.0f, 0.82f);
+            HidePartByName("Floor_2");
+            HidePartByName("SideFacades_BriseSoleil");
+            _debris.SpawnFloorCollapseDebris(2, new Vector3(0f, 8.0f, 16f), new Vector3(9.0f, 1.6f, 16f), f2Pos, 14f);
+            GenerateCameraShake(1.05f);
+
+            yield return new WaitForSeconds(1.45f);
+
+            // Floor 1 + RearFacade
+            Vector3 f1Pos = new Vector3(0f, 4.5f, 20f);
+            _vfx.SpawnExplosion(f1Pos, 1.65f, true);
+            _audio.PlayExplosion(f1Pos, 1.0f, 0.78f);
+            _audio.PlayGlassShatter(f1Pos, 0.8f, 1.05f);
+            HidePartByName("Floor_1");
+            HidePartByName("RearFacade");
+            _debris.SpawnFloorCollapseDebris(1, new Vector3(0f, 4.5f, 16f), new Vector3(9.0f, 1.6f, 16f), f1Pos, 12f);
+            GenerateCameraShake(0.95f);
+
+            yield return new WaitForSeconds(1.35f);
+
+            // Phase 4: Collapse (7.5s - 11.2s) - Structural frame, slabs, elevator, stairs, Floor 0
+            SetPhase(DestructionPhase.Collapse);
+            Vector3 basePos = new Vector3(0f, 1.8f, 16f);
+            _audio.PlayStructuralCollapse(basePos, 1.0f);
+            _vfx.SpawnExplosion(basePos + new Vector3(-3f, 0.5f, -4f), 1.85f, false);
+            _vfx.SpawnExplosion(basePos + new Vector3(4f, 0.5f, 8f), 1.6f, false);
+            _vfx.SpawnGroundDustWave(new Vector3(0f, 0f, 16f), 28f);
+
+            HidePartByName("StructuralConcreteFrame");
+            HidePartByName("FloorSlabs");
+            HidePartByName("ElevatorCore");
+            HidePartByName("Staircases");
+            HidePartByName("Floor_0");
+
+            _debris.SpawnFloorCollapseDebris(0, basePos, new Vector3(9.5f, 1.4f, 17f), basePos, 11f);
+            _debris.SpawnRuinsCore(Vector3.zero);
+            GenerateCameraShake(1.2f);
+
+            yield return new WaitForSeconds(2.6f);
+
+            // Phase 5: Ruins / Aftermath (11.2s+)
+            SetPhase(DestructionPhase.Ruins);
+            _vfx.SpawnResidualFires(Vector3.zero);
+            _audio.StartResidualFireLoop(new Vector3(0f, 1.2f, 16f));
+            OnDestructionCompleted?.Invoke();
+        }
+
+        private void HidePartByName(string partName)
+        {
+            if (buildingContentRoot == null) return;
+            foreach (Transform t in buildingContentRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == partName && t.gameObject.activeSelf)
+                {
+                    t.gameObject.SetActive(false);
+                    _hiddenParts.Add(t.gameObject);
+                }
+            }
+        }
+
+        private void GenerateCameraShake(float intensity)
+        {
+            if (_impulseSource != null)
+            {
+                _impulseSource.GenerateImpulse(Vector3.down * intensity * 0.45f);
+            }
+        }
+    }
+}

@@ -86,6 +86,13 @@ namespace FicctModulo236.Interaction
                 DrawRect(tex, 36, 42, 10, 4, fg);
                 DrawRect(tex, 26, 22, 12, 10, hi);
             }
+            else if (id.Contains("mando") || id.Contains("detonador"))
+            {
+                DrawRect(tex, 20, 10, 24, 34, new Color(0.22f, 0.24f, 0.28f, 1f));
+                DrawRect(tex, 38, 44, 3, 14, hi);
+                DrawCircle(tex, 32, 26, 7, new Color(0.92f, 0.12f, 0.12f, 1f));
+                DrawCircle(tex, 25, 39, 2, new Color(0.25f, 0.95f, 0.35f, 1f));
+            }
             else
             {
                 DrawCircle(tex, 32, 32, 14, fg);
