@@ -787,10 +787,10 @@ namespace FicctModulo236.Editor
 
         public static void TestInventoryAndContextualInteraction()
         {
-            // Verify Inventory_TestZone exists in scene
+            // Verify Inventory_TestZone is no longer left on the playable map
             var testZone = GameObject.Find("Inventory_TestZone");
-            if (testZone == null)
-                throw new Exception("[TEST FAIL] Inventory_TestZone not found in Modulo236_FICCT scene");
+            if (testZone != null)
+                throw new Exception("[TEST FAIL] Inventory_TestZone should be removed from Modulo236_FICCT scene");
 
             var tempActor = new GameObject("TempInventoryTester");
             try
