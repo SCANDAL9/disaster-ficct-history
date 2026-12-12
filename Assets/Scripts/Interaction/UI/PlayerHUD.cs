@@ -68,6 +68,8 @@ namespace FicctModulo236.Interaction
         private Button _camModeBtn;
         private Text _camModeBtnText;
         private TextureThemeSwitcher _themeSwitcher;
+        private Button _godzillaEventBtn;
+        private Text _godzillaEventText;
 
         // Tab 1: Pantalla y Calidad
         private GameObject _tab1Group;
@@ -242,6 +244,9 @@ namespace FicctModulo236.Interaction
 
             // 4. Modal Settings & Pause Menu
             BuildSettingsModal();
+
+            // 5. Visible one-shot Godzilla event trigger button (top-right)
+            BuildGodzillaEventButton();
 
             EnsureThemeSwitcher();
             UpdateAllSettingsVisuals();
@@ -1176,6 +1181,44 @@ namespace FicctModulo236.Interaction
             var img = CanvasHUDBuilder.CreatePanel(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size, color, sprite ?? CanvasHUDBuilder.GetRoundedPanelSprite());
             img.raycastTarget = raycast;
             return img;
+        }
+
+        private void BuildGodzillaEventButton()
+        {
+            _godzillaEventBtn = CanvasHUDBuilder.CreateButton(
+                _canvas.transform,
+                "GodzillaEventButton",
+                new Vector2(1f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(-18f, -18f),
+                new Vector2(218f, 38f),
+                new Color(0.14f, 0.24f, 0.42f, 0.92f),
+                "<b>Despertar a Godzilla</b>",
+                14,
+                CanvasHUDBuilder.GetRoundedPanelSprite());
+            _godzillaEventText = _godzillaEventBtn.GetComponentInChildren<Text>();
+            _godzillaEventBtn.onClick.AddListener(() =>
+            {
+                var dir = GodzillaFicctDirector.Instance ?? FindFirstObjectByType<GodzillaFicctDirector>();
+                if (dir != null && dir.TriggerEventOnce())
+                    SyncGodzillaButtonState();
+            });
+
+            var existingDir = GodzillaFicctDirector.Instance ?? FindFirstObjectByType<GodzillaFicctDirector>();
+            if (existingDir != null)
+                existingDir.OnEventTriggered += SyncGodzillaButtonState;
+            SyncGodzillaButtonState();
+        }
+
+        private void SyncGodzillaButtonState()
+        {
+            if (_godzillaEventBtn == null) return;
+            var dir = GodzillaFicctDirector.Instance ?? FindFirstObjectByType<GodzillaFicctDirector>();
+            bool triggered = dir != null && dir.HasTriggered;
+            _godzillaEventBtn.interactable = !triggered;
+            if (_godzillaEventText != null)
+                _godzillaEventText.text = triggered ? "Godzilla Activado" : "<b>Despertar a Godzilla</b>";
         }
     }
 }
