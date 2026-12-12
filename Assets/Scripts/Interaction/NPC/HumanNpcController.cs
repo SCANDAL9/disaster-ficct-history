@@ -55,6 +55,7 @@ namespace FicctModulo236.Interaction.NPC
         private float _doorCheckTimer;
         private float _evacRepathTimer;
         private float _stuckTimer;
+        private float _groundCheckTimer;
         private Vector3 _lastCheckPos;
         private Vector3 _evacuationExitPos = new Vector3(0f, 0.2f, 29.5f);
         private bool _hasAwardedRescueScore;
@@ -358,6 +359,15 @@ namespace FicctModulo236.Interaction.NPC
                 _agent.enabled = false;
                 if (_bodyCollider != null) _bodyCollider.enabled = false;
                 _anim?.SetLocomotionSpeed(0f);
+                if (transform.position.y > 0.35f)
+                {
+                    Vector3 dropPos = transform.position;
+                    if (Physics.Raycast(dropPos + Vector3.up * 0.5f, Vector3.down, out RaycastHit groundHit, 30f, ~0, QueryTriggerInteraction.Ignore))
+                        dropPos.y = groundHit.point.y;
+                    else
+                        dropPos.y = 0.05f;
+                    transform.position = dropPos;
+                }
                 return;
             }
 
@@ -425,6 +435,21 @@ namespace FicctModulo236.Interaction.NPC
             {
                 _anim?.SetLocomotionSpeed(0f);
                 return;
+            }
+
+            if (_agent != null && _agent.enabled && transform.position.y > 1.35f
+                && _destructionCtrl != null && _destructionCtrl.CurrentPhase != DestructionPhase.Intact)
+            {
+                _groundCheckTimer -= Time.deltaTime;
+                if (_groundCheckTimer <= 0f)
+                {
+                    _groundCheckTimer = 0.35f;
+                    if (!Physics.Raycast(transform.position + Vector3.up * 0.4f, Vector3.down, 1.35f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        _health?.TakeDamage(200f, DamageType.Debris, transform.position, "Derrumbe de piso");
+                        return;
+                    }
+                }
             }
 
             // Automatically open nearby unlocked doors while moving

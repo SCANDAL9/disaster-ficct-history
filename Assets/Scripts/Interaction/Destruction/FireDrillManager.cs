@@ -253,6 +253,7 @@ namespace FicctModulo236.Destruction
             {
                 Vector3 pt = blastPoints[i];
                 _vfx?.SpawnExplosion(pt, 1.85f, true);
+                BuildingDestructionController.Instance?.ApplyExplosionDamage(pt, 9.5f, 65f);
                 _audio?.PlayExplosion(pt, 0.95f, UnityEngine.Random.Range(0.86f, 1.08f));
                 _impulse?.GenerateImpulseWithVelocity(UnityEngine.Random.insideUnitSphere * 0.55f);
                 yield return new WaitForSeconds(i == 0 ? 0.85f : 1.15f);

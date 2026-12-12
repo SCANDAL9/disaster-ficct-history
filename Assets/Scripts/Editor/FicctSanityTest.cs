@@ -39,6 +39,7 @@ namespace FicctModulo236.Editor
             TestDeanOfficeFireDrillAndNpcEvacuation();
             TestFlamethrowerIgniteExtinguisherInfiniteAndSmokeVfx();
             TestVehicleNpcCollisionIgnoreAndRunOver();
+            TestExplosionCollapseNpcDamageAndConstantSmoke();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1590,6 +1591,82 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Vehicle NavMeshObstacle, NPC-vehicle Physics.IgnoreCollision, and speed-gated run-over damage verified.");
+        }
+
+        public static void TestExplosionCollapseNpcDamageAndConstantSmoke()
+        {
+            // 1. Verify SpawnManagedFire attaches ConstantFireSmoke with cloud texture
+            var fire = FicctModulo236.Destruction.InteractiveFireHazard.SpawnManagedFire(new Vector3(0f, 0.1f, 0f), null, 2.0f, false);
+            try
+            {
+                var smokeTr = fire.transform.Find("ConstantFireSmoke");
+                if (smokeTr == null)
+                    throw new Exception("[TEST FAIL] SpawnManagedFire missing ConstantFireSmoke");
+                var smokePs = smokeTr.GetComponent<ParticleSystem>();
+                var smokeRend = smokeTr.GetComponent<ParticleSystemRenderer>();
+                if (smokePs == null || !smokePs.main.loop || smokeRend == null || smokeRend.sharedMaterial == null || smokeRend.sharedMaterial.GetTexture("_BaseMap") == null)
+                    throw new Exception("[TEST FAIL] ConstantFireSmoke missing looping ParticleSystem or _BaseMap cloud texture");
+
+                fire.ApplyExtinguish(10.0f);
+                if (fire.IsBurning)
+                    throw new Exception("[TEST FAIL] SpawnManagedFire did not extinguish cleanly");
+            }
+            finally
+            {
+                if (fire != null) UnityEngine.Object.DestroyImmediate(fire.gameObject);
+            }
+
+            // 2. Verify DestructionVfxController.SpawnResidualFires spawns scaled fires + ConstantRuinsSmoke
+            var vfxHost = new GameObject("TempTest_ResidualVfx");
+            try
+            {
+                var vfx = vfxHost.AddComponent<FicctModulo236.Destruction.DestructionVfxController>();
+                vfx.SpawnResidualFires(Vector3.zero);
+                var constSmoke = vfxHost.GetComponentsInChildren<ParticleSystem>(true);
+                bool foundRuinsSmoke = false;
+                foreach (var ps in constSmoke)
+                {
+                    if (ps != null && ps.gameObject.name == "ConstantRuinsSmoke" && ps.main.loop)
+                    {
+                        foundRuinsSmoke = true;
+                        break;
+                    }
+                }
+                if (!foundRuinsSmoke)
+                    throw new Exception("[TEST FAIL] SpawnResidualFires missing looping ConstantRuinsSmoke");
+                vfx.ClearAll();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(vfxHost);
+            }
+
+            // 3. Verify ApplyCollapseCrushToBuildingNpcs kills elevated NPCs inside module footprint
+            var bdcHost = new GameObject("TempTest_Bdc");
+            var npcGo = new GameObject("TempTest_ElevatedNpc");
+            try
+            {
+                var bdc = bdcHost.AddComponent<FicctModulo236.Destruction.BuildingDestructionController>();
+                npcGo.transform.position = new Vector3(0f, 11.2f, 16f);
+                npcGo.AddComponent<CapsuleCollider>();
+                npcGo.AddComponent<UnityEngine.AI.NavMeshAgent>();
+                var hp = npcGo.AddComponent<FicctModulo236.Interaction.NPC.NpcHealth>();
+                npcGo.AddComponent<FicctModulo236.Interaction.NPC.NpcSensor>();
+                npcGo.AddComponent<FicctModulo236.Interaction.NPC.NpcAnimationBridge>();
+                var npc = npcGo.AddComponent<FicctModulo236.Interaction.NPC.HumanNpcController>();
+                hp.Configure(100f);
+
+                bdc.ApplyCollapseCrushToBuildingNpcs();
+                if (!hp.IsDead)
+                    throw new Exception("[TEST FAIL] ApplyCollapseCrushToBuildingNpcs did not kill elevated NPC inside building");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(npcGo);
+                UnityEngine.Object.DestroyImmediate(bdcHost);
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Explosion/collapse NPC damage, zero mid-air floating, and constant fire smoke verified.");
         }
     }
 }

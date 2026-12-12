@@ -54,8 +54,21 @@ namespace FicctModulo236.Interaction
             if (synth != null) synth.PlayExplosion(point, 0.45f, Random.Range(1.05f, 1.3f));
 
             Rigidbody own = GetComponent<Rigidbody>();
-            foreach (Collider col in Physics.OverlapSphere(point, impactRadius, ~0, QueryTriggerInteraction.Ignore))
+            var blastHitSet = new System.Collections.Generic.HashSet<IDamageable>();
+            float dmgRadius = impactRadius * 1.45f;
+            foreach (Collider col in Physics.OverlapSphere(point, dmgRadius, ~0, QueryTriggerInteraction.Collide))
             {
+                var areaDmg = col.GetComponentInParent<IDamageable>();
+                if (areaDmg != null && !areaDmg.IsDead && !(areaDmg is PlayerHealth) && blastHitSet.Add(areaDmg))
+                {
+                    var mb = areaDmg as MonoBehaviour;
+                    float dist = mb != null ? Vector3.Distance(mb.transform.position + Vector3.up * 0.9f, point) : 0f;
+                    float falloff = Mathf.Clamp01(1f - dist / dmgRadius);
+                    float splash = entityDamage * 1.8f * falloff;
+                    if (splash >= 2f)
+                        areaDmg.TakeDamage(splash, DamageType.Explosion, point, "Explosión de Arma Destructora");
+                }
+
                 Rigidbody rb = col.attachedRigidbody;
                 if (rb != null && rb != own && !rb.isKinematic)
                     rb.AddExplosionForce(impactForce, point, impactRadius, 0.25f, ForceMode.Impulse);

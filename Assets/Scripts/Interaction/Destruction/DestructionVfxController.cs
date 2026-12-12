@@ -263,14 +263,14 @@ namespace FicctModulo236.Destruction
                 {
                     var pyroGo = Instantiate(pyroPrefab, fireRoot.transform, false);
                     pyroGo.transform.localPosition = Vector3.zero;
-                    pyroGo.transform.localScale = Vector3.one * 2.65f;
+                    pyroGo.transform.localScale = Vector3.one * 3.6f;
 
                     foreach (var ps in pyroGo.GetComponentsInChildren<ParticleSystem>(true))
                     {
                         var main = ps.main;
-                        main.startSizeMultiplier *= 1.8f;
+                        main.startSizeMultiplier *= 2.3f;
                         var em = ps.emission;
-                        em.rateOverTimeMultiplier *= 1.4f;
+                        em.rateOverTimeMultiplier *= 1.65f;
                         if (ps.name.ToLowerInvariant().Contains("smoke"))
                             smokeList.Add(ps);
                         else
@@ -280,30 +280,36 @@ namespace FicctModulo236.Destruction
                     fireLight = pyroGo.GetComponentInChildren<Light>(true);
                     if (fireLight != null)
                     {
-                        fireLight.intensity = 7.0f;
-                        fireLight.range = 18.0f;
+                        fireLight.intensity = 9.0f;
+                        fireLight.range = 20.0f;
                     }
                     fireAudio = pyroGo.GetComponentInChildren<AudioSource>(true);
                 }
-                else
+
+                // Always attach a tall, constant dark-gray smoke column until extinguished
+                var constSmoke = CreateLoopingParticleSystem(fireRoot.transform, "ConstantRuinsSmoke", _alphaParticleMat,
+                    rate: 12f, startLifetime: 5.5f, startSpeed: 2.8f, startSize: 4.5f,
+                    startColor: new Color(0.14f, 0.14f, 0.15f, 0.65f), endColor: new Color(0.08f, 0.08f, 0.09f, 0f));
+                var csShape = constSmoke.shape;
+                csShape.shapeType = ParticleSystemShapeType.Cone;
+                csShape.angle = 20f;
+                csShape.radius = 0.9f;
+                var csSize = constSmoke.sizeOverLifetime;
+                csSize.enabled = true;
+                csSize.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                    new Keyframe(0f, 0.65f), new Keyframe(0.5f, 1.35f), new Keyframe(1f, 2.0f)));
+                smokeList.Add(constSmoke);
+
+                if (pyroPrefab == null)
                 {
                     var flamePs = CreateLoopingParticleSystem(fireRoot.transform, "Flame", _additiveParticleMat,
-                        rate: 18f, startLifetime: 0.9f, startSpeed: 1.6f, startSize: 1.55f,
+                        rate: 22f, startLifetime: 1.0f, startSpeed: 2.0f, startSize: 2.4f,
                         startColor: new Color(1f, 0.50f, 0.12f, 0.85f), endColor: new Color(0.85f, 0.18f, 0.02f, 0f));
                     var fShape = flamePs.shape;
                     fShape.shapeType = ParticleSystemShapeType.Cone;
                     fShape.angle = 18f;
-                    fShape.radius = 0.6f;
+                    fShape.radius = 0.8f;
                     flameList.Add(flamePs);
-
-                    var smokePs = CreateLoopingParticleSystem(fireRoot.transform, "Smoke", _alphaParticleMat,
-                        rate: 9f, startLifetime: 4.2f, startSpeed: 2.1f, startSize: 2.8f,
-                        startColor: new Color(0.16f, 0.16f, 0.16f, 0.52f), endColor: new Color(0.10f, 0.10f, 0.10f, 0f));
-                    var sShape = smokePs.shape;
-                    sShape.shapeType = ParticleSystemShapeType.Cone;
-                    sShape.angle = 22f;
-                    sShape.radius = 0.8f;
-                    smokeList.Add(smokePs);
                 }
 
                 if (fireLight == null && i % 2 == 0)

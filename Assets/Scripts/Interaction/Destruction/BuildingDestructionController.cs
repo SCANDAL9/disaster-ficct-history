@@ -20,8 +20,8 @@ namespace FicctModulo236.Destruction
         [SerializeField] private Transform buildingContentRoot;
 
         [Header("Explosion Damage Tuning")]
-        [SerializeField] private float defaultExplosionRadius = 18f;
-        [SerializeField] private float defaultExplosionMaxDamage = 52f;
+        [SerializeField] private float defaultExplosionRadius = 22f;
+        [SerializeField] private float defaultExplosionMaxDamage = 125f;
 
         private DestructionPhase _phase = DestructionPhase.Intact;
         private DestructionDebrisManager _debris;
@@ -99,6 +99,13 @@ namespace FicctModulo236.Destruction
             _audio.PlayExplosion(worldPoint, 0.9f, UnityEngine.Random.Range(0.85f, 1.1f));
             _debris.SpawnFloorCollapseDebris(2, worldPoint, new Vector3(radius * 0.4f, 1.5f, radius * 0.4f), worldPoint, force);
             ApplyExplosionDamage(worldPoint, Mathf.Max(8f, radius), defaultExplosionMaxDamage);
+            if (InteractiveFireHazard.ActiveHazards.Count < 28)
+            {
+                Vector3 firePos = worldPoint;
+                if (Physics.Raycast(worldPoint + Vector3.up * 1.5f, Vector3.down, out RaycastHit gHit, 12f, ~0, QueryTriggerInteraction.Ignore))
+                    firePos = gHit.point + Vector3.up * 0.05f;
+                InteractiveFireHazard.SpawnManagedFire(firePos, null, scale: 2.6f, allowSpread: true, interval: 11f, radius: 4.0f, generation: 0, maxGeneration: 2);
+            }
             GenerateCameraShake(0.6f);
         }
 
@@ -155,6 +162,7 @@ namespace FicctModulo236.Destruction
                 StartCoroutine(_fractureBridge.FracturePartSubsetCoroutine(buildingContentRoot, "RoofAndTowers", origin, 12f, _debris, _debris.ConcreteCutMaterial, maxTargets: 4, planeCutsPerTarget: 4));
             HidePartByName("RoofAndTowers");
             HidePartByName("Floor_4");
+            ApplyExplosionDamage(new Vector3(4.5f, 15.0f, 22f), defaultExplosionRadius, defaultExplosionMaxDamage * 0.9f);
             _debris.SpawnFloorCollapseDebris(4, new Vector3(0f, 15.5f, 16f), new Vector3(8.5f, 1.6f, 15f), origin, 13f);
             GenerateCameraShake(0.9f);
 
@@ -169,11 +177,11 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(new Vector3(3f, 12.0f, 28f), 2.3f, true);
             _audio.PlayExplosion(f3Pos, 1.0f, 0.88f);
             _audio.PlayGlassShatter(f3Pos, 0.85f, 0.92f);
-            ApplyExplosionDamage(f3Pos, defaultExplosionRadius, defaultExplosionMaxDamage * 0.9f);
             if (_fractureBridge != null)
                 StartCoroutine(_fractureBridge.FracturePartSubsetCoroutine(buildingContentRoot, "FrontFacade", f3Pos, 14f, _debris, _debris.ConcreteCutMaterial, maxTargets: 5, planeCutsPerTarget: 4));
             HidePartByName("Floor_3");
             HidePartByName("FrontFacade");
+            ApplyExplosionDamage(f3Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
             _debris.SpawnFloorCollapseDebris(3, new Vector3(0f, 11.5f, 16f), new Vector3(9.0f, 1.6f, 16f), f3Pos, 15f);
             GenerateCameraShake(1.0f);
 
@@ -185,9 +193,9 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(new Vector3(-5f, 8.5f, 6f), 2.4f, true);
             _vfx.SpawnExplosion(new Vector3(4f, 8.2f, 36f), 2.2f, true);
             _audio.PlayExplosion(f2Pos, 1.0f, 0.82f);
-            ApplyExplosionDamage(f2Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
             HidePartByName("Floor_2");
             HidePartByName("SideFacades_BriseSoleil");
+            ApplyExplosionDamage(f2Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
             _debris.SpawnFloorCollapseDebris(2, new Vector3(0f, 8.0f, 16f), new Vector3(9.0f, 1.6f, 16f), f2Pos, 14f);
             GenerateCameraShake(1.05f);
 
@@ -199,11 +207,11 @@ namespace FicctModulo236.Destruction
             _vfx.SpawnExplosion(new Vector3(-3f, 4.5f, 40f), 2.3f, true);
             _audio.PlayExplosion(f1Pos, 1.0f, 0.78f);
             _audio.PlayGlassShatter(f1Pos, 0.8f, 1.05f);
-            ApplyExplosionDamage(f1Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
             if (_fractureBridge != null)
                 StartCoroutine(_fractureBridge.FracturePartSubsetCoroutine(buildingContentRoot, "RearFacade", f1Pos, 12f, _debris, _debris.ConcreteCutMaterial, maxTargets: 4, planeCutsPerTarget: 4));
             HidePartByName("Floor_1");
             HidePartByName("RearFacade");
+            ApplyExplosionDamage(f1Pos, defaultExplosionRadius, defaultExplosionMaxDamage);
             _debris.SpawnFloorCollapseDebris(1, new Vector3(0f, 4.5f, 16f), new Vector3(9.0f, 1.6f, 16f), f1Pos, 12f);
             GenerateCameraShake(0.95f);
 
@@ -228,6 +236,8 @@ namespace FicctModulo236.Destruction
             HidePartByName("Floor_0");
             HidePartByName("ExteriorShell");
             HidePartByName("InteriorBuilding");
+            ApplyExplosionDamage(basePos, defaultExplosionRadius * 1.25f, defaultExplosionMaxDamage * 1.15f);
+            ApplyCollapseCrushToBuildingNpcs();
 
             _debris.SpawnFloorCollapseDebris(0, basePos, new Vector3(9.5f, 1.4f, 17f), basePos, 11f);
             _debris.SpawnRuinsCore(Vector3.zero);
@@ -302,6 +312,23 @@ namespace FicctModulo236.Destruction
 
                 if (damage >= 1f)
                     dmgTarget.TakeDamage(damage, FicctModulo236.Interaction.DamageType.Explosion, origin, "Explosión del Módulo 236");
+            }
+        }
+
+        public void ApplyCollapseCrushToBuildingNpcs()
+        {
+            var npcs = FindObjectsByType<FicctModulo236.Interaction.NPC.HumanNpcController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            Vector3 center = new Vector3(0f, 0f, 16f);
+            for (int i = 0; i < npcs.Length; i++)
+            {
+                var npc = npcs[i];
+                if (npc == null) continue;
+                var hp = npc.Health ?? npc.GetComponent<FicctModulo236.Interaction.NPC.NpcHealth>();
+                if (hp == null || hp.IsDead) continue;
+                Vector3 p = npc.transform.position;
+                bool insideModuleFootprint = Mathf.Abs(p.x - center.x) <= 13.5f && Mathf.Abs(p.z - center.z) <= 29f;
+                if (insideModuleFootprint && p.y > 1.1f)
+                    hp.TakeDamage(200f, FicctModulo236.Interaction.DamageType.Debris, center, "Derrumbe del Módulo 236");
             }
         }
 

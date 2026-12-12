@@ -15,7 +15,7 @@ namespace FicctModulo236.Destruction
 
         [Header("Fire Tuning")]
         [SerializeField] private float damageRadius = 3.2f;
-        [SerializeField] private float damagePerSecond = 14f;
+        [SerializeField] private float damagePerSecond = 20f;
         [SerializeField] private float residualSmokeDuration = 6.0f;
 
         [Header("Fire Spread / Expansion")]
@@ -219,7 +219,7 @@ namespace FicctModulo236.Destruction
             _damageTickTimer = 0f;
 
             var hitSet = new System.Collections.Generic.HashSet<IDamageable>();
-            Collider[] cols = Physics.OverlapSphere(transform.position, damageRadius, ~0, QueryTriggerInteraction.Ignore);
+            Collider[] cols = Physics.OverlapSphere(transform.position, damageRadius, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < cols.Length; i++)
             {
                 if (cols[i] == null) continue;
@@ -353,6 +353,45 @@ namespace FicctModulo236.Destruction
                 audio.clip = catalog.fireLoopClips[0];
                 audio.Play();
             }
+
+            // Attach constant rising dark smoke plume so every managed fire smokes until extinguished
+            var smokeGo = new GameObject("ConstantFireSmoke");
+            smokeGo.transform.SetParent(fireGo.transform, false);
+            smokeGo.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            var cSmoke = smokeGo.AddComponent<ParticleSystem>();
+            var smMain = cSmoke.main;
+            smMain.loop = true;
+            smMain.startLifetime = 4.6f;
+            smMain.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 2.8f);
+            smMain.startSize = new ParticleSystem.MinMaxCurve(2.4f, 3.8f);
+            smMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            smMain.gravityModifier = -0.14f;
+            smMain.maxParticles = 60;
+            var smCol = cSmoke.colorOverLifetime;
+            smCol.enabled = true;
+            var smGrad = new Gradient();
+            smGrad.SetKeys(
+                new[] { new GradientColorKey(new Color(0.16f, 0.16f, 0.17f), 0f), new GradientColorKey(new Color(0.08f, 0.08f, 0.09f), 1f) },
+                new[] { new GradientAlphaKey(0.60f, 0f), new GradientAlphaKey(0f, 1f) });
+            smCol.color = smGrad;
+            var smSize = cSmoke.sizeOverLifetime;
+            smSize.enabled = true;
+            smSize.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.65f), new Keyframe(1f, 1.85f)));
+            var smEm = cSmoke.emission;
+            smEm.rateOverTime = 10f;
+            var smShape = cSmoke.shape;
+            smShape.shapeType = ParticleSystemShapeType.Cone;
+            smShape.angle = 20f;
+            smShape.radius = 0.6f;
+            var smSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
+            var smMat = new Material(smSh) { name = "ManagedFire_SmokeMat" };
+            Texture2D cloudTex = catalog != null && catalog.smokeCloudTexture != null
+                ? catalog.smokeCloudTexture
+                : DestructionVfxController.CreateSoftCloudTextureFallback();
+            DestructionVfxController.ConfigureParticleMaterial(smMat, cloudTex, additive: false, Color.white);
+            smokeGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = smMat;
+            cSmoke.Play();
+            smokePs = new[] { cSmoke };
 
             var hazard = fireGo.AddComponent<InteractiveFireHazard>();
             hazard.InitializeMulti(flamePs, smokePs, fireLight, audio, 1.0f);
