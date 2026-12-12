@@ -19,6 +19,12 @@ namespace FicctModulo236.Interaction.NPC
         private bool _hasDeadParam;
         private bool _hasSedatedParam;
         private bool _hasFleeingParam;
+        private bool _isCrouched;
+        private bool _isDead;
+        private bool _isTrapped;
+
+        public bool IsCrouched => _isCrouched;
+        public bool IsTrapped => _isTrapped;
 
         private static readonly int HashSpeed = Animator.StringToHash("Speed");
         private static readonly int HashGrounded = Animator.StringToHash("Grounded");
@@ -72,8 +78,60 @@ namespace FicctModulo236.Interaction.NPC
                 _animator.SetBool(HashFleeing, fleeing);
         }
 
+        public void SetCrouched(bool crouched)
+        {
+            _isCrouched = crouched;
+            if (!crouched && !_isTrapped && !_isDead && _visualRoot != null)
+            {
+                _visualRoot.localPosition = _baseVisualLocalPos;
+                _visualRoot.localRotation = _baseVisualLocalRot;
+            }
+        }
+
+        public void SetTrappedUnderRubble(bool trapped)
+        {
+            _isTrapped = trapped;
+            _isCrouched = trapped;
+            if (!trapped && !_isDead && _visualRoot != null)
+            {
+                _visualRoot.localPosition = _baseVisualLocalPos;
+                _visualRoot.localRotation = _baseVisualLocalRot;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_isDead || _visualRoot == null) return;
+            if (!_isCrouched && !_isTrapped) return;
+
+            // Visually crouch / shelter down while keeping PlayerArmature skeleton intact
+            float dropY = _isTrapped ? -0.48f : -0.34f;
+            _visualRoot.localPosition = Vector3.Lerp(_visualRoot.localPosition, _baseVisualLocalPos + new Vector3(0f, dropY, 0f), Time.deltaTime * 10f);
+
+            if (_animator != null && _animator.isHuman)
+            {
+                var spine = _animator.GetBoneTransform(HumanBodyBones.Spine);
+                var lUL = _animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+                var rUL = _animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+                var lLL = _animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+                var rLL = _animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+                var lUA = _animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                var rUA = _animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+
+                if (spine != null) spine.localRotation *= Quaternion.Euler(_isTrapped ? 36f : 28f, 0f, 0f);
+                if (lUL != null) lUL.localRotation *= Quaternion.Euler(-58f, 0f, 0f);
+                if (rUL != null) rUL.localRotation *= Quaternion.Euler(-58f, 0f, 0f);
+                if (lLL != null) lLL.localRotation *= Quaternion.Euler(95f, 0f, 0f);
+                if (rLL != null) rLL.localRotation *= Quaternion.Euler(95f, 0f, 0f);
+                if (lUA != null) lUA.localRotation *= Quaternion.Euler(-45f, 0f, 20f);
+                if (rUA != null) rUA.localRotation *= Quaternion.Euler(-45f, 0f, -20f);
+            }
+        }
+
         public void SetDead(bool dead)
         {
+            _isDead = dead;
+            if (dead) { _isCrouched = false; _isTrapped = false; }
             if (_animator != null && _hasDeadParam)
                 _animator.SetBool(HashDead, dead);
 

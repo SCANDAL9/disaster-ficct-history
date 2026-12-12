@@ -1061,7 +1061,18 @@ namespace FicctModulo236.Interaction
             string toggleHint = _showHelp
                 ? "<color=#93C5FD>[H] Ocultar controles</color>"
                 : "<color=#93C5FD>[H] Controles</color>";
-            _headerText.text = $"<b>Módulo 236 - FICCT</b>  ·  {floorLabel}  ·  <color=#67E8F9><b>[V]</b> {camMode}</color>  ·  {toggleHint}  ·  <color=#93C5FD>[ESC] Opciones</color>";
+            string baseHeader = $"<b>Módulo 236 - FICCT</b>  ·  {floorLabel}  ·  <color=#67E8F9><b>[V]</b> {camMode}</color>  ·  {toggleHint}  ·  <color=#FCA5A5><b>[F9]</b> Simulacro</color>  ·  <color=#93C5FD>[ESC] Opciones</color>";
+
+            var drill = FicctModulo236.Destruction.FireDrillManager.Instance;
+            if (drill != null && drill.IsDrillActive)
+            {
+                string deanStatus = drill.IsDeanRescued
+                    ? "<color=#4ADE80>A SALVO (+1000)</color>"
+                    : (drill.IsDeanTrapped ? "<color=#F87171>¡ATRAPADO EN PISO 1!</color>" : "<color=#FACC15>Evacuando</color>");
+                string fireColor = drill.ActiveFireCount > 0 ? "#FB923C" : "#4ADE80";
+                baseHeader += $"\n<color=#FB923C><b>SIMULACRO DE INCENDIO</b></color>  ·  Puntaje: <color=#FDE047><b>{drill.TotalScore} pts</b></color>  ·  Rescatados: <b>{drill.RescuedCount}/{drill.TotalRescuableCount}</b>  ·  Decano: <b>{deanStatus}</b>  ·  Focos: <color={fireColor}><b>{drill.ActiveFireCount}</b></color>";
+            }
+            _headerText.text = baseHeader;
 
             string prompt = _controller.IsInVehicle ? string.Empty : _controller.ActivePrompt;
             bool hasPrompt = !string.IsNullOrEmpty(prompt);

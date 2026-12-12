@@ -36,6 +36,7 @@ namespace FicctModulo236.Editor
             TestFixDestructionControlsRoofAndWeapons();
             TestPolishPropsFallPhysicsAndAlligator();
             TestAlligatorCageContainmentAndGate();
+            TestDeanOfficeFireDrillAndNpcEvacuation();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1360,6 +1361,101 @@ namespace FicctModulo236.Editor
                 throw new Exception("[TEST FAIL] Re-closing cage gate failed to re-engage NavMeshObstacle");
 
             Debug.Log("[FICCT-TEST] PASSED: AlligatorCage_Campus on FrontEastLawn, closed-gate containment, and [E] gate toggle verified.");
+        }
+
+        public static void TestDeanOfficeFireDrillAndNpcEvacuation()
+        {
+            // 1. Verify Floor 1 Dean's Office interior behind balcony
+            if (GameObject.Find("Decanato_F1_Interior") == null || GameObject.Find("DeanDesk_Main") == null || GameObject.Find("DeanWallPlaque") == null)
+                throw new Exception("[TEST FAIL] Floor 1 Dean's Office interior (Decanato_F1_Interior) missing in Room_236-101");
+
+            // 2. Verify indoor NPCs across Floors 1-4 + Dean using PlayerArmature Animator & differentiated scores
+            var humans = UnityEngine.Object.FindObjectsByType<FicctModulo236.Interaction.NPC.HumanNpcController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var floorsSeen = new System.Collections.Generic.HashSet<int>();
+            FicctModulo236.Interaction.NPC.HumanNpcController dean = null;
+            FicctModulo236.Interaction.NPC.HumanNpcController crouchedNpc = null;
+
+            foreach (var h in humans)
+            {
+                if (h.Config.startFloor >= 1 && h.Config.startFloor <= 4)
+                    floorsSeen.Add(h.Config.startFloor);
+                if (h.Config.role == FicctModulo236.Interaction.NPC.NpcRole.Dean)
+                    dean = h;
+                if (h.Config.crouchOnAlert && crouchedNpc == null)
+                    crouchedNpc = h;
+
+                var anim = h.GetComponentInChildren<Animator>(true);
+                if (anim == null || anim.runtimeAnimatorController == null)
+                    throw new Exception($"[TEST FAIL] Human NPC {h.name} missing PlayerArmature Animator/Controller");
+            }
+
+            if (floorsSeen.Count < 4)
+                throw new Exception($"[TEST FAIL] Expected indoor NPCs across all 4 upper floors (1-4), found {floorsSeen.Count}");
+            if (dean == null || dean.Config.rescuePoints <= 500)
+                throw new Exception("[TEST FAIL] Dean NPC missing or rescuePoints not higher than regular NPCs");
+            if (crouchedNpc == null)
+                throw new Exception("[TEST FAIL] No crouched-on-alert rescuable NPC found");
+
+            // 3. Verify unlocked DoorController.OpenFromNpc()
+            var door = UnityEngine.Object.FindAnyObjectByType<DoorController>();
+            if (door != null && !door.IsLocked)
+            {
+                if (!door.OpenFromNpc() || !door.IsOpen)
+                    throw new Exception("[TEST FAIL] DoorController.OpenFromNpc failed on unlocked door");
+            }
+
+            // 4. Verify FireDrillManager start, rubble trap on Dean, expandable + extinguishable fire, rescue scoring & reset
+            var drillMgr = UnityEngine.Object.FindFirstObjectByType<FicctModulo236.Destruction.FireDrillManager>(FindObjectsInactive.Include);
+            var rubble = UnityEngine.Object.FindFirstObjectByType<FicctModulo236.Interaction.NPC.DeanRubbleObstacle>(FindObjectsInactive.Include);
+            if (drillMgr == null || rubble == null)
+                throw new Exception("[TEST FAIL] FireDrillManager or DeanRubbleObstacle missing in scene");
+
+            if (!drillMgr.StartFireDrill())
+                throw new Exception("[TEST FAIL] FireDrillManager.StartFireDrill() returned false");
+
+            try
+            {
+                if (!dean.IsTrappedUnderRubble || !rubble.gameObject.activeSelf)
+                    throw new Exception("[TEST FAIL] Dean was not trapped under active rubble when fire drill started");
+                if (!crouchedNpc.IsCrouchedInAlert)
+                    throw new Exception("[TEST FAIL] Crouched-on-alert NPC did not enter CrouchedInAlert state");
+                if (drillMgr.ActiveFireCount < 3)
+                    throw new Exception($"[TEST FAIL] Expected >= 3 active drill fires, got {drillMgr.ActiveFireCount}");
+
+                // Test drill fire expansion + extinguisher suppression
+                FicctModulo236.Destruction.InteractiveFireHazard drillFire = null;
+                foreach (var h in FicctModulo236.Destruction.InteractiveFireHazard.ActiveHazards)
+                {
+                    if (h != null && h.name.StartsWith("DrillFire_"))
+                    {
+                        drillFire = h;
+                        break;
+                    }
+                }
+                if (drillFire == null || !drillFire.EnableSpread)
+                    throw new Exception("[TEST FAIL] Drill fire missing or does not have spread/expansion enabled");
+                drillFire.ApplyExtinguish(5.0f);
+                if (drillFire.IsBurning)
+                    throw new Exception("[TEST FAIL] Drill fire failed to extinguish with extinguisher suppression");
+
+                // Rescue crouched NPC (+100 or +250), then clear rubble & rescue Dean (+1000)
+                crouchedNpc.Interact(null);
+                int scoreAfterNpc = drillMgr.TotalScore;
+                if (scoreAfterNpc <= 0)
+                    throw new Exception("[TEST FAIL] Rescuing crouched NPC did not award score");
+
+                rubble.Interact(null);
+                if (dean.IsTrappedUnderRubble || rubble.gameObject.activeSelf)
+                    throw new Exception("[TEST FAIL] Clearing rubble did not free Dean");
+                if (drillMgr.TotalScore < scoreAfterNpc + dean.Config.rescuePoints)
+                    throw new Exception($"[TEST FAIL] Rescuing Dean did not award +{dean.Config.rescuePoints} pts (score={drillMgr.TotalScore})");
+            }
+            finally
+            {
+                drillMgr.ResetFireDrill();
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Dean's Office, PlayerArmature colored NPCs across Floors 1-4, door opening, expandable/extinguishable fire drill, Dean rubble rescue, and scoring verified.");
         }
     }
 }

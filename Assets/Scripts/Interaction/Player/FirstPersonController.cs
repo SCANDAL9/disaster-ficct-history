@@ -571,6 +571,28 @@ namespace FicctModulo236.Interaction
                 }
             }
 
+            if ((UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f9Key.wasPressedThisFrame)
+                || Input.GetKeyDown(KeyCode.F9))
+            {
+                var drill = FicctModulo236.Destruction.FireDrillManager.Instance
+                    ?? Object.FindFirstObjectByType<FicctModulo236.Destruction.FireDrillManager>();
+                if (drill == null)
+                {
+                    var go = new GameObject("Modulo236_FireDrillSystem");
+                    drill = go.AddComponent<FicctModulo236.Destruction.FireDrillManager>();
+                }
+
+                if (drill.IsDrillActive)
+                {
+                    drill.ResetFireDrill();
+                    _inventory?.Notify("Simulacro de incendio reiniciado [F9]", false);
+                }
+                else if (drill.StartFireDrill())
+                {
+                    _inventory?.Notify("¡SIMULACRO DE INCENDIO! Rescata al Decano en el 1er piso y apaga los focos.", true);
+                }
+            }
+
             // Floor debug teleportation shortcuts
             if (input.HasTeleportRequest)
             {
@@ -639,6 +661,9 @@ namespace FicctModulo236.Interaction
             var ctrl = FicctModulo236.Destruction.BuildingDestructionController.Instance;
             if (ctrl != null && ctrl.IsDestroyedOrActive)
                 ctrl.ResetBuilding();
+            var drill = FicctModulo236.Destruction.FireDrillManager.Instance;
+            if (drill != null && drill.IsDrillActive)
+                drill.ResetFireDrill();
             foreach (var npc in FindObjectsByType<NPC.HumanNpcController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 npc.ResetNpcState();
             foreach (var gator in FindObjectsByType<NPC.AlligatorController>(FindObjectsInactive.Include, FindObjectsSortMode.None))

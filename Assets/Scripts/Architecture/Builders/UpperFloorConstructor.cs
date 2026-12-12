@@ -461,6 +461,17 @@ namespace FicctModulo236.Architecture
                 else
                     _rooms.BuildComputerLabInterior(room.transform, fy, innerMinX, innerMaxX, zStart, zEnd, leftSide);
             }
+            else if (floor == 1 && leftSide && roomIndex == 0)
+            {
+                // Floor 1 first room behind balcony/lobby: Dean's Executive Office
+                _rooms.BuildDeanOfficeInterior(room.transform, fy, innerMinX, innerMaxX, zStart, zEnd);
+                float signX = wallX - dir * 0.115f;
+                float signRotY = dir < 0 ? -90f : 90f;
+                MeshHelper.CreateTextSign("DeanOfficeCorridorSign", room.transform,
+                    new Vector3(signX, fy + 2.38f, doorCenterZ),
+                    new Vector3(0f, signRotY, 0f),
+                    $"DECANATO ({code})", mats, new Color(0.55f, 0.10f, 0.12f), Color.white, 1.35f, 0.28f);
+            }
             else
             {
                 _rooms.BuildStandardClassroomInterior(room.transform, fy, innerMinX, innerMaxX, zStart, zEnd, leftSide);

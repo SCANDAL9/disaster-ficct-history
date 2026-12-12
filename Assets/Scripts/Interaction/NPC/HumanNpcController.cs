@@ -1,5 +1,7 @@
+using System;
 using UnityEngine;
 using UnityEngine.AI;
+using FicctModulo236.Architecture;
 using FicctModulo236.Destruction;
 
 namespace FicctModulo236.Interaction.NPC
@@ -12,13 +14,18 @@ namespace FicctModulo236.Interaction.NPC
         PatrolWaypoints,
         FollowPlayer,
         Flee,
+        CrouchedInAlert,
+        TrappedUnderRubble,
+        Evacuating,
+        Rescued,
         Dead
     }
 
     /// <summary>
-    /// Autonomous human NPC controller for students, professors, scientists, and guards.
-    /// Supports ambient standing, observation, waypoint patrol, hazard fleeing (fire, destruction, alligator),
-    /// and player-following for evacuation using NavMeshAgent.
+    /// Autonomous human NPC controller for students, professors, scientists, and the Dean.
+    /// Supports calm ambient patrol across Floors 1-4, automatic opening of unlocked doors,
+    /// multi-floor staircase evacuation during fire drills, crouched-in-alert rescue states,
+    /// rubble entrapment for the Dean, and differentiated rescue scoring.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(NpcHealth))]
@@ -45,18 +52,34 @@ namespace FicctModulo236.Interaction.NPC
         private Vector3 _lastThreatPos;
         private float _fleeTimer;
         private float _followRepathTimer;
+        private float _doorCheckTimer;
+        private float _evacRepathTimer;
         private float _stuckTimer;
         private Vector3 _lastCheckPos;
+        private Vector3 _evacuationExitPos = new Vector3(0f, 0.2f, 29.5f);
+        private bool _hasAwardedRescueScore;
+        private readonly Collider[] _doorHits = new Collider[12];
 
         public HumanNpcState CurrentState => _state;
         public NpcConfig Config => config;
         public NpcHealth Health => _health;
+        public bool IsRescued => _hasAwardedRescueScore || _state == HumanNpcState.Rescued;
+        public bool IsTrappedUnderRubble => _state == HumanNpcState.TrappedUnderRubble;
+        public bool IsCrouchedInAlert => _state == HumanNpcState.CrouchedInAlert;
+
+        public event Action<HumanNpcController> OnRescued;
 
         public string PromptLabel
         {
             get
             {
                 if (_state == HumanNpcState.Dead) return string.Empty;
+                if (_state == HumanNpcState.TrappedUnderRubble)
+                    return $"<b>[E] Retirar escombros y salvar a {config.displayName}</b> (+{config.rescuePoints} pts)";
+                if (_state == HumanNpcState.CrouchedInAlert)
+                    return $"<b>[E] Rescatar a {config.displayName}</b> (+{config.rescuePoints} pts)";
+                if (_state == HumanNpcState.Rescued)
+                    return $"{config.displayName} (A salvo)";
                 if (!config.canFollowPlayer) return config.displayName;
                 return _state == HumanNpcState.FollowPlayer
                     ? $"<b>[E] Detener a {config.displayName}</b>"
@@ -97,7 +120,7 @@ namespace FicctModulo236.Interaction.NPC
         private void OnEnable()
         {
             _destructionCtrl = BuildingDestructionController.Instance
-                ?? Object.FindFirstObjectByType<BuildingDestructionController>();
+                ?? UnityEngine.Object.FindFirstObjectByType<BuildingDestructionController>();
             if (_destructionCtrl != null)
                 _destructionCtrl.OnDestructionStarted += HandleDestructionStarted;
         }
@@ -111,14 +134,14 @@ namespace FicctModulo236.Interaction.NPC
         private void ConfigureAgentDefaults()
         {
             if (_agent == null) return;
-            _agent.radius = 0.36f;
+            _agent.radius = 0.34f;
             _agent.height = 1.75f;
             _agent.speed = config.walkSpeed;
-            _agent.angularSpeed = 320f;
-            _agent.acceleration = 10f;
+            _agent.angularSpeed = 360f;
+            _agent.acceleration = 12f;
             _agent.stoppingDistance = 0.5f;
             _agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
-            _agent.avoidancePriority = Random.Range(35, 70);
+            _agent.avoidancePriority = UnityEngine.Random.Range(35, 70);
         }
 
         private void BindVisualAnimator()
@@ -139,12 +162,14 @@ namespace FicctModulo236.Interaction.NPC
             ConfigureAgentDefaults();
             BindVisualAnimator();
             _health?.Configure(config.maxHealth);
+            _hasAwardedRescueScore = false;
             ApplyDefaultState();
         }
 
         public void ResetNpcState()
         {
             _health?.ResetNpc();
+            _hasAwardedRescueScore = false;
             if (_bodyCollider != null) _bodyCollider.enabled = true;
             if (_agent != null)
             {
@@ -160,6 +185,8 @@ namespace FicctModulo236.Interaction.NPC
             _waypointIndex = 0;
             _fleeTimer = 0f;
             _anim?.SetFleeing(false);
+            _anim?.SetCrouched(false);
+            _anim?.SetTrappedUnderRubble(false);
             ApplyDefaultState();
         }
 
@@ -181,14 +208,72 @@ namespace FicctModulo236.Interaction.NPC
             }
         }
 
+        public void TriggerAlertEvacuation(Vector3 safeExitPos, bool trapUnderRubble = false)
+        {
+            EnsureInitialized();
+            if (_state == HumanNpcState.Dead || _state == HumanNpcState.Rescued) return;
+            _evacuationExitPos = safeExitPos;
+
+            if (trapUnderRubble)
+            {
+                EnterState(HumanNpcState.TrappedUnderRubble);
+            }
+            else if (config.crouchOnAlert)
+            {
+                EnterState(HumanNpcState.CrouchedInAlert);
+            }
+            else
+            {
+                EnterState(HumanNpcState.Evacuating);
+            }
+        }
+
+        public bool RescueFromAlertOrRubble(GameObject rescuer)
+        {
+            if (_state == HumanNpcState.Dead) return false;
+            if (_state != HumanNpcState.CrouchedInAlert && _state != HumanNpcState.TrappedUnderRubble)
+                return false;
+
+            var inv = rescuer != null ? rescuer.GetComponent<PlayerInventory>() : null;
+            AwardRescueScoreOnce();
+            _anim?.SetCrouched(false);
+            _anim?.SetTrappedUnderRubble(false);
+
+            if (rescuer != null) _playerTransform = rescuer.transform;
+            EnterState(HumanNpcState.Evacuating);
+
+            string label = config.role == NpcRole.Dean
+                ? $"¡Rescataste al Decano de los escombros! (+{config.rescuePoints} pts)"
+                : $"¡Rescataste a {config.displayName}! (+{config.rescuePoints} pts)";
+            inv?.Notify(label, false);
+            return true;
+        }
+
+        private void AwardRescueScoreOnce()
+        {
+            if (_hasAwardedRescueScore) return;
+            _hasAwardedRescueScore = true;
+            OnRescued?.Invoke(this);
+        }
+
         public void Interact(GameObject interactor)
         {
             if (_state == HumanNpcState.Dead) return;
             var inv = interactor != null ? interactor.GetComponent<PlayerInventory>() : null;
 
+            if (_state == HumanNpcState.TrappedUnderRubble || _state == HumanNpcState.CrouchedInAlert)
+            {
+                var drill = FireDrillManager.Instance ?? UnityEngine.Object.FindFirstObjectByType<FireDrillManager>();
+                if (_state == HumanNpcState.TrappedUnderRubble && drill != null)
+                    drill.ClearDeanRubble();
+
+                RescueFromAlertOrRubble(interactor);
+                return;
+            }
+
             if (!config.canFollowPlayer)
             {
-                inv?.Notify($"{config.displayName}: \"¡Ten cuidado cerca del Módulo 236!\"", false);
+                inv?.Notify($"{config.displayName}: \"¡Ten cuidado dentro del Módulo 236!\"", false);
                 return;
             }
 
@@ -223,7 +308,7 @@ namespace FicctModulo236.Interaction.NPC
 
         public void TriggerFleeFrom(Vector3 threatPosition)
         {
-            if (_state == HumanNpcState.Dead || !config.fleeFromDanger) return;
+            if (_state == HumanNpcState.Dead || _state == HumanNpcState.TrappedUnderRubble || !config.fleeFromDanger) return;
             _lastThreatPos = threatPosition;
             _fleeTimer = 6.5f;
             if (_state != HumanNpcState.Flee)
@@ -234,15 +319,15 @@ namespace FicctModulo236.Interaction.NPC
 
         private void HandleDestructionStarted(string source)
         {
-            if (_state == HumanNpcState.Dead || !config.fleeFromDanger) return;
+            if (_state == HumanNpcState.Dead || _state == HumanNpcState.TrappedUnderRubble || !config.fleeFromDanger) return;
             Vector3 moduleCenter = new Vector3(0f, 1f, 16f);
             if (Vector3.Distance(transform.position, moduleCenter) <= 38f)
-                TriggerFleeFrom(moduleCenter);
+                TriggerAlertEvacuation(_evacuationExitPos, false);
         }
 
         private void HandleDamaged(DamageEventInfo info)
         {
-            if (_state == HumanNpcState.Dead || !config.fleeFromDanger) return;
+            if (_state == HumanNpcState.Dead || _state == HumanNpcState.TrappedUnderRubble || _state == HumanNpcState.CrouchedInAlert || !config.fleeFromDanger) return;
             TriggerFleeFrom(info.SourcePosition);
         }
 
@@ -257,7 +342,9 @@ namespace FicctModulo236.Interaction.NPC
             _stateTimer = 0f;
             _stuckTimer = 0f;
             _lastCheckPos = transform.position;
-            _anim?.SetFleeing(next == HumanNpcState.Flee);
+            _anim?.SetFleeing(next == HumanNpcState.Flee || next == HumanNpcState.Evacuating);
+            _anim?.SetCrouched(next == HumanNpcState.CrouchedInAlert);
+            _anim?.SetTrappedUnderRubble(next == HumanNpcState.TrappedUnderRubble);
 
             if (_agent == null) return;
 
@@ -270,19 +357,27 @@ namespace FicctModulo236.Interaction.NPC
                 return;
             }
 
+            if (next == HumanNpcState.TrappedUnderRubble || next == HumanNpcState.CrouchedInAlert)
+            {
+                if (_agent.enabled && _agent.isOnNavMesh) _agent.ResetPath();
+                _anim?.SetLocomotionSpeed(0f);
+                return;
+            }
+
             if (!_agent.enabled) _agent.enabled = true;
 
             switch (next)
             {
                 case HumanNpcState.Idle:
+                case HumanNpcState.Rescued:
                     if (_agent.isOnNavMesh) _agent.ResetPath();
-                    _stateTimer = Random.Range(2.5f, 5.5f);
+                    _stateTimer = UnityEngine.Random.Range(2.5f, 5.5f);
                     break;
 
                 case HumanNpcState.Observe:
                     if (_agent.isOnNavMesh) _agent.ResetPath();
-                    _stateTimer = Random.Range(2.5f, 4.8f);
-                    _observeTargetYaw = transform.eulerAngles.y + Random.Range(-70f, 70f);
+                    _stateTimer = UnityEngine.Random.Range(2.5f, 4.8f);
+                    _observeTargetYaw = transform.eulerAngles.y + UnityEngine.Random.Range(-70f, 70f);
                     break;
 
                 case HumanNpcState.PatrolWaypoints:
@@ -295,6 +390,13 @@ namespace FicctModulo236.Interaction.NPC
                     _agent.speed = config.runSpeed * 0.9f;
                     _agent.stoppingDistance = 2.4f;
                     _followRepathTimer = 0f;
+                    break;
+
+                case HumanNpcState.Evacuating:
+                    _agent.speed = config.runSpeed;
+                    _agent.stoppingDistance = 1.2f;
+                    _evacRepathTimer = 0f;
+                    UpdateEvacuationDestination();
                     break;
 
                 case HumanNpcState.Flee:
@@ -311,21 +413,38 @@ namespace FicctModulo236.Interaction.NPC
 
             if (_playerTransform == null)
             {
-                var player = Object.FindFirstObjectByType<FirstPersonController>();
+                var player = UnityEngine.Object.FindFirstObjectByType<FirstPersonController>();
                 if (player != null) _playerTransform = player.transform;
             }
 
-            // Staggered hazard perception
-            bool forceSensor = _state == HumanNpcState.FollowPlayer || _state == HumanNpcState.Flee;
+            if (_state == HumanNpcState.TrappedUnderRubble || _state == HumanNpcState.CrouchedInAlert)
+            {
+                _anim?.SetLocomotionSpeed(0f);
+                return;
+            }
+
+            // Automatically open nearby unlocked doors while moving
+            if (_state == HumanNpcState.PatrolWaypoints || _state == HumanNpcState.MoveToPoint ||
+                _state == HumanNpcState.FollowPlayer || _state == HumanNpcState.Evacuating || _state == HumanNpcState.Flee)
+            {
+                _doorCheckTimer -= Time.deltaTime;
+                if (_doorCheckTimer <= 0f)
+                {
+                    _doorCheckTimer = 0.22f;
+                    TryOpenNearbyUnlockedDoors();
+                }
+            }
+
+            // Staggered hazard perception (ambient -> alert/flee)
+            bool forceSensor = _state == HumanNpcState.FollowPlayer || _state == HumanNpcState.Flee || _state == HumanNpcState.Evacuating;
             if (_sensor != null && _sensor.ShouldTickNow(_playerTransform, forceSensor) && config.fleeFromDanger)
             {
-                if (_sensor.TryFindNearestAlligator(config.detectionRadius, out var gator))
+                if (_state != HumanNpcState.Evacuating && _state != HumanNpcState.Rescued)
                 {
-                    TriggerFleeFrom(gator.transform.position);
-                }
-                else if (_sensor.TryFindNearestFire(7.5f, out Vector3 firePos))
-                {
-                    TriggerFleeFrom(firePos);
+                    if (_sensor.TryFindNearestAlligator(config.detectionRadius, out var gator))
+                        TriggerFleeFrom(gator.transform.position);
+                    else if (_sensor.TryFindNearestFire(7.5f, out Vector3 firePos))
+                        TriggerEvacuationOrFlee(firePos);
                 }
             }
 
@@ -333,6 +452,27 @@ namespace FicctModulo236.Interaction.NPC
 
             float speed = (_agent != null && _agent.enabled) ? _agent.velocity.magnitude : 0f;
             _anim?.SetLocomotionSpeed(speed);
+        }
+
+        private void TriggerEvacuationOrFlee(Vector3 firePos)
+        {
+            if (transform.position.y > 2.0f)
+                TriggerAlertEvacuation(_evacuationExitPos, false);
+            else
+                TriggerFleeFrom(firePos);
+        }
+
+        private void TryOpenNearbyUnlockedDoors()
+        {
+            Vector3 probe = transform.position + transform.forward * 0.65f + Vector3.up * 1.0f;
+            int count = Physics.OverlapSphereNonAlloc(probe, 1.85f, _doorHits, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < count; i++)
+            {
+                if (_doorHits[i] == null) continue;
+                var door = _doorHits[i].GetComponentInParent<DoorController>();
+                if (door != null && !door.IsLocked && !door.IsOpen)
+                    door.OpenFromNpc();
+            }
         }
 
         private void TickCurrentState()
@@ -355,7 +495,7 @@ namespace FicctModulo236.Interaction.NPC
                             && config.patrolPoints != null && config.patrolPoints.Length > 0)
                             EnterState(HumanNpcState.PatrolWaypoints);
                         else
-                            _stateTimer = Random.Range(2.5f, 4.8f);
+                            _stateTimer = UnityEngine.Random.Range(2.5f, 4.8f);
                     }
                     break;
 
@@ -366,7 +506,7 @@ namespace FicctModulo236.Interaction.NPC
 
                 case HumanNpcState.PatrolWaypoints:
                     if (_agent == null || !_agent.isOnNavMesh) break;
-                    if (!_agent.pathPending && (_agent.remainingDistance <= _agent.stoppingDistance + 0.2f || _agent.pathStatus == NavMeshPathStatus.PathInvalid))
+                    if (!_agent.pathPending && (_agent.remainingDistance <= _agent.stoppingDistance + 0.25f || _agent.pathStatus == NavMeshPathStatus.PathInvalid))
                     {
                         _waypointIndex = (_waypointIndex + 1) % Mathf.Max(1, config.patrolPoints.Length);
                         EnterState(HumanNpcState.Observe);
@@ -396,6 +536,24 @@ namespace FicctModulo236.Interaction.NPC
                     }
                     break;
 
+                case HumanNpcState.Evacuating:
+                    if (_agent == null || !_agent.isOnNavMesh) break;
+                    float distToExit = Vector3.Distance(transform.position, _evacuationExitPos);
+                    if (distToExit <= 5.5f && transform.position.y < 1.8f)
+                    {
+                        AwardRescueScoreOnce();
+                        EnterState(HumanNpcState.Rescued);
+                        break;
+                    }
+
+                    _evacRepathTimer -= Time.deltaTime;
+                    if (_evacRepathTimer <= 0f)
+                    {
+                        _evacRepathTimer = 1.2f;
+                        UpdateEvacuationDestination();
+                    }
+                    break;
+
                 case HumanNpcState.Flee:
                     _fleeTimer -= Time.deltaTime;
                     if (_fleeTimer <= 0f)
@@ -408,6 +566,27 @@ namespace FicctModulo236.Interaction.NPC
                     }
                     break;
             }
+        }
+
+        private void UpdateEvacuationDestination()
+        {
+            if (_agent == null || !_agent.isOnNavMesh) return;
+
+            var path = new NavMeshPath();
+            if (_agent.CalculatePath(_evacuationExitPos, path) && path.status == NavMeshPathStatus.PathComplete)
+            {
+                _agent.SetPath(path);
+                return;
+            }
+
+            // Fallback multi-floor descent: head toward main staircase landing on current or next lower floor
+            int curFloor = Mathf.Clamp(Mathf.RoundToInt(transform.position.y / BuildingSpec.FloorHeight), 0, BuildingSpec.FloorCount - 1);
+            int targetFloor = Mathf.Max(0, curFloor - 1);
+            // CampusPivot rotates Module 236 180° around (0,0,20): local (-3.5, fy, 8.5) -> world (+3.5, fy, 31.5)
+            Vector3 stairLandingWorld = new Vector3(3.5f, BuildingSpec.FloorY(targetFloor) + 0.1f, 31.5f);
+            Vector3 desired = curFloor > 0 ? stairLandingWorld : _evacuationExitPos;
+            if (NavMesh.SamplePosition(desired, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                _agent.SetDestination(hit.position);
         }
 
         private void SetNextPatrolDestination()

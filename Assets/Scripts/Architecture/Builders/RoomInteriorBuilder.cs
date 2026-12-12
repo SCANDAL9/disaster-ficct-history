@@ -788,5 +788,102 @@ namespace FicctModulo236.Architecture
                 new Vector3(midX, fy + 1.65f, zStart + 0.14f), new Vector3(2.4f, 1.10f, 0.04f), _mats.WhiteboardDrawn, false);
             InteriorLightingHelper.AddCeilingLight(ci.transform, new Vector3(midX, fy + clearH - 0.03f, (zStart + zEnd) * 0.5f), _mats.FluorescentGlow, true);
         }
+
+        public void BuildDeanOfficeInterior(
+            Transform parent,
+            float fy,
+            float minX,
+            float maxX,
+            float zStart,
+            float zEnd)
+        {
+            // Floor 1 Dean's Office (Room_236-101, immediately behind the balcony / front circulation lobby)
+            GameObject office = MeshHelper.CreateGroup("Decanato_F1_Interior", parent);
+            float midX = (minX + maxX) * 0.5f;
+            float midZ = (zStart + zEnd) * 0.5f;
+
+            // Executive carpet runner in center of office (no collider so NavMesh stays flat)
+            MeshHelper.CreateBox("DeanCarpet", office.transform,
+                new Vector3(midX - 0.35f, fy + 0.01f, midZ + 0.35f),
+                new Vector3(3.6f, 0.02f, 4.4f), _mats.RoyalBlue, false);
+
+            // L-shaped executive wooden desk near outer window side (minX) leaving wide corridor access near maxX
+            float deskX = minX + 1.95f;
+            float deskZ = midZ + 0.90f;
+            MeshHelper.CreateBox("DeanDesk_Main", office.transform,
+                new Vector3(deskX, fy + 0.39f, deskZ),
+                new Vector3(1.10f, 0.78f, 2.30f), _mats.WoodBrown, true);
+            MeshHelper.CreateBox("DeanDesk_Return", office.transform,
+                new Vector3(deskX - 0.85f, fy + 0.39f, deskZ + 0.75f),
+                new Vector3(1.10f, 0.78f, 0.80f), _mats.WoodBrown, true);
+
+            // Dual monitors, keyboard, desk lamp & folders on executive desk
+            MeshHelper.CreateBox("DeanMonitor_L", office.transform,
+                new Vector3(deskX + 0.12f, fy + 0.98f, deskZ - 0.35f),
+                new Vector3(0.05f, 0.34f, 0.52f), _mats.MonitorScreen, false);
+            MeshHelper.CreateBox("DeanMonitor_R", office.transform,
+                new Vector3(deskX + 0.12f, fy + 0.98f, deskZ + 0.25f),
+                new Vector3(0.05f, 0.34f, 0.52f), _mats.MonitorScreen, false);
+            MeshHelper.CreateBox("DeanDeskLampBase", office.transform,
+                new Vector3(deskX + 0.18f, fy + 0.82f, deskZ + 0.85f),
+                new Vector3(0.18f, 0.08f, 0.18f), _mats.DarkMetal, false);
+            MeshHelper.CreateBox("DeanDeskLampGlow", office.transform,
+                new Vector3(deskX + 0.18f, fy + 1.08f, deskZ + 0.85f),
+                new Vector3(0.24f, 0.12f, 0.24f), _mats.FluorescentGlow, false);
+            MeshHelper.CreateBox("DeanFolders", office.transform,
+                new Vector3(deskX - 0.15f, fy + 0.81f, deskZ - 0.78f),
+                new Vector3(0.32f, 0.06f, 0.24f), _mats.DeskWhite, false);
+
+            // Executive chair behind desk + 2 visitor chairs facing desk
+            MeshHelper.CreateBox("DeanExecChair_Seat", office.transform,
+                new Vector3(deskX - 0.92f, fy + 0.46f, deskZ - 0.15f),
+                new Vector3(0.56f, 0.12f, 0.56f), _mats.DarkMetal, true);
+            MeshHelper.CreateBox("DeanExecChair_Back", office.transform,
+                new Vector3(deskX - 1.18f, fy + 0.92f, deskZ - 0.15f),
+                new Vector3(0.10f, 0.88f, 0.54f), _mats.DarkMetal, true);
+
+            for (int v = 0; v < 2; v++)
+            {
+                float vz = deskZ - 0.50f + v * 0.95f;
+                MeshHelper.CreateBox($"VisitorChair_Seat_{v}", office.transform,
+                    new Vector3(deskX + 1.05f, fy + 0.44f, vz),
+                    new Vector3(0.48f, 0.10f, 0.48f), _mats.RoyalBlue, true);
+                MeshHelper.CreateBox($"VisitorChair_Back_{v}", office.transform,
+                    new Vector3(deskX + 1.27f, fy + 0.74f, vz),
+                    new Vector3(0.08f, 0.56f, 0.46f), _mats.RoyalBlue, true);
+            }
+
+            // Rear wall bookshelf, metal filing cabinets & institutional plaque
+            MeshHelper.CreateBox("DeanBookshelf", office.transform,
+                new Vector3(midX - 0.90f, fy + 1.05f, zEnd - 0.35f),
+                new Vector3(2.40f, 2.10f, 0.42f), _mats.WoodBrown, true);
+            MeshHelper.CreateBox("DeanFileCabinet_1", office.transform,
+                new Vector3(maxX - 1.55f, fy + 0.75f, zEnd - 0.42f),
+                new Vector3(0.58f, 1.50f, 0.62f), _mats.DarkMetal, true);
+            MeshHelper.CreateBox("DeanFileCabinet_2", office.transform,
+                new Vector3(maxX - 0.85f, fy + 0.75f, zEnd - 0.42f),
+                new Vector3(0.58f, 1.50f, 0.62f), _mats.DarkMetal, true);
+
+            // Small meeting table near front-outer corner (well clear of corridor door at zStart + 1.65f)
+            MeshHelper.CreateBox("DeanMeetingTable", office.transform,
+                new Vector3(minX + 1.85f, fy + 0.38f, zStart + 1.85f),
+                new Vector3(1.50f, 0.75f, 1.05f), _mats.WoodBrown, true);
+            MeshHelper.CreateBox("DeanMeetingChair_A", office.transform,
+                new Vector3(minX + 1.85f, fy + 0.44f, zStart + 1.05f),
+                new Vector3(0.45f, 0.45f, 0.45f), _mats.RoyalBlue, true);
+            MeshHelper.CreateBox("DeanMeetingChair_B", office.transform,
+                new Vector3(minX + 1.85f, fy + 0.44f, zStart + 2.65f),
+                new Vector3(0.45f, 0.45f, 0.45f), _mats.RoyalBlue, true);
+
+            // Institutional wall banner & UAGRM-FICCT sign
+            MeshHelper.CreateTextSign("DeanWallPlaque", office.transform,
+                new Vector3(midX, fy + 2.05f, zStart + 0.14f),
+                new Vector3(0f, 180f, 0f),
+                "DECANATO FICCT", _mats, new Color(0.55f, 0.10f, 0.12f), Color.white, 2.20f, 0.48f);
+
+            // Ceiling lights
+            InteriorLightingHelper.AddCeilingLight(office.transform, new Vector3(midX, fy + _clearHeight - 0.03f, zStart + 2.8f), _mats.FluorescentGlow, true);
+            InteriorLightingHelper.AddCeilingLight(office.transform, new Vector3(midX, fy + _clearHeight - 0.03f, zEnd - 2.6f), _mats.FluorescentGlow, true);
+        }
     }
 }

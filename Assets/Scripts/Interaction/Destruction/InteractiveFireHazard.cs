@@ -18,6 +18,19 @@ namespace FicctModulo236.Destruction
         [SerializeField] private float damagePerSecond = 14f;
         [SerializeField] private float residualSmokeDuration = 6.0f;
 
+        [Header("Fire Spread / Expansion")]
+        [SerializeField] private bool enableSpread;
+        [SerializeField] private float spreadInterval = 9.5f;
+        [SerializeField] private float spreadRadius = 3.6f;
+        [SerializeField] private int maxSpreadGeneration = 2;
+        [SerializeField] private int maxGlobalSpreadFires = 22;
+
+        private int _spreadGeneration;
+        private int _childrenSpawned;
+        private float _spreadTimer;
+        public bool IsSpreadChild { get; set; }
+        public bool EnableSpread => enableSpread;
+
         private ParticleSystem[] _flameSystems = System.Array.Empty<ParticleSystem>();
         private ParticleSystem[] _smokeSystems = System.Array.Empty<ParticleSystem>();
         private float[] _baseFlameRates = System.Array.Empty<float>();
@@ -143,8 +156,21 @@ namespace FicctModulo236.Destruction
             EnterExtinguishedState();
         }
 
+        public void ConfigureSpread(bool allowSpread, float interval = 9.5f, float radius = 3.6f, int generation = 0, int maxGeneration = 2)
+        {
+            enableSpread = allowSpread;
+            spreadInterval = Mathf.Max(2.0f, interval);
+            spreadRadius = Mathf.Clamp(radius, 1.8f, 6.0f);
+            _spreadGeneration = Mathf.Max(0, generation);
+            maxSpreadGeneration = Mathf.Max(0, maxGeneration);
+            _spreadTimer = 0f;
+            _childrenSpawned = 0;
+        }
+
         public void ResetFire()
         {
+            _spreadTimer = 0f;
+            _childrenSpawned = 0;
             Ignite(1f);
         }
 
@@ -162,6 +188,7 @@ namespace FicctModulo236.Destruction
             if (IsBurning)
             {
                 UpdateBurnDamage();
+                UpdateFireSpread();
                 if (_fireLight != null)
                 {
                     float flicker = 0.86f + 0.24f * Mathf.PerlinNoise(Time.time * 7.5f, transform.position.x);
@@ -212,6 +239,125 @@ namespace FicctModulo236.Destruction
                 if (dmg >= 0.4f)
                     dmgTarget.TakeDamage(dmg, DamageType.Fire, transform.position, "Fuego del edificio");
             }
+        }
+
+        private void UpdateFireSpread()
+        {
+            if (!enableSpread || _intensity < 0.45f || _spreadGeneration >= maxSpreadGeneration || _childrenSpawned >= 2)
+                return;
+            if (ActiveHazards.Count >= maxGlobalSpreadFires)
+                return;
+
+            _spreadTimer += Time.deltaTime;
+            if (_spreadTimer < spreadInterval) return;
+            _spreadTimer = 0f;
+
+            TrySpawnSpreadChild();
+        }
+
+        public InteractiveFireHazard TrySpawnSpreadChild()
+        {
+            if (ActiveHazards.Count >= maxGlobalSpreadFires) return null;
+
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float dist = Random.Range(2.2f, spreadRadius);
+                Vector3 candidate = transform.position + new Vector3(Mathf.Cos(angle) * dist, 0f, Mathf.Sin(angle) * dist);
+
+                if (UnityEngine.AI.NavMesh.SamplePosition(candidate, out UnityEngine.AI.NavMeshHit navHit, 1.5f, UnityEngine.AI.NavMesh.AllAreas))
+                {
+                    if (Mathf.Abs(navHit.position.y - transform.position.y) > 0.75f) continue;
+
+                    bool tooClose = false;
+                    for (int i = 0; i < ActiveHazards.Count; i++)
+                    {
+                        if (ActiveHazards[i] != null && Vector3.Distance(ActiveHazards[i].transform.position, navHit.position) < 2.0f)
+                        {
+                            tooClose = true;
+                            break;
+                        }
+                    }
+                    if (tooClose) continue;
+
+                    var child = SpawnManagedFire(navHit.position + Vector3.up * 0.05f, transform.parent, 2.0f, true, spreadInterval + 2.5f, spreadRadius, _spreadGeneration + 1, maxSpreadGeneration);
+                    if (child != null)
+                    {
+                        child.IsSpreadChild = true;
+                        _childrenSpawned++;
+                    }
+                    return child;
+                }
+            }
+            return null;
+        }
+
+        public static InteractiveFireHazard SpawnManagedFire(
+            Vector3 worldPos,
+            Transform parent,
+            float scale = 2.2f,
+            bool allowSpread = true,
+            float interval = 9.5f,
+            float radius = 3.6f,
+            int generation = 0,
+            int maxGeneration = 2)
+        {
+            var catalog = PyroEffectsCatalog.LoadDefault();
+            GameObject fireGo;
+            ParticleSystem[] flamePs;
+            ParticleSystem[] smokePs = System.Array.Empty<ParticleSystem>();
+
+            if (catalog != null && catalog.smallFiresPrefab != null)
+            {
+                fireGo = Object.Instantiate(catalog.smallFiresPrefab, worldPos, Quaternion.identity, parent);
+                fireGo.name = $"DrillFire_G{generation}";
+                fireGo.transform.localScale = Vector3.one * scale;
+                flamePs = fireGo.GetComponentsInChildren<ParticleSystem>(true);
+                foreach (var ps in flamePs)
+                {
+                    var main = ps.main;
+                    main.startSizeMultiplier *= 1.35f;
+                    var em = ps.emission;
+                    em.rateOverTimeMultiplier *= 1.25f;
+                }
+            }
+            else
+            {
+                fireGo = new GameObject($"DrillFire_G{generation}");
+                if (parent != null) fireGo.transform.SetParent(parent, true);
+                fireGo.transform.position = worldPos;
+                var ps = fireGo.AddComponent<ParticleSystem>();
+                var main = ps.main;
+                main.startColor = new Color(1f, 0.45f, 0.08f, 0.9f);
+                main.startSize = 0.9f;
+                main.startLifetime = 0.9f;
+                flamePs = new[] { ps };
+            }
+
+            var lightGo = new GameObject("FireLight");
+            lightGo.transform.SetParent(fireGo.transform, false);
+            lightGo.transform.localPosition = Vector3.up * 0.8f;
+            var fireLight = lightGo.AddComponent<Light>();
+            fireLight.type = LightType.Point;
+            fireLight.color = new Color(1f, 0.52f, 0.14f);
+            fireLight.range = 8.5f;
+            fireLight.intensity = 3.2f;
+
+            var audio = fireGo.AddComponent<AudioSource>();
+            audio.loop = true;
+            audio.spatialBlend = 1f;
+            audio.minDistance = 2f;
+            audio.maxDistance = 18f;
+            if (catalog != null && catalog.fireLoopClips != null && catalog.fireLoopClips.Length > 0)
+            {
+                audio.clip = catalog.fireLoopClips[0];
+                audio.Play();
+            }
+
+            var hazard = fireGo.AddComponent<InteractiveFireHazard>();
+            hazard.InitializeMulti(flamePs, smokePs, fireLight, audio, 1.0f);
+            hazard.ConfigureSpread(allowSpread, interval, radius, generation, maxGeneration);
+            return hazard;
         }
 
         private void SyncVisualsAndAudio()

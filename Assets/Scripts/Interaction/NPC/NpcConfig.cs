@@ -8,7 +8,8 @@ namespace FicctModulo236.Interaction.NPC
         Professor,
         Scientist,
         Guard,
-        Creature
+        Creature,
+        Dean
     }
 
     public enum HumanDefaultBehavior
@@ -20,7 +21,8 @@ namespace FicctModulo236.Interaction.NPC
     }
 
     /// <summary>
-    /// Reusable per-NPC configuration block for humans and creatures.
+    /// Reusable per-NPC configuration block for humans and creatures, including
+    /// role color tinting, starting floor, alert behavior, and rescue score points.
     /// </summary>
     [System.Serializable]
     public sealed class NpcConfig
@@ -33,10 +35,14 @@ namespace FicctModulo236.Interaction.NPC
         public float runSpeed = 4.6f;
         public float detectionRadius = 14f;
         public float fleeDistance = 16f;
-        public bool canFollowPlayer = false;
+        public bool canFollowPlayer = true;
         public bool fleeFromDanger = true;
         public bool useFemaleModel = false;
+        public int startFloor = 0;
+        public int rescuePoints = 100;
+        public bool crouchOnAlert = false;
         public Color accentColor = new Color(0.22f, 0.45f, 0.78f, 1f);
+        public Color secondaryColor = new Color(0.18f, 0.20f, 0.24f, 1f);
         public Vector3[] patrolPoints;
     }
 }

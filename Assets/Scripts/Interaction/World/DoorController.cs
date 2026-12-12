@@ -78,6 +78,20 @@ namespace FicctModulo236.Interaction
                 _navObstacle.enabled = !_isOpen;
         }
 
+        /// <summary>
+        /// Allows autonomous NPCs to open unlocked doors when walking or evacuating through the building.
+        /// Locked doors remain sealed until the player unlocks them with the required key.
+        /// </summary>
+        public bool OpenFromNpc()
+        {
+            if (isLocked) return false;
+            if (_isOpen) return true;
+            _isOpen = true;
+            if (_navObstacle != null)
+                _navObstacle.enabled = false;
+            return true;
+        }
+
         public void Interact(GameObject interactor)
         {
             if (!isLocked)
