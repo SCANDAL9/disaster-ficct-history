@@ -37,6 +37,7 @@ namespace FicctModulo236.Editor
             TestPolishPropsFallPhysicsAndAlligator();
             TestAlligatorCageContainmentAndGate();
             TestDeanOfficeFireDrillAndNpcEvacuation();
+            TestFlamethrowerIgniteExtinguisherInfiniteAndSmokeVfx();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1456,6 +1457,94 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Dean's Office, PlayerArmature colored NPCs across Floors 1-4, door opening, expandable/extinguishable fire drill, Dean rubble rescue, and scoring verified.");
+        }
+
+        public static void TestFlamethrowerIgniteExtinguisherInfiniteAndSmokeVfx()
+        {
+            var cat = FicctModulo236.Destruction.PyroEffectsCatalog.LoadDefault();
+            if (cat == null || cat.smokeCloudTexture == null)
+                throw new Exception("[TEST FAIL] PyroEffectsCatalog missing smokeCloudTexture");
+
+            // 1. DestructionVfxController explosion smoke material has cloud texture (no square quads)
+            var vfxHost = new GameObject("TempTest_VfxHost");
+            try
+            {
+                var vfx = vfxHost.AddComponent<FicctModulo236.Destruction.DestructionVfxController>();
+                vfx.SpawnExplosion(Vector3.zero, 1f, false);
+                ParticleSystemRenderer smokeRend = null;
+                foreach (var r in vfxHost.GetComponentsInChildren<ParticleSystemRenderer>(true))
+                {
+                    if (r != null && r.gameObject.name == "SmokeDust") { smokeRend = r; break; }
+                }
+                if (smokeRend == null)
+                    throw new Exception("[TEST FAIL] SmokeDust ParticleSystemRenderer not spawned");
+                var tex = smokeRend.sharedMaterial != null ? smokeRend.sharedMaterial.GetTexture("_BaseMap") : null;
+                if (tex == null)
+                    throw new Exception("[TEST FAIL] Explosion SmokeDust material missing _BaseMap cloud texture");
+                vfx.ClearAll();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(vfxHost);
+            }
+
+            // 2. FireExtinguisherTool infinite charge & textured white smoke spray
+            var playerGo = new GameObject("TempTest_ToolsPlayer");
+            var targetFloor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            targetFloor.name = "TempTest_IgniteFloor";
+            targetFloor.transform.position = new Vector3(0f, -1f, 4f);
+            targetFloor.transform.localScale = new Vector3(10f, 0.5f, 10f);
+            var spawnedFires = new System.Collections.Generic.List<FicctModulo236.Destruction.InteractiveFireHazard>();
+            try
+            {
+                var inv = playerGo.AddComponent<PlayerInventory>();
+                var ext = playerGo.AddComponent<FireExtinguisherTool>();
+                var fp = new GameObject("FP").transform;
+                fp.SetParent(playerGo.transform, false);
+                inv.AddItem(InventoryItemDefinition.CreateRuntime("extintor", "Extintor", "Extintor", InventoryItemCategory.Reusable, "[Clic]", Color.red), 1);
+                inv.SetItemCharge("extintor", 0.25f);
+                ext.OnEquip(inv, fp, fp);
+                var aim = new Ray(new Vector3(0f, 1f, 0f), (new Vector3(0f, -0.75f, 4f) - new Vector3(0f, 1f, 0f)).normalized);
+                ext.TickTool(true, aim, true, false);
+                if (inv.GetItemCharge("extintor") < 0.99f)
+                    throw new Exception($"[TEST FAIL] FireExtinguisherTool did not keep infinite charge at 1.0 (got {inv.GetItemCharge("extintor")})");
+
+                var spray = fp.Find("Equipped_FireExtinguisher");
+                var sprayRend = spray != null ? spray.GetComponentInChildren<ParticleSystemRenderer>(true) : null;
+                var sprayTex = sprayRend != null && sprayRend.sharedMaterial != null ? sprayRend.sharedMaterial.GetTexture("_BaseMap") : null;
+                if (sprayTex == null)
+                    throw new Exception("[TEST FAIL] FireExtinguisherTool spray material missing _BaseMap white smoke texture");
+                ext.OnUnequip();
+
+                // 3. FlamethrowerTool spawns persistent InteractiveFireHazard on aimed surface
+                int beforeCount = FicctModulo236.Destruction.InteractiveFireHazard.ActiveHazards.Count;
+                var ft = playerGo.AddComponent<FlamethrowerTool>();
+                ft.OnEquip(inv, fp, fp);
+                // Tick enough steps to cross 0.2s damage/ignite tick
+                for (int i = 0; i < 15; i++)
+                    ft.TickTool(true, aim, true, false);
+                int afterCount = FicctModulo236.Destruction.InteractiveFireHazard.ActiveHazards.Count;
+                if (afterCount <= beforeCount)
+                    throw new Exception($"[TEST FAIL] FlamethrowerTool did not spawn persistent InteractiveFireHazard on aimed surface (before={beforeCount}, after={afterCount})");
+
+                foreach (var h in FicctModulo236.Destruction.InteractiveFireHazard.ActiveHazards)
+                {
+                    if (h != null && h.name.StartsWith("ManagedFire_"))
+                        spawnedFires.Add(h);
+                }
+                ft.OnUnequip();
+            }
+            finally
+            {
+                for (int i = 0; i < spawnedFires.Count; i++)
+                {
+                    if (spawnedFires[i] != null) UnityEngine.Object.DestroyImmediate(spawnedFires[i].gameObject);
+                }
+                UnityEngine.Object.DestroyImmediate(targetFloor);
+                UnityEngine.Object.DestroyImmediate(playerGo);
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Pyro smoke cloud texture (non-square explosion smoke), infinite white-smoke extinguisher, and flamethrower persistent fire ignition verified.");
         }
     }
 }

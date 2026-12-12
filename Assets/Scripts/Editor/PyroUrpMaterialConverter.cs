@@ -144,6 +144,8 @@ namespace FicctModulo236.Editor
             catalog.fireballPrefab = CreateManagedPrefabVariant("Fireball", matMap, stripPyroScripts: false);
             catalog.flamestrikePrefab = CreateManagedPrefabVariant("Flamestrike", matMap, stripPyroScripts: false);
             catalog.flamethrowerPrefab = CreateManagedPrefabVariant("Flamethrower", matMap, stripPyroScripts: true);
+            catalog.smokeCloudTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/PyroParticles/Prefab/Textures/FireParticleCloudWhite.png");
+            catalog.smokeAlphaMaterial = AssetDatabase.LoadAssetAtPath<Material>(UrpMaterialsDir + "/FireParticalSmokeMaterial_URP.mat");
 
             var explosions = new List<AudioClip>();
             var fireLoops = new List<AudioClip>();

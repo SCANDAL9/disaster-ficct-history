@@ -18,6 +18,8 @@ MonoBehaviour:
   fireballPrefab: {fileID: 1393169999739114890, guid: e95687f3a33d3487baf333e5419e4615, type: 3}
   flamestrikePrefab: {fileID: 1846754667980301501, guid: 2556ff13532326bb788f174e07a9519b, type: 3}
   flamethrowerPrefab: {fileID: 9103550797557431713, guid: 18bdb1bd5cee9efd2b33b0c03671427c, type: 3}
+  smokeCloudTexture: {fileID: 2800000, guid: 5b303ff28ad9368468a2edd759cf458d, type: 3}
+  smokeAlphaMaterial: {fileID: 2100000, guid: 6be27c2ecc81de646825e999728d651a, type: 2}
   explosionClips:
   - {fileID: 8300000, guid: 31dbe1f047a081845bd95a5b256ee829, type: 3}
   - {fileID: 8300000, guid: b57a5b81c8663e14bbf70a3cc6ff01ad, type: 3}

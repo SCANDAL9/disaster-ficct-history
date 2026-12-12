@@ -16,6 +16,7 @@ namespace FicctModulo236.Interaction
         [SerializeField] private float sprayRadius = 0.85f;
         [SerializeField] private float extinguishRatePerSecond = 0.45f;
         [SerializeField] private float chargeDrainPerSecond = 0.08f;
+        [SerializeField] private bool infiniteCharge = true;
 
         private PlayerInventory _inventory;
         private Transform _fpAnchor;
@@ -78,7 +79,14 @@ namespace FicctModulo236.Interaction
             }
 
             float charge = _inventory != null ? _inventory.GetItemCharge(ItemId) : 1f;
-            if (useHeld && charge > 0.001f)
+            if (infiniteCharge)
+            {
+                if (_inventory != null && charge < 0.999f)
+                    _inventory.SetItemCharge(ItemId, 1f);
+                charge = 1f;
+            }
+
+            if (useHeld && (infiniteCharge || charge > 0.001f))
             {
                 _wasEmptyNotified = false;
                 if (!_isSpraying)
@@ -95,24 +103,26 @@ namespace FicctModulo236.Interaction
                         _sprayPs.transform.rotation = Quaternion.LookRotation(dir);
                 }
 
-                // Consume charge regardless of whether fire is present
-                float nextCharge = Mathf.Max(0f, charge - chargeDrainPerSecond * Time.deltaTime);
-                _inventory?.SetItemCharge(ItemId, nextCharge);
+                if (!infiniteCharge)
+                {
+                    float nextCharge = Mathf.Max(0f, charge - chargeDrainPerSecond * Time.deltaTime);
+                    _inventory?.SetItemCharge(ItemId, nextCharge);
+                    if (nextCharge <= 0.001f)
+                    {
+                        StopSpray(emitStopPuff: true);
+                        _inventory?.Notify("Extintor agotado (0%)", true);
+                        return;
+                    }
+                }
 
                 ApplyExtinguishAlongAim(aimRay, Time.deltaTime);
-
-                if (nextCharge <= 0.001f)
-                {
-                    StopSpray(emitStopPuff: true);
-                    _inventory?.Notify("Extintor agotado (0%)", true);
-                }
             }
             else
             {
                 if (_isSpraying)
                     StopSpray(emitStopPuff: true);
 
-                if (useHeld && charge <= 0.001f && !_wasEmptyNotified)
+                if (!infiniteCharge && useHeld && charge <= 0.001f && !_wasEmptyNotified)
                 {
                     _wasEmptyNotified = true;
                     _inventory?.Notify("El extintor está vacío.", true);
@@ -170,46 +180,55 @@ namespace FicctModulo236.Interaction
             _visualRoot = FireExtinguisherVisual.CreateModel(_fpAnchor, "Equipped_FireExtinguisher", out _nozzleTip, false);
             _visualRoot.transform.localScale = Vector3.one * 0.72f;
 
+            var catalog = PyroEffectsCatalog.LoadDefault();
+            Texture2D cloudTex = (catalog != null && catalog.smokeCloudTexture != null)
+                ? catalog.smokeCloudTexture
+                : DestructionVfxController.CreateSoftCloudTextureFallback();
+
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            _sprayMat = new Material(shader);
-            _sprayMat.color = new Color(0.95f, 0.97f, 1f, 0.65f);
-            if (_sprayMat.HasProperty("_BaseColor")) _sprayMat.SetColor("_BaseColor", new Color(0.95f, 0.97f, 1f, 0.65f));
-            if (_sprayMat.HasProperty("_Surface")) _sprayMat.SetFloat("_Surface", 1f);
+            _sprayMat = new Material(shader) { name = "Extinguisher_WhiteSmokeMat" };
+            DestructionVfxController.ConfigureParticleMaterial(
+                _sprayMat, cloudTex, additive: false, new Color(0.96f, 0.98f, 1f, 0.72f));
 
             Transform tip = _nozzleTip != null ? _nozzleTip : _visualRoot.transform;
 
-            // Main continuous spray cloud
+            // Main continuous white smoke cloud
             var sprayGo = new GameObject("ExtinguisherSpray");
             sprayGo.transform.SetParent(tip, false);
             _sprayPs = sprayGo.AddComponent<ParticleSystem>();
             var main = _sprayPs.main;
             main.loop = true;
             main.playOnAwake = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.72f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(10.5f, 14.5f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.36f);
-            main.gravityModifier = 0.08f;
-            main.maxParticles = 140;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 0.90f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(9.5f, 13.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.28f, 0.48f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.gravityModifier = -0.04f;
+            main.maxParticles = 180;
 
             var em = _sprayPs.emission;
-            em.rateOverTime = 85f;
+            em.rateOverTime = 95f;
 
             var shape = _sprayPs.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 13f;
-            shape.radius = 0.04f;
+            shape.angle = 15f;
+            shape.radius = 0.05f;
 
             var sizeOverLife = _sprayPs.sizeOverLifetime;
             sizeOverLife.enabled = true;
             sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-                new Keyframe(0f, 0.45f), new Keyframe(0.55f, 1.8f), new Keyframe(1f, 2.8f)));
+                new Keyframe(0f, 0.55f), new Keyframe(0.45f, 2.1f), new Keyframe(1f, 3.4f)));
+
+            var rotOverLife = _sprayPs.rotationOverLifetime;
+            rotOverLife.enabled = true;
+            rotOverLife.z = new ParticleSystem.MinMaxCurve(-1.4f, 1.4f);
 
             var colOverLife = _sprayPs.colorOverLifetime;
             colOverLife.enabled = true;
             var grad = new Gradient();
             grad.SetKeys(
-                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.88f, 0.93f, 0.98f), 1f) },
-                new[] { new GradientAlphaKey(0.75f, 0f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.92f, 0.95f, 0.99f), 1f) },
+                new[] { new GradientAlphaKey(0.82f, 0f), new GradientAlphaKey(0.45f, 0.55f), new GradientAlphaKey(0f, 1f) });
             colOverLife.color = grad;
 
             var psCol = _sprayPs.collision;
@@ -227,9 +246,14 @@ namespace FicctModulo236.Interaction
             var pMain = _puffPs.main;
             pMain.loop = false;
             pMain.playOnAwake = false;
-            pMain.startLifetime = 0.32f;
-            pMain.startSpeed = 3.5f;
-            pMain.startSize = 0.30f;
+            pMain.startLifetime = 0.42f;
+            pMain.startSpeed = 3.2f;
+            pMain.startSize = 0.44f;
+            pMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            var pSize = _puffPs.sizeOverLifetime;
+            pSize.enabled = true;
+            pSize.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.6f), new Keyframe(1f, 2.2f)));
             var pEm = _puffPs.emission;
             pEm.rateOverTime = 0f;
             puffGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = _sprayMat;

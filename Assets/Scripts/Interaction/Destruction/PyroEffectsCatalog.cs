@@ -16,6 +16,9 @@ namespace FicctModulo236.Destruction
         public GameObject flamestrikePrefab;
         public GameObject flamethrowerPrefab;
 
+        public Texture2D smokeCloudTexture;
+        public Material smokeAlphaMaterial;
+
         public AudioClip[] explosionClips;
         public AudioClip[] fireLoopClips;
         public AudioClip[] fireShootClips;

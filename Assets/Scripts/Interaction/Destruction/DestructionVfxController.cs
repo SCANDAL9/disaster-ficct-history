@@ -27,24 +27,22 @@ namespace FicctModulo236.Destruction
             if (_catalog == null)
                 _catalog = PyroEffectsCatalog.LoadDefault();
 
+            Texture2D cloudTex = (_catalog != null && _catalog.smokeCloudTexture != null)
+                ? _catalog.smokeCloudTexture
+                : CreateSoftCloudTextureFallback();
+
             if (_additiveParticleMat == null)
             {
                 var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
                 _additiveParticleMat = new Material(sh) { name = "Destruction_AdditiveVfx" };
-                _additiveParticleMat.SetFloat("_Surface", 1f);
-                _additiveParticleMat.SetFloat("_Blend", 1f); // Additive
-                _additiveParticleMat.SetColor("_BaseColor", Color.white);
-                _additiveParticleMat.renderQueue = 3000;
+                ConfigureParticleMaterial(_additiveParticleMat, cloudTex, additive: true);
             }
 
             if (_alphaParticleMat == null)
             {
                 var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
                 _alphaParticleMat = new Material(sh) { name = "Destruction_AlphaVfx" };
-                _alphaParticleMat.SetFloat("_Surface", 1f);
-                _alphaParticleMat.SetFloat("_Blend", 0f); // Alpha
-                _alphaParticleMat.SetColor("_BaseColor", Color.white);
-                _alphaParticleMat.renderQueue = 3000;
+                ConfigureParticleMaterial(_alphaParticleMat, cloudTex, additive: false);
             }
 
             if (_meshChunkMat == null)
@@ -375,6 +373,15 @@ namespace FicctModulo236.Destruction
                 new[] { new GradientAlphaKey(startColor.a, 0f), new GradientAlphaKey(endColor.a, 1f) });
             col.color = grad;
 
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.72f), new Keyframe(0.35f, 1.15f), new Keyframe(1f, 1.55f)));
+
+            var rotOverLife = ps.rotationOverLifetime;
+            rotOverLife.enabled = true;
+            rotOverLife.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+
             var emission = ps.emission;
             emission.rateOverTime = 0f;
             emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)Mathf.Max(1, emitCount)) });
@@ -410,6 +417,15 @@ namespace FicctModulo236.Destruction
                 new[] { new GradientAlphaKey(startColor.a, 0f), new GradientAlphaKey(endColor.a, 1f) });
             col.color = grad;
 
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.72f), new Keyframe(0.35f, 1.15f), new Keyframe(1f, 1.55f)));
+
+            var rotOverLife = ps.rotationOverLifetime;
+            rotOverLife.enabled = true;
+            rotOverLife.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+
             var emission = ps.emission;
             emission.rateOverTime = rate;
 
@@ -439,6 +455,68 @@ namespace FicctModulo236.Destruction
                 yield return null;
             }
             if (go != null) Destroy(go);
+        }
+
+        internal static void ConfigureParticleMaterial(Material mat, Texture2D cloudTex, bool additive, Color? baseColor = null)
+        {
+            if (mat == null) return;
+            Color tint = baseColor ?? Color.white;
+            if (cloudTex != null)
+            {
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", cloudTex);
+                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", cloudTex);
+            }
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint);
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.DisableKeyword("_ALPHAMODULATE_ON");
+            if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            if (mat.HasProperty("_ColorMode")) mat.SetFloat("_ColorMode", 0f);
+            if (mat.HasProperty("_SoftParticlesEnabled"))
+            {
+                mat.SetFloat("_SoftParticlesEnabled", 1f);
+                mat.EnableKeyword("_SOFTPARTICLES_ON");
+                if (mat.HasProperty("_SoftParticleFadeParams"))
+                    mat.SetVector("_SoftParticleFadeParams", new Vector4(0f, 1.5f, 0f, 0f));
+            }
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", additive ? 2f : 0f);
+            if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", additive ? (float)UnityEngine.Rendering.BlendMode.One : (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
+
+        internal static Texture2D CreateSoftCloudTextureFallback()
+        {
+            const int size = 128;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "SoftCloudFallback",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[size * size];
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x - half) / half;
+                    float ny = (y - half) / half;
+                    float dist = Mathf.Sqrt(nx * nx + ny * ny);
+                    float lobe = 0.86f + 0.14f * Mathf.Sin(nx * 5.2f) * Mathf.Cos(ny * 4.7f);
+                    float a = Mathf.Clamp01(1f - dist / lobe);
+                    a = a * a * (3f - 2f * a);
+                    byte alpha = (byte)Mathf.RoundToInt(a * 255f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, alpha);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            return tex;
         }
     }
 }

@@ -27,6 +27,7 @@ namespace FicctModulo236.Interaction
         private bool _isEquipped;
         private bool _isFiring;
         private float _damageTickTimer;
+        private float _igniteCooldown;
 
         public string ItemId => "lanzallamas";
         public bool IsFiring => _isFiring;
@@ -89,17 +90,48 @@ namespace FicctModulo236.Interaction
 
         private void ApplyFlameEffects(Ray aimRay)
         {
-            _damageTickTimer += Time.deltaTime;
+            float frameDt = Time.deltaTime > 0f ? Time.deltaTime : 0.02f;
+            _igniteCooldown = Mathf.Max(0f, _igniteCooldown - frameDt);
+            _damageTickTimer += frameDt;
             if (_damageTickTimer < 0.2f) return;
 
             float dt = _damageTickTimer;
             _damageTickTimer = 0f;
 
             float effectiveRange = range;
+            bool hitSurface = false;
+            RaycastHit surfaceHit = default;
             if (Physics.Raycast(aimRay, out RaycastHit wallHit, range, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (wallHit.collider != null && !wallHit.collider.transform.IsChildOf(transform))
+                {
                     effectiveRange = Mathf.Min(range, wallHit.distance + 0.4f);
+                    hitSurface = true;
+                    surfaceHit = wallHit;
+                }
+            }
+
+            if (hitSurface && _igniteCooldown <= 0f)
+            {
+                bool hasNearbyFire = false;
+                var active = InteractiveFireHazard.ActiveHazards;
+                for (int i = 0; i < active.Count; i++)
+                {
+                    var h = active[i];
+                    if (h != null && h.IsBurning && Vector3.Distance(h.transform.position, surfaceHit.point) < 1.85f)
+                    {
+                        hasNearbyFire = true;
+                        break;
+                    }
+                }
+
+                if (!hasNearbyFire && active.Count < 28)
+                {
+                    Vector3 spawnPos = surfaceHit.point + surfaceHit.normal * 0.04f;
+                    InteractiveFireHazard.SpawnManagedFire(
+                        spawnPos, null, scale: 1.9f, allowSpread: true, interval: 11f, radius: 3.4f, generation: 0, maxGeneration: 2);
+                    _igniteCooldown = 0.45f;
+                }
             }
 
             RaycastHit[] hits = Physics.SphereCastAll(aimRay, coneRadius, effectiveRange, ~0, QueryTriggerInteraction.Collide);
