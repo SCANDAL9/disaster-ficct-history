@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Unity.Cinemachine;
 using FicctModulo236.Destruction;
 
 namespace FicctModulo236.Interaction
@@ -31,6 +32,8 @@ namespace FicctModulo236.Interaction
         private AudioSource _roarAudio;
         private AudioClip _roarClip;
         private AudioClip _beamClip;
+        private AudioClip _stompClip;
+        private CinemachineImpulseSource _impulseSource;
         private Material _runtimeSkyInstance;
         private Vector3 _lagoonSurfaceCenter;
         private Vector3 _shoreEntryPoint;
@@ -241,6 +244,7 @@ namespace FicctModulo236.Interaction
             if (animator != null)
                 animator.CrossFade(Animator.StringToHash("Walk"), 0.22f, 0, 0f);
 
+            float stepTimer = 0.28f;
             while (true)
             {
                 Vector3 cur = godzillaRoot.position;
@@ -258,6 +262,13 @@ namespace FicctModulo236.Interaction
 
                 Vector3 grounded = SnapToTerrain(new Vector3(nextXZ.x, cur.y, nextXZ.z));
                 godzillaRoot.position = grounded;
+
+                stepTimer -= Time.deltaTime;
+                if (stepTimer <= 0f)
+                {
+                    stepTimer = 0.58f;
+                    TriggerFootstepShake();
+                }
                 yield return null;
             }
 
@@ -335,6 +346,31 @@ namespace FicctModulo236.Interaction
             _roarAudio.playOnAwake = false;
             _roarClip = BuildRoarClip();
             _beamClip = BuildBeamClip();
+            _stompClip = BuildStompClip();
+            _impulseSource = GetComponent<CinemachineImpulseSource>() ?? FindFirstObjectByType<CinemachineImpulseSource>();
+        }
+
+        private void TriggerFootstepShake()
+        {
+            if (_impulseSource == null)
+                _impulseSource = FindFirstObjectByType<CinemachineImpulseSource>();
+
+            float camDist = Camera.main != null && godzillaRoot != null
+                ? Vector3.Distance(Camera.main.transform.position, godzillaRoot.position)
+                : 45f;
+            float proximity = Mathf.Clamp(1.35f - camDist / 160f, 0.45f, 1.35f);
+
+            if (_impulseSource != null)
+            {
+                Vector3 vel = new Vector3(
+                    UnityEngine.Random.Range(-0.22f, 0.22f),
+                    -0.95f,
+                    UnityEngine.Random.Range(-0.22f, 0.22f)) * proximity;
+                _impulseSource.GenerateImpulse(vel);
+            }
+
+            if (_roarAudio != null && _stompClip != null)
+                _roarAudio.PlayOneShot(_stompClip, Mathf.Clamp01(0.75f * proximity));
         }
 
         private void PlayRoarSound(float volumeScale)
@@ -386,6 +422,27 @@ namespace FicctModulo236.Interaction
                 data[i] = Mathf.Clamp((hum * 0.55f + crack) * env, -0.9f, 0.9f);
             }
             var clip = AudioClip.Create("GodzillaAtomicBeam", samples, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildStompClip()
+        {
+            const int sr = 22050;
+            const int samples = (int)(sr * 0.48f);
+            float[] data = new float[samples];
+            var rng = new System.Random(313);
+            float lp = 0f;
+            for (int i = 0; i < samples; i++)
+            {
+                float t = i / (float)sr;
+                float env = Mathf.Exp(-t * 8.5f);
+                float sub = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(68f, 28f, Mathf.Clamp01(t * 3f)) * t);
+                float rumble = (float)rng.NextDouble() * 2f - 1f;
+                lp = Mathf.Lerp(lp, rumble, 0.05f);
+                data[i] = Mathf.Clamp((sub * 0.82f + lp * 0.45f) * env, -0.95f, 0.95f);
+            }
+            var clip = AudioClip.Create("GodzillaStomp", samples, 1, sr, false);
             clip.SetData(data, 0);
             return clip;
         }

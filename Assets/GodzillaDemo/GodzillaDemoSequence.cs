@@ -63,6 +63,11 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
     Vector3 jumpEnd;
     float jumpDuration;
     float normalizedStateTime;
+    LineRenderer beamCore;
+    Light beamMouthLight;
+    Light beamImpactLight;
+    Material beamOuterMat;
+    Material beamCoreMat;
 
     public float LandingTimeSeconds => jumpClip ? jumpClip.length : landingTimeSeconds;
     public bool IsJumping => jumping;
@@ -393,11 +398,15 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
 
     IEnumerator BeamRoutine(float duration)
     {
+        EnsureKamehamehaVisuals();
         gesture = Gesture.Beam;
         desiredGlow = 1f;
         gestureWeight = 1f;
         beamTimeRemaining = duration;
         if (beam) beam.enabled = true;
+        if (beamCore) beamCore.enabled = true;
+        if (beamMouthLight) beamMouthLight.enabled = true;
+        if (beamImpactLight) beamImpactLight.enabled = true;
         float t = 0f;
         while (t < duration)
         {
@@ -405,22 +414,122 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
             yield return null;
         }
         if (beam) beam.enabled = false;
+        if (beamCore) beamCore.enabled = false;
+        if (beamMouthLight) beamMouthLight.enabled = false;
+        if (beamImpactLight) beamImpactLight.enabled = false;
         gestureWeight = 0f;
         gesture = Gesture.None;
         desiredGlow = 0f;
         activeRoutine = null;
     }
 
+    void EnsureKamehamehaVisuals()
+    {
+        if (!beam) return;
+        Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+
+        if (!beamOuterMat)
+        {
+            beamOuterMat = new Material(unlit) { name = "Kamehameha_OuterBlue" };
+            if (beamOuterMat.HasProperty("_Surface")) beamOuterMat.SetFloat("_Surface", 1f);
+            if (beamOuterMat.HasProperty("_Blend")) beamOuterMat.SetFloat("_Blend", 2f);
+            if (beamOuterMat.HasProperty("_BaseColor")) beamOuterMat.SetColor("_BaseColor", new Color(0.20f, 1.45f, 4.2f, 0.95f));
+            beamOuterMat.renderQueue = 3100;
+            beam.sharedMaterial = beamOuterMat;
+        }
+
+        if (!beamCore)
+        {
+            var coreGo = new GameObject("AtomicBeamCore");
+            coreGo.transform.SetParent(beam.transform, false);
+            beamCore = coreGo.AddComponent<LineRenderer>();
+            beamCore.useWorldSpace = true;
+            beamCore.enabled = false;
+            beamCore.numCapVertices = 6;
+            beamCore.numCornerVertices = 4;
+            beamCoreMat = new Material(unlit) { name = "Kamehameha_InnerCore" };
+            if (beamCoreMat.HasProperty("_BaseColor")) beamCoreMat.SetColor("_BaseColor", new Color(1.8f, 3.6f, 5.5f, 1f));
+            beamCoreMat.renderQueue = 3105;
+            beamCore.sharedMaterial = beamCoreMat;
+            beamCore.startColor = new Color(1.5f, 3.2f, 5.0f, 1f);
+            beamCore.endColor = new Color(0.8f, 2.5f, 5.0f, 0.95f);
+        }
+
+        if (!beamMouthLight)
+        {
+            var mlGo = new GameObject("BeamMouthFlash");
+            mlGo.transform.SetParent(beam.transform, false);
+            beamMouthLight = mlGo.AddComponent<Light>();
+            beamMouthLight.type = LightType.Point;
+            beamMouthLight.color = new Color(0.25f, 0.80f, 1f);
+            beamMouthLight.range = 38f;
+            beamMouthLight.enabled = false;
+        }
+
+        if (!beamImpactLight)
+        {
+            var ilGo = new GameObject("BeamImpactFlash");
+            ilGo.transform.SetParent(beam.transform, false);
+            beamImpactLight = ilGo.AddComponent<Light>();
+            beamImpactLight.type = LightType.Point;
+            beamImpactLight.color = new Color(0.35f, 0.88f, 1f);
+            beamImpactLight.range = 42f;
+            beamImpactLight.enabled = false;
+        }
+    }
+
     void UpdateBeam()
     {
         if (!beam || !beamTarget) return;
+        EnsureKamehamehaVisuals();
         Vector3 origin = mouth ? mouth.position + transform.forward * 2f : transform.position + Vector3.up * 15f;
-        beam.positionCount = 2;
-        beam.SetPosition(0, origin);
-        beam.SetPosition(1, beamTarget.position);
-        float pulse = .82f + Mathf.Sin(Time.time * 24f) * .18f;
-        beam.startWidth = .32f * pulse;
-        beam.endWidth = .86f * pulse;
+        Vector3 target = beamTarget.position;
+        Vector3 dir = (target - origin);
+        Vector3 right = Vector3.Cross(dir.normalized, Vector3.up);
+        if (right.sqrMagnitude < 0.01f) right = transform.right;
+        right.Normalize();
+        Vector3 up = Vector3.Cross(right, dir.normalized).normalized;
+
+        const int segs = 12;
+        beam.positionCount = segs;
+        if (beamCore) beamCore.positionCount = segs;
+
+        float t = Time.time;
+        float flicker = 0.80f + 0.28f * Mathf.Sin(t * 52f) + 0.18f * Mathf.Cos(t * 31f);
+
+        for (int i = 0; i < segs; i++)
+        {
+            float u = i / (float)(segs - 1);
+            float envelope = Mathf.Sin(u * Mathf.PI);
+            float waveX = Mathf.Sin(t * 38f + u * 11f) * 0.35f * envelope;
+            float waveY = Mathf.Cos(t * 44f + u * 9f) * 0.35f * envelope;
+            Vector3 p = Vector3.Lerp(origin, target, u) + right * waveX + up * waveY;
+            beam.SetPosition(i, p);
+            if (beamCore) beamCore.SetPosition(i, p);
+        }
+
+        beam.startWidth = 1.05f * flicker;
+        beam.endWidth = 2.25f * flicker;
+        beam.startColor = new Color(0.35f, 1.5f, 4.5f, 0.98f);
+        beam.endColor = new Color(0.10f, 0.85f, 3.8f, 0.88f);
+
+        if (beamCore)
+        {
+            float coreFlicker = 0.85f + 0.25f * Mathf.Sin(t * 64f);
+            beamCore.startWidth = 0.42f * coreFlicker;
+            beamCore.endWidth = 0.92f * coreFlicker;
+        }
+
+        if (beamMouthLight)
+        {
+            beamMouthLight.transform.position = origin;
+            beamMouthLight.intensity = 18f * flicker;
+        }
+        if (beamImpactLight)
+        {
+            beamImpactLight.transform.position = target;
+            beamImpactLight.intensity = 26f * flicker;
+        }
     }
 
     void StartAction(IEnumerator action)
