@@ -1,7 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 using Unity.Cinemachine;
 using Ezereal;
+using FicctModulo236.Destruction;
+using FicctModulo236.Interaction.NPC;
 
 namespace FicctModulo236.Interaction
 {
@@ -28,6 +32,14 @@ namespace FicctModulo236.Interaction
         private FirstPersonController _driver;
         private bool _isBeingDriven;
         private int _enterFrame = -1;
+        private Collider[] _vehicleColliders;
+        private NavMeshObstacle _navObstacle;
+        private readonly Dictionary<IDamageable, float> _runOverCooldowns = new Dictionary<IDamageable, float>();
+        private static readonly List<EzerealDriveableVehicle> ActiveVehicles = new List<EzerealDriveableVehicle>();
+
+        [Header("NPC Collision & Run-Over")]
+        [SerializeField] private float minRunOverSpeed = 3.2f;
+        [SerializeField] private float lethalRunOverSpeed = 8.5f;
 
         public bool IsBeingDriven => _isBeingDriven;
         public string VehicleDisplayName => vehicleDisplayName;
@@ -39,10 +51,134 @@ namespace FicctModulo236.Interaction
             ? string.Empty
             : $"<b>[F] Conducir {vehicleDisplayName}</b>";
 
+        private void OnEnable()
+        {
+            if (!ActiveVehicles.Contains(this))
+                ActiveVehicles.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveVehicles.Remove(this);
+        }
+
         private void Awake()
         {
             ResolveReferences();
             SetUnoccupiedState();
+            SetupNavMeshObstacleAndNpcCollision();
+        }
+
+        private void Start()
+        {
+            IgnoreAllExistingNpcColliders();
+        }
+
+        private void FixedUpdate()
+        {
+            if (carController == null || carController.vehicleRB == null) return;
+            float speed = carController.vehicleRB.linearVelocity.magnitude;
+            if (speed >= minRunOverSpeed)
+                ProcessRunOverStep(speed, carController.vehicleRB.transform);
+        }
+
+        public static void IgnoreColliderWithAllVehicles(Collider npcCollider)
+        {
+            if (npcCollider == null) return;
+            for (int i = 0; i < ActiveVehicles.Count; i++)
+            {
+                var v = ActiveVehicles[i];
+                if (v != null) v.IgnoreNpcCollider(npcCollider);
+            }
+        }
+
+        public void IgnoreNpcCollider(Collider npcCollider)
+        {
+            if (npcCollider == null) return;
+            if (_vehicleColliders == null || _vehicleColliders.Length == 0)
+                _vehicleColliders = GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < _vehicleColliders.Length; i++)
+            {
+                var vc = _vehicleColliders[i];
+                if (vc != null && vc != npcCollider && !vc.isTrigger)
+                    Physics.IgnoreCollision(vc, npcCollider, true);
+            }
+        }
+
+        public void SetupNavMeshObstacleAndNpcCollision()
+        {
+            _vehicleColliders = GetComponentsInChildren<Collider>(true);
+            Transform host = carController != null && carController.vehicleRB != null
+                ? carController.vehicleRB.transform
+                : transform;
+
+            var nav = host.GetComponent<NavMeshObstacle>();
+            if (nav == null) nav = host.gameObject.AddComponent<NavMeshObstacle>();
+            _navObstacle = nav;
+            _navObstacle.shape = NavMeshObstacleShape.Box;
+            _navObstacle.center = new Vector3(0f, 1.0f, 0f);
+            _navObstacle.size = new Vector3(2.25f, 2.0f, 5.15f);
+            _navObstacle.carving = true;
+            _navObstacle.carveOnlyStationary = true;
+            _navObstacle.carvingMoveThreshold = 0.25f;
+
+            IgnoreAllExistingNpcColliders();
+        }
+
+        private void IgnoreAllExistingNpcColliders()
+        {
+            foreach (var npc in FindObjectsByType<HumanNpcController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (npc == null) continue;
+                var col = npc.GetComponent<Collider>();
+                if (col != null) IgnoreNpcCollider(col);
+            }
+            foreach (var gator in FindObjectsByType<AlligatorController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (gator == null) continue;
+                var col = gator.GetComponent<Collider>();
+                if (col != null) IgnoreNpcCollider(col);
+            }
+        }
+
+        public int ProcessRunOverStep(float speed, Transform vehicleFrame)
+        {
+            if (vehicleFrame == null || speed < minRunOverSpeed) return 0;
+
+            Vector3 worldCenter = vehicleFrame.TransformPoint(new Vector3(0f, 1.05f, 0f));
+            Vector3 halfExtents = new Vector3(1.15f, 0.95f, 2.65f);
+            Collider[] hits = Physics.OverlapBox(worldCenter, halfExtents, vehicleFrame.rotation, ~0, QueryTriggerInteraction.Collide);
+
+            int hitCount = 0;
+            float now = Time.time;
+            float damage = speed >= lethalRunOverSpeed ? 150f : speed * 14f;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var c = hits[i];
+                if (c == null || c.transform.IsChildOf(transform)) continue;
+                if (_driver != null && c.transform.IsChildOf(_driver.transform)) continue;
+
+                var dmg = c.GetComponentInParent<IDamageable>();
+                if (dmg == null || dmg.IsDead) continue;
+                if (dmg is PlayerHealth) continue;
+
+                if (_runOverCooldowns.TryGetValue(dmg, out float nextTime) && now < nextTime)
+                    continue;
+                _runOverCooldowns[dmg] = now + 0.65f;
+
+                Vector3 hitPoint = c.ClosestPoint(worldCenter);
+                if (dmg.TakeDamage(damage, DamageType.Generic, hitPoint, $"Atropello ({vehicleDisplayName})"))
+                {
+                    hitCount++;
+                    var synth = FindFirstObjectByType<DestructionAudioSynthesizer>();
+                    synth?.PlayDebrisImpact(hitPoint, 65f, speed);
+                    var vfx = FindFirstObjectByType<DestructionVfxController>();
+                    vfx?.SpawnDebrisImpactDust(hitPoint, 0.85f);
+                }
+            }
+
+            return hitCount;
         }
 
         public void ResolveReferences()

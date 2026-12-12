@@ -38,6 +38,7 @@ namespace FicctModulo236.Editor
             TestAlligatorCageContainmentAndGate();
             TestDeanOfficeFireDrillAndNpcEvacuation();
             TestFlamethrowerIgniteExtinguisherInfiniteAndSmokeVfx();
+            TestVehicleNpcCollisionIgnoreAndRunOver();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1545,6 +1546,50 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Pyro smoke cloud texture (non-square explosion smoke), infinite white-smoke extinguisher, and flamethrower persistent fire ignition verified.");
+        }
+
+        public static void TestVehicleNpcCollisionIgnoreAndRunOver()
+        {
+            var vehGo = new GameObject("TempTest_Vehicle");
+            var npcGo = new GameObject("TempTest_Npc");
+            try
+            {
+                vehGo.transform.position = new Vector3(0f, 0f, 0f);
+                var vehBox = vehGo.AddComponent<BoxCollider>();
+                vehBox.size = new Vector3(2.2f, 1.8f, 4.8f);
+                var veh = vehGo.AddComponent<EzerealDriveableVehicle>();
+                veh.SetupNavMeshObstacleAndNpcCollision();
+
+                var navObs = vehGo.GetComponentInChildren<UnityEngine.AI.NavMeshObstacle>(true);
+                if (navObs == null || !navObs.carving || !navObs.carveOnlyStationary)
+                    throw new Exception("[TEST FAIL] EzerealDriveableVehicle did not configure stationary-carving NavMeshObstacle");
+
+                npcGo.transform.position = new Vector3(0f, 0.5f, 1.0f);
+                var npcCol = npcGo.AddComponent<CapsuleCollider>();
+                var npcHp = npcGo.AddComponent<FicctModulo236.Interaction.NPC.NpcHealth>();
+                npcHp.Configure(100f);
+
+                veh.IgnoreNpcCollider(npcCol);
+                if (!Physics.GetIgnoreCollision(vehBox, npcCol))
+                    throw new Exception("[TEST FAIL] Vehicle collider is not ignoring NPC collider");
+
+                // Below threshold -> no damage
+                veh.ProcessRunOverStep(1.5f, vehGo.transform);
+                if (npcHp.IsDead || npcHp.CurrentHealth < 99.9f)
+                    throw new Exception("[TEST FAIL] Vehicle damaged NPC below minimum run-over speed");
+
+                // High speed -> lethal run-over
+                int hits = veh.ProcessRunOverStep(10.0f, vehGo.transform);
+                if (hits < 1 || !npcHp.IsDead)
+                    throw new Exception($"[TEST FAIL] High-speed vehicle run-over did not kill NPC (hits={hits}, hp={npcHp.CurrentHealth})");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(npcGo);
+                UnityEngine.Object.DestroyImmediate(vehGo);
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Vehicle NavMeshObstacle, NPC-vehicle Physics.IgnoreCollision, and speed-gated run-over damage verified.");
         }
     }
 }

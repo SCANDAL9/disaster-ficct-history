@@ -126,6 +126,8 @@ namespace FicctModulo236.Interaction.NPC
             EnsureVisual();
             EnsureAudio();
             ResolveHomeCage();
+            if (_collider != null)
+                EzerealDriveableVehicle.IgnoreColliderWithAllVehicles(_collider);
 
             if (_health != null && !_eventsBound)
             {

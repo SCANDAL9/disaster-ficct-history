@@ -107,6 +107,8 @@ namespace FicctModulo236.Interaction.NPC
 
             ConfigureAgentDefaults();
             BindVisualAnimator();
+            if (_bodyCollider != null)
+                EzerealDriveableVehicle.IgnoreColliderWithAllVehicles(_bodyCollider);
 
             if (_health != null && !_eventsBound)
             {
@@ -161,6 +163,8 @@ namespace FicctModulo236.Interaction.NPC
             transform.rotation = spawnRot;
             ConfigureAgentDefaults();
             BindVisualAnimator();
+            if (_bodyCollider != null)
+                EzerealDriveableVehicle.IgnoreColliderWithAllVehicles(_bodyCollider);
             _health?.Configure(config.maxHealth);
             _hasAwardedRescueScore = false;
             ApplyDefaultState();
