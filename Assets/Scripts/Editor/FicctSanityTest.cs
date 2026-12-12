@@ -35,6 +35,7 @@ namespace FicctModulo236.Editor
             TestFractureAndPyroUrpIntegration();
             TestFixDestructionControlsRoofAndWeapons();
             TestPolishPropsFallPhysicsAndAlligator();
+            TestAlligatorCageContainmentAndGate();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1315,6 +1316,50 @@ namespace FicctModulo236.Editor
                 throw new Exception("[TEST FAIL] NPC_Caiman_Campus missing detailed 3-segment tail or multi-jointed leg hierarchy");
 
             Debug.Log("[FICCT-TEST] PASSED: All 11 detailed pickups, real-scale extinguisher, >2m fall knockdown physics, and articulated alligator verified.");
+        }
+
+        public static void TestAlligatorCageContainmentAndGate()
+        {
+            var cageGo = GameObject.Find("AlligatorCage_Campus");
+            var cage = cageGo != null ? cageGo.GetComponent<FicctModulo236.Interaction.NPC.AlligatorCageController>() : null;
+            if (cage == null)
+                throw new Exception("[TEST FAIL] AlligatorCage_Campus missing in scene");
+
+            // Must sit on the grass in front of the parking lot (FrontEastLawn, z > 43), not inside the parking bays
+            if (cage.transform.position.z < 43f)
+                throw new Exception($"[TEST FAIL] AlligatorCage_Campus must sit on FrontEastLawn (z>43), got {cage.transform.position}");
+
+            var gator = GameObject.Find("NPC_Caiman_Campus")?.GetComponent<FicctModulo236.Interaction.NPC.AlligatorController>();
+            if (gator == null || gator.HomeCage != cage || !cage.ContainsPoint(gator.transform.position))
+                throw new Exception("[TEST FAIL] NPC_Caiman_Campus not positioned inside or bound to AlligatorCage_Campus");
+
+            var gate = cage.GetComponentInChildren<FicctModulo236.Interaction.NPC.AlligatorCageGate>();
+            if (gate == null || cage.GateNavObstacle == null)
+                throw new Exception("[TEST FAIL] AlligatorCageGate or GateNavObstacle missing");
+
+            // Closed state: gate NavMeshObstacle active & wander points confined inside cage
+            cage.SetGateOpen(false);
+            if (cage.IsGateOpen || !cage.GateNavObstacle.enabled || !gator.IsConfinedByClosedCage())
+                throw new Exception("[TEST FAIL] Closed cage failed to engage NavMeshObstacle and alligator containment");
+
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 candidate = gator.GetNextWanderCandidate();
+                if (!cage.ContainsPoint(candidate))
+                    throw new Exception($"[TEST FAIL] Confined alligator picked wander point outside closed cage: {candidate}");
+            }
+
+            // Open gate via Interact -> NavMeshObstacle disables and alligator is free to exit
+            gate.Interact(null);
+            if (!cage.IsGateOpen || cage.GateNavObstacle.enabled || gator.IsConfinedByClosedCage())
+                throw new Exception("[TEST FAIL] Opening cage gate failed to disable NavMeshObstacle and release containment");
+
+            // Close gate again -> re-enables obstacle
+            gate.Interact(null);
+            if (cage.IsGateOpen || !cage.GateNavObstacle.enabled)
+                throw new Exception("[TEST FAIL] Re-closing cage gate failed to re-engage NavMeshObstacle");
+
+            Debug.Log("[FICCT-TEST] PASSED: AlligatorCage_Campus on FrontEastLawn, closed-gate containment, and [E] gate toggle verified.");
         }
     }
 }

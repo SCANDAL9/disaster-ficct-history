@@ -36,11 +36,14 @@ namespace FicctModulo236.Interaction.NPC
         [SerializeField] private float chaseSpeed = 4.9f;
         [SerializeField] private float wanderRadius = 12f;
         [SerializeField] private float detectionRadius = 15f;
-        [SerializeField] private float maxChaseDistance = 24f;
+        [SerializeField] private float maxChaseDistance = 38f;
         [SerializeField] private float loseSightTimeout = 5.0f;
         [SerializeField] private float attackRange = 2.25f;
         [SerializeField] private float attackDamage = 22f;
         [SerializeField] private float attackCooldown = 1.6f;
+
+        [Header("Enclosure Cage (Optional)")]
+        [SerializeField] private AlligatorCageController homeCage;
 
         private NavMeshAgent _agent;
         private NpcHealth _health;
@@ -72,6 +75,7 @@ namespace FicctModulo236.Interaction.NPC
         private float _gaitPhase;
 
         public AlligatorState CurrentState => _state;
+        public AlligatorCageController HomeCage => homeCage;
         public bool IsThreatening => _state == AlligatorState.Wander || _state == AlligatorState.Chase || _state == AlligatorState.Attack;
         public bool IsSedated => _state == AlligatorState.Sedated;
         public bool IsCarried => _state == AlligatorState.Carried;
@@ -121,6 +125,7 @@ namespace FicctModulo236.Interaction.NPC
             ConfigureAgent();
             EnsureVisual();
             EnsureAudio();
+            ResolveHomeCage();
 
             if (_health != null && !_eventsBound)
             {
@@ -199,6 +204,30 @@ namespace FicctModulo236.Interaction.NPC
             _audio.minDistance = 2f;
             _audio.maxDistance = 25f;
             _biteClip = BuildGrowlClip();
+        }
+
+        public void BindHomeCage(AlligatorCageController cage)
+        {
+            homeCage = cage;
+        }
+
+        private void ResolveHomeCage()
+        {
+            if (homeCage != null) return;
+            var cages = Object.FindObjectsByType<AlligatorCageController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < cages.Length; i++)
+            {
+                if (cages[i] != null && cages[i].ContainsPoint(transform.position))
+                {
+                    homeCage = cages[i];
+                    return;
+                }
+            }
+        }
+
+        public bool IsConfinedByClosedCage()
+        {
+            return homeCage != null && !homeCage.IsGateOpen && homeCage.ContainsPoint(transform.position);
         }
 
         public void SetHome(Vector3 pos, Quaternion rot)
@@ -395,12 +424,16 @@ namespace FicctModulo236.Interaction.NPC
 
             if (player != null && !player.IsInVehicle && player.Health != null && !player.Health.IsDead)
             {
-                float sq = (player.transform.position - transform.position).sqrMagnitude;
-                if (sq <= bestDistSq && _sensor.HasLineOfSight(player.transform.position + Vector3.up * 1.0f, player.transform))
+                bool confined = IsConfinedByClosedCage();
+                if (!confined || homeCage.ContainsPoint(player.transform.position))
                 {
-                    bestDistSq = sq;
-                    bestTf = player.transform;
-                    bestDmg = player.Health;
+                    float sq = (player.transform.position - transform.position).sqrMagnitude;
+                    if (sq <= bestDistSq && _sensor.HasLineOfSight(player.transform.position + Vector3.up * 1.0f, player.transform))
+                    {
+                        bestDistSq = sq;
+                        bestTf = player.transform;
+                        bestDmg = player.Health;
+                    }
                 }
             }
 
@@ -410,6 +443,7 @@ namespace FicctModulo236.Interaction.NPC
                 var npc = npcs[i];
                 if (npc == null || npc.IsDead || npc.gameObject == gameObject) continue;
                 if (npc.GetComponent<HumanNpcController>() == null) continue;
+                if (IsConfinedByClosedCage() && !homeCage.ContainsPoint(npc.transform.position)) continue;
 
                 float sq = (npc.transform.position - transform.position).sqrMagnitude;
                 if (sq < bestDistSq && _sensor.HasLineOfSight(npc.transform.position + Vector3.up * 1.0f, npc.transform))
@@ -472,7 +506,8 @@ namespace FicctModulo236.Interaction.NPC
                     if (hasLoS) _timeWithoutSight = 0f;
                     else _timeWithoutSight += Time.deltaTime;
 
-                    if (_timeWithoutSight >= loseSightTimeout || distFromHome > maxChaseDistance)
+                    if (_timeWithoutSight >= loseSightTimeout || distFromHome > maxChaseDistance ||
+                        (IsConfinedByClosedCage() && !homeCage.ContainsPoint(_targetTransform.position)))
                     {
                         _targetTransform = null;
                         _targetDamageable = null;
@@ -510,15 +545,25 @@ namespace FicctModulo236.Interaction.NPC
             }
         }
 
+        public Vector3 GetNextWanderCandidate()
+        {
+            if (IsConfinedByClosedCage())
+                return homeCage.GetRandomInteriorPoint(0.95f);
+
+            Vector2 rnd = Random.insideUnitCircle * wanderRadius;
+            return _homePosition + new Vector3(rnd.x, 0f, rnd.y);
+        }
+
         private void PickWanderDestination()
         {
             if (_agent == null || !_agent.isOnNavMesh) return;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 6; i++)
             {
-                Vector2 rnd = Random.insideUnitCircle * wanderRadius;
-                Vector3 candidate = _homePosition + new Vector3(rnd.x, 0f, rnd.y);
-                if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                Vector3 candidate = GetNextWanderCandidate();
+                if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 4f, NavMesh.AllAreas))
                 {
+                    if (IsConfinedByClosedCage() && !homeCage.ContainsPoint(hit.position, 0.35f))
+                        continue;
                     _agent.SetDestination(hit.position);
                     return;
                 }
