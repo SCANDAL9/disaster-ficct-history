@@ -28,8 +28,11 @@ namespace FicctModulo236.Destruction
         private int _spreadGeneration;
         private int _childrenSpawned;
         private float _spreadTimer;
+        private float _growthMultiplier = 1f;
+        private Vector3 _baseLocalScale = Vector3.one;
         public bool IsSpreadChild { get; set; }
         public bool EnableSpread => enableSpread;
+        public float GrowthMultiplier => _growthMultiplier;
 
         private ParticleSystem[] _flameSystems = System.Array.Empty<ParticleSystem>();
         private ParticleSystem[] _smokeSystems = System.Array.Empty<ParticleSystem>();
@@ -307,18 +310,19 @@ namespace FicctModulo236.Destruction
             ParticleSystem[] flamePs;
             ParticleSystem[] smokePs = System.Array.Empty<ParticleSystem>();
 
-            if (catalog != null && catalog.smallFiresPrefab != null)
+            GameObject firePrefab = catalog != null ? (catalog.campFirePrefab ?? catalog.smallFiresPrefab) : null;
+            if (firePrefab != null)
             {
-                fireGo = Object.Instantiate(catalog.smallFiresPrefab, worldPos, Quaternion.identity, parent);
+                fireGo = Object.Instantiate(firePrefab, worldPos, Quaternion.identity, parent);
                 fireGo.name = $"DrillFire_G{generation}";
                 fireGo.transform.localScale = Vector3.one * scale;
                 flamePs = fireGo.GetComponentsInChildren<ParticleSystem>(true);
                 foreach (var ps in flamePs)
                 {
                     var main = ps.main;
-                    main.startSizeMultiplier *= 1.35f;
+                    main.startSizeMultiplier *= 1.65f;
                     var em = ps.emission;
-                    em.rateOverTimeMultiplier *= 1.25f;
+                    em.rateOverTimeMultiplier *= 2.8f;
                 }
             }
             else
@@ -394,9 +398,21 @@ namespace FicctModulo236.Destruction
             smokePs = new[] { cSmoke };
 
             var hazard = fireGo.AddComponent<InteractiveFireHazard>();
+            hazard._baseLocalScale = fireGo.transform.localScale;
             hazard.InitializeMulti(flamePs, smokePs, fireLight, audio, 1.0f);
             hazard.ConfigureSpread(allowSpread, interval, radius, generation, maxGeneration);
             return hazard;
+        }
+
+        public void FeedFire(float boostAmount)
+        {
+            if (boostAmount <= 0f) return;
+            if (_baseLocalScale == Vector3.zero) _baseLocalScale = transform.localScale;
+            _intensity = Mathf.Clamp(_intensity + boostAmount, 0.25f, 1.0f);
+            _growthMultiplier = Mathf.Clamp(_growthMultiplier + boostAmount * 0.45f, 1.0f, 2.35f);
+            transform.localScale = _baseLocalScale * _growthMultiplier;
+            _smokePostActive = false;
+            SyncVisualsAndAudio();
         }
 
         private void SyncVisualsAndAudio()

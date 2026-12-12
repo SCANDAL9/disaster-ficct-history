@@ -59,12 +59,15 @@ namespace FicctModulo236.Interaction.NPC
             if (_isDead || amount <= 0.001f) return false;
 
             _currentHealth = Mathf.Max(0f, _currentHealth - amount);
+            if (type == DamageType.Fire)
+                FicctModulo236.Destruction.BodyBurnVfx.TriggerOn(transform, false, 3.2f);
             OnHealthChanged?.Invoke(_currentHealth, maxHealth);
             OnDamaged?.Invoke(new DamageEventInfo(amount, type, sourcePosition, sourceLabel ?? "Daño"));
 
             if (_currentHealth <= 0f && !_isDead)
             {
                 _isDead = true;
+                FicctModulo236.Destruction.BodyBurnVfx.ExtinguishOn(transform);
                 if (_anim != null) _anim.SetDead(true);
                 OnDied?.Invoke();
             }

@@ -106,12 +106,15 @@ namespace FicctModulo236.Interaction
             };
 
             PlayHurtFeedback(type, amount);
+            if (type == DamageType.Fire)
+                FicctModulo236.Destruction.BodyBurnVfx.TriggerOn(transform, true, 3.2f);
             OnHealthChanged?.Invoke(_currentHealth, maxHealth);
             OnDamaged?.Invoke(new DamageEventInfo(amount, type, sourcePosition, _lastDamageCause));
 
             if (_currentHealth <= 0f && !_isDead)
             {
                 _isDead = true;
+                FicctModulo236.Destruction.BodyBurnVfx.ExtinguishOn(transform);
                 OnDied?.Invoke();
             }
 

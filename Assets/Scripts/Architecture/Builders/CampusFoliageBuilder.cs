@@ -133,6 +133,10 @@ namespace FicctModulo236.Architecture
             }
 
             GameObject palm = MeshHelper.CreateGroup("RoyalPalmTree", parent, basePos);
+            var palmCol = palm.AddComponent<CapsuleCollider>();
+            palmCol.radius = 0.28f;
+            palmCol.height = height * 0.85f;
+            palmCol.center = new Vector3(0f, height * 0.425f, 0f);
 
             // 1. Root collar flare at ground
             MeshHelper.CreateCylinder("RootCollar", palm.transform,
@@ -281,6 +285,10 @@ namespace FicctModulo236.Architecture
 
             GameObject tree = MeshHelper.CreateGroup("CampusShadeTree", parent, basePos);
             float trunkH = height * 0.44f;
+            var treeCol = tree.AddComponent<CapsuleCollider>();
+            treeCol.radius = 0.36f;
+            treeCol.height = trunkH + 1.2f;
+            treeCol.center = new Vector3(0f, (trunkH + 1.2f) * 0.5f, 0f);
 
             // 1. Flared root buttresses at ground level (6 organic radiating root flares)
             for (int r = 0; r < 6; r++)

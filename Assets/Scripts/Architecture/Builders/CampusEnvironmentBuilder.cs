@@ -582,6 +582,7 @@ namespace FicctModulo236.Architecture
                         tree.transform.position = pos;
                         tree.transform.rotation = Quaternion.Euler(0f, i * 63f, 0f);
                         tree.transform.localScale = Vector3.one * (1.85f + (i % 3) * 0.35f);
+                        EnsureTrunkCollider(tree, 0.36f, 4.5f);
                     }
                 }
             }
@@ -653,6 +654,7 @@ namespace FicctModulo236.Architecture
                 tree.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
                 float scale = 0.85f + (float)rng.NextDouble() * 0.75f;
                 tree.transform.localScale = Vector3.one * scale;
+                EnsureTrunkCollider(tree, 0.42f, 5.0f);
 
                 // Add undergrowth (bushes, grass tufts, rocks) around trees
                 if (i % 2 == 0)
@@ -683,6 +685,7 @@ namespace FicctModulo236.Architecture
                     var rObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(rPref, forestGroup.transform);
                     rObj.transform.position = pos + new Vector3((float)(rng.NextDouble() - 0.5) * 4.0f, 0f, (float)(rng.NextDouble() - 0.5) * 4.0f);
                     rObj.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                    EnsureRockCollider(rObj);
                 }
             }
 
@@ -1263,6 +1266,33 @@ namespace FicctModulo236.Architecture
             {
                 this.centerAngleRadians = centerAngleRadians;
                 this.halfAngleRadians = halfAngleRadians;
+            }
+        }
+
+        public static void EnsureTrunkCollider(GameObject tree, float radius, float height)
+        {
+            if (tree == null || tree.GetComponentInChildren<Collider>() != null) return;
+            var col = tree.AddComponent<CapsuleCollider>();
+            col.radius = radius;
+            col.height = height;
+            col.center = new Vector3(0f, height * 0.5f, 0f);
+        }
+
+        public static void EnsureRockCollider(GameObject rock)
+        {
+            if (rock == null || rock.GetComponentInChildren<Collider>() != null) return;
+            var mf = rock.GetComponentInChildren<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null)
+            {
+                var mc = mf.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = mf.sharedMesh;
+                mc.convex = true;
+            }
+            else
+            {
+                var sc = rock.AddComponent<SphereCollider>();
+                sc.radius = 0.85f;
+                sc.center = new Vector3(0f, 0.45f, 0f);
             }
         }
     }

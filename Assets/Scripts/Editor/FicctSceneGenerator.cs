@@ -200,12 +200,20 @@ namespace FicctModulo236.Editor
                 var sunIntProp = so.FindProperty("reflectionSettings.sunReflectionIntensity");
                 if (sunIntProp != null) sunIntProp.floatValue = 1.0f;
 
-                // Disable open ocean swells / heavy FFT cascades for calm inland lagoon
+                // Keep calm inland lagoon bounds while animating gentle wind waves
                 var openWaterProp = so.FindProperty("ocean.openWater");
                 if (openWaterProp != null) openWaterProp.boolValue = false;
 
                 var windWavesProp = so.FindProperty("windWaveSettings.windWaves");
-                if (windWavesProp != null) windWavesProp.boolValue = false;
+                if (windWavesProp != null) windWavesProp.boolValue = true;
+                var windSpeedProp = so.FindProperty("windWaveSettings.windSpeed");
+                if (windSpeedProp != null) windSpeedProp.floatValue = 2.6f;
+                var waveHProp = so.FindProperty("windWaveSettings.waveHeightMeters");
+                if (waveHProp != null) waveHProp.floatValue = 0.08f;
+                var waveAnimProp = so.FindProperty("windWaveSettings.waveAnimationSpeed");
+                if (waveAnimProp != null) waveAnimProp.floatValue = 1.0f;
+                var waveNormProp = so.FindProperty("windWaveSettings.waveNormalStrength");
+                if (waveNormProp != null) waveNormProp.floatValue = 0.85f;
 
                 // Soften caustic fade to eliminate red/pink fringe artifacts at water borders
                 var causticFadeProp = so.FindProperty("depthAttenuation.causticDepthFade");

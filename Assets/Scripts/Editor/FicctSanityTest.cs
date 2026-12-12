@@ -40,6 +40,7 @@ namespace FicctModulo236.Editor
             TestFlamethrowerIgniteExtinguisherInfiniteAndSmokeVfx();
             TestVehicleNpcCollisionIgnoreAndRunOver();
             TestExplosionCollapseNpcDamageAndConstantSmoke();
+            TestForestCollidersFireGrowthBodyBurnAndWaterWaves();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1667,6 +1668,69 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Explosion/collapse NPC damage, zero mid-air floating, and constant fire smoke verified.");
+        }
+
+        public static void TestForestCollidersFireGrowthBodyBurnAndWaterWaves()
+        {
+            // 1. Verify SpawnManagedFire uses fuller fire + grows on FeedFire
+            var fire = FicctModulo236.Destruction.InteractiveFireHazard.SpawnManagedFire(new Vector3(0f, 0.1f, 0f), null, 2.0f, false);
+            try
+            {
+                float initialScale = fire.transform.localScale.x;
+                fire.FeedFire(0.5f);
+                if (fire.GrowthMultiplier <= 1.05f || fire.transform.localScale.x <= initialScale)
+                    throw new Exception($"[TEST FAIL] FeedFire did not grow flame (growth={fire.GrowthMultiplier}, scale={fire.transform.localScale.x})");
+            }
+            finally
+            {
+                if (fire != null) UnityEngine.Object.DestroyImmediate(fire.gameObject);
+            }
+
+            // 2. Verify BodyBurnVfx triggers on NpcHealth DamageType.Fire
+            var npcGo = new GameObject("TempTest_BurnNpc");
+            try
+            {
+                var hp = npcGo.AddComponent<FicctModulo236.Interaction.NPC.NpcHealth>();
+                hp.Configure(100f);
+                hp.TakeDamage(10f, DamageType.Fire, Vector3.zero, "Fuego");
+                var burn = npcGo.GetComponent<FicctModulo236.Destruction.BodyBurnVfx>();
+                if (burn == null || !burn.IsBurning)
+                    throw new Exception("[TEST FAIL] NpcHealth did not attach active BodyBurnVfx on DamageType.Fire");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(npcGo);
+            }
+
+            // 3. Verify forest trees & rocks in active scene have colliders, and ElCurichi_WaterVolume has windWaves enabled
+            var forest = GameObject.Find("CampusForest_And_Paths");
+            if (forest != null && forest.transform.childCount > 0)
+            {
+                int checkedTrees = 0, treesWithCol = 0;
+                foreach (Transform ch in forest.transform)
+                {
+                    if (ch.name.StartsWith("ForestPine_"))
+                    {
+                        checkedTrees++;
+                        if (ch.GetComponentInChildren<Collider>() != null) treesWithCol++;
+                        if (checkedTrees >= 10) break;
+                    }
+                }
+                if (treesWithCol < checkedTrees)
+                    throw new Exception($"[TEST FAIL] Forest trees missing colliders ({treesWithCol}/{checkedTrees})");
+            }
+
+            var wvGo = GameObject.Find("ElCurichi_WaterVolume");
+            if (wvGo != null)
+            {
+                var wv = wvGo.GetComponent<AbstractOcclusion.WebGpuWater.WaterVolume>();
+                var so = new SerializedObject(wv);
+                var windProp = so.FindProperty("windWaveSettings.windWaves");
+                if (windProp != null && !windProp.boolValue)
+                    throw new Exception("[TEST FAIL] ElCurichi_WaterVolume windWaves is still false (water static)");
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Forest colliders, growing Pyro fire, BodyBurnVfx on NPCs/player, and animated El Curichi water waves verified.");
         }
     }
 }

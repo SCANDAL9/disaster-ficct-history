@@ -113,23 +113,28 @@ namespace FicctModulo236.Interaction
 
             if (hitSurface && _igniteCooldown <= 0f)
             {
-                bool hasNearbyFire = false;
+                InteractiveFireHazard nearbyFire = null;
                 var active = InteractiveFireHazard.ActiveHazards;
                 for (int i = 0; i < active.Count; i++)
                 {
                     var h = active[i];
-                    if (h != null && h.IsBurning && Vector3.Distance(h.transform.position, surfaceHit.point) < 1.85f)
+                    if (h != null && h.IsBurning && Vector3.Distance(h.transform.position, surfaceHit.point) < 2.1f)
                     {
-                        hasNearbyFire = true;
+                        nearbyFire = h;
                         break;
                     }
                 }
 
-                if (!hasNearbyFire && active.Count < 28)
+                if (nearbyFire != null)
+                {
+                    nearbyFire.FeedFire(0.28f);
+                    _igniteCooldown = 0.25f;
+                }
+                else if (active.Count < 28)
                 {
                     Vector3 spawnPos = surfaceHit.point + surfaceHit.normal * 0.04f;
                     InteractiveFireHazard.SpawnManagedFire(
-                        spawnPos, null, scale: 1.9f, allowSpread: true, interval: 11f, radius: 3.4f, generation: 0, maxGeneration: 2);
+                        spawnPos, null, scale: 2.0f, allowSpread: true, interval: 11f, radius: 3.4f, generation: 0, maxGeneration: 2);
                     _igniteCooldown = 0.45f;
                 }
             }
@@ -145,7 +150,7 @@ namespace FicctModulo236.Interaction
 
                 var fire = col.GetComponentInParent<InteractiveFireHazard>();
                 if (fire != null && hitFires.Add(fire))
-                    fire.Ignite(1f);
+                    fire.FeedFire(0.22f);
 
                 var dmg = col.GetComponentInParent<IDamageable>();
                 if (dmg == null || dmg.IsDead || !hitDamageables.Add(dmg)) continue;
