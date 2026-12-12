@@ -1207,8 +1207,16 @@ namespace FicctModulo236.Interaction
 
             var existingDir = GodzillaFicctDirector.Instance ?? FindFirstObjectByType<GodzillaFicctDirector>();
             if (existingDir != null)
+            {
                 existingDir.OnEventTriggered += SyncGodzillaButtonState;
+                existingDir.OnEventReset += SyncGodzillaButtonState;
+            }
             SyncGodzillaButtonState();
+        }
+
+        public void SetHorrorAlert(bool active)
+        {
+            _healthView?.SetHorrorAlert(active);
         }
 
         private void SyncGodzillaButtonState()

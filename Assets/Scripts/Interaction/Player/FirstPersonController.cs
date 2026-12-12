@@ -275,6 +275,12 @@ namespace FicctModulo236.Interaction
                 if (_flashlight != null) _flashlight.enabled = false;
             }
 
+            foreach (var cmCam in FindObjectsByType<Unity.Cinemachine.CinemachineCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (cmCam != null && cmCam.GetComponent<Unity.Cinemachine.CinemachineImpulseListener>() == null)
+                    cmCam.gameObject.AddComponent<Unity.Cinemachine.CinemachineImpulseListener>();
+            }
+
             _locomotion.Initialize(_controller, characterBody, leftArm, rightArm, leftLeg, rightLeg);
             _view.Initialize(_cam, characterBody);
 
@@ -322,6 +328,12 @@ namespace FicctModulo236.Interaction
             }
 
             if (_inVehicle) return;
+
+            if (input.Respawn && (_hud == null || !_hud.IsSettingsOpen))
+            {
+                RestartMatch();
+                return;
+            }
 
             // 1. Settings Menu Toggle (ESC)
             if (input.ToggleCursorLock)
@@ -664,6 +676,10 @@ namespace FicctModulo236.Interaction
             var drill = FicctModulo236.Destruction.FireDrillManager.Instance;
             if (drill != null && drill.IsDrillActive)
                 drill.ResetFireDrill();
+            var godzilla = GodzillaFicctDirector.Instance ?? FindFirstObjectByType<GodzillaFicctDirector>();
+            if (godzilla != null)
+                godzilla.ResetEvent();
+            _hud?.SetHorrorAlert(false);
             foreach (var npc in FindObjectsByType<NPC.HumanNpcController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 npc.ResetNpcState();
             foreach (var gator in FindObjectsByType<NPC.AlligatorController>(FindObjectsInactive.Include, FindObjectsSortMode.None))

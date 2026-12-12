@@ -74,6 +74,7 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
     public bool IsActionRunning => activeRoutine != null;
 
     public void SetBeamTarget(Transform target) => beamTarget = target;
+    public void SetMouth(Transform mouthOrigin) => mouth = mouthOrigin;
     public void SetPlayDemoOnStart(bool enabled) => playDemoOnStart = enabled;
 
     void Awake()
@@ -152,7 +153,24 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
 
     void LateUpdate()
     {
-        if (gesture == Gesture.None || gestureWeight <= .001f) return;
+        if (gesture == Gesture.None)
+        {
+            if (animator != null && animator.GetCurrentAnimatorStateInfo(0).IsName(walkState))
+            {
+                // Heavy kaiju walk lumber: alternating roll & head/arm weight synced to 0.78s stride
+                float stride = Time.time * (Mathf.PI / 0.78f);
+                float roll = Mathf.Sin(stride);
+                float bob = Mathf.Abs(Mathf.Cos(stride));
+                ApplyOffset(spine, new Vector3(4f + bob * 4f, roll * 5f, roll * 6f));
+                ApplyOffset(chest, new Vector3(3f + bob * 3f, roll * 4f, -roll * 4f));
+                ApplyOffset(neck, new Vector3(-4f + bob * 3f, -roll * 3f, 0f));
+                ApplyOffset(head, new Vector3(-3f + bob * 2f, -roll * 4f, 0f));
+                ApplyOffset(leftUpperArm, new Vector3(roll * 8f, 0f, -12f));
+                ApplyOffset(rightUpperArm, new Vector3(-roll * 8f, 0f, 12f));
+            }
+            return;
+        }
+        if (gestureWeight <= .001f) return;
 
         float pulse = 1f;
         if (gesture == Gesture.Roar)
@@ -246,6 +264,10 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         glow = 0f;
         beamTimeRemaining = 0f;
         if (beam) beam.enabled = false;
+        if (beamCore) beamCore.enabled = false;
+        if (beamMouthLight) beamMouthLight.enabled = false;
+        if (beamImpactLight) beamImpactLight.enabled = false;
+        if (animator) animator.speed = 1f;
         transform.SetPositionAndRotation(startPosition, startRotation);
         if (demoRoutine != null) StopCoroutine(demoRoutine);
         demoRoutine = null;
@@ -417,6 +439,10 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         if (beamCore) beamCore.enabled = false;
         if (beamMouthLight) beamMouthLight.enabled = false;
         if (beamImpactLight) beamImpactLight.enabled = false;
+        if (animator) animator.speed = 1f;
+        if (beamCore) beamCore.enabled = false;
+        if (beamMouthLight) beamMouthLight.enabled = false;
+        if (beamImpactLight) beamImpactLight.enabled = false;
         gestureWeight = 0f;
         gesture = Gesture.None;
         desiredGlow = 0f;
@@ -482,7 +508,7 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
     {
         if (!beam || !beamTarget) return;
         EnsureKamehamehaVisuals();
-        Vector3 origin = mouth ? mouth.position + transform.forward * 2f : transform.position + Vector3.up * 15f;
+        Vector3 origin = mouth ? mouth.position : transform.position + Vector3.up * 15f;
         Vector3 target = beamTarget.position;
         Vector3 dir = (target - origin);
         Vector3 right = Vector3.Cross(dir.normalized, Vector3.up);
@@ -543,6 +569,10 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         if (activeRoutine != null) StopCoroutine(activeRoutine);
         activeRoutine = null;
         if (beam) beam.enabled = false;
+        if (beamCore) beamCore.enabled = false;
+        if (beamMouthLight) beamMouthLight.enabled = false;
+        if (beamImpactLight) beamImpactLight.enabled = false;
+        if (animator) animator.speed = 1f;
         beamTimeRemaining = 0f;
         jumping = false;
         gesture = Gesture.None;

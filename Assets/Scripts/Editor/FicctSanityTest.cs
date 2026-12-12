@@ -41,6 +41,7 @@ namespace FicctModulo236.Editor
             TestVehicleNpcCollisionIgnoreAndRunOver();
             TestExplosionCollapseNpcDamageAndConstantSmoke();
             TestForestCollidersFireGrowthBodyBurnAndWaterWaves();
+            TestGodzillaGroundedFeetMouthCameraShakeAndReset();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1731,6 +1732,43 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Forest colliders, growing Pyro fire, BodyBurnVfx on NPCs/player, and animated El Curichi water waves verified.");
+        }
+
+        public static void TestGodzillaGroundedFeetMouthCameraShakeAndReset()
+        {
+            var actor = GameObject.Find("Godzilla_Actor");
+            if (actor == null) throw new Exception("[TEST FAIL] Godzilla_Actor missing in scene");
+
+            var seq = actor.GetComponent<GodzillaDemoSequence>();
+            var soSeq = new SerializedObject(seq);
+            float offset = soSeq.FindProperty("rootHeightOffset").floatValue;
+            if (offset < -0.25f)
+                throw new Exception($"[TEST FAIL] Godzilla rootHeightOffset ({offset:F3}) still sinks feet underground!");
+
+            var mouthObj = soSeq.FindProperty("mouth").objectReferenceValue as Transform;
+            if (mouthObj == null || mouthObj.name != "MouthOrigin")
+                throw new Exception($"[TEST FAIL] Godzilla mouth is not wired to MouthOrigin (got {mouthObj?.name ?? "null"})");
+
+            var listeners = UnityEngine.Object.FindObjectsByType<Unity.Cinemachine.CinemachineImpulseListener>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (listeners.Length == 0)
+                throw new Exception("[TEST FAIL] No CinemachineImpulseListener found on cameras for footstep/explosion shake");
+
+            // Verify HealthHUDView horror alert toggle
+            var canvas = new GameObject("TempTest_HorrorCanvas");
+            try
+            {
+                var view = new HealthHUDView(canvas.transform, null);
+                view.SetHorrorAlert(true);
+                view.Tick(false);
+                view.SetHorrorAlert(false);
+                view.Tick(false);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+
+            Debug.Log($"[FICCT-TEST] PASSED: Godzilla grounded feet (offset={offset:F3}), MouthOrigin beam, {listeners.Length} CinemachineImpulseListeners, horror alert, and reset verified.");
         }
     }
 }

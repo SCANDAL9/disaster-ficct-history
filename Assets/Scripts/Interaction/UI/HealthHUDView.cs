@@ -29,6 +29,7 @@ namespace FicctModulo236.Interaction
         private Image _vignetteLeft;
         private Image _vignetteRight;
         private float _damageFlashAlpha;
+        private bool _horrorAlertActive;
 
         // Death overlay
         private Image _deathDimmer;
@@ -73,6 +74,11 @@ namespace FicctModulo236.Interaction
             }
         }
 
+        public void SetHorrorAlert(bool active)
+        {
+            _horrorAlertActive = active;
+        }
+
         public void Tick(bool hideForModal)
         {
             if (_barPanel != null)
@@ -87,7 +93,15 @@ namespace FicctModulo236.Interaction
             else if (_boundHealth != null && _boundHealth.IsDead)
                 criticalPulse = 0.35f;
 
-            float alpha = Mathf.Clamp01(Mathf.Max(_damageFlashAlpha, criticalPulse));
+            float horrorFlicker = 0f;
+            if (_horrorAlertActive && (_boundHealth == null || !_boundHealth.IsDead))
+            {
+                horrorFlicker = 0.24f
+                    + 0.34f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 8.5f))
+                    + 0.16f * Mathf.Abs(Mathf.Cos(Time.unscaledTime * 19.0f));
+            }
+
+            float alpha = Mathf.Clamp01(Mathf.Max(_damageFlashAlpha, Mathf.Max(criticalPulse, horrorFlicker)));
             SetVignetteAlpha(alpha);
         }
 

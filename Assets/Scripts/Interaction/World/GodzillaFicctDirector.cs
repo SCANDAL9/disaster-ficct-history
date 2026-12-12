@@ -35,6 +35,14 @@ namespace FicctModulo236.Interaction
         private AudioClip _stompClip;
         private CinemachineImpulseSource _impulseSource;
         private Material _runtimeSkyInstance;
+        private Material _origSkybox;
+        private float _origSunIntensity = 1.15f;
+        private Color _origSunColor = Color.white;
+        private Color _origAmbient = Color.gray;
+        private Color _origFogColor = Color.gray;
+        private float _origFogDensity = 0.005f;
+        private bool _origFogEnabled;
+        private bool _atmosCached;
         private Vector3 _lagoonSurfaceCenter;
         private Vector3 _shoreEntryPoint;
         private Vector3 _firingPosition;
@@ -43,6 +51,7 @@ namespace FicctModulo236.Interaction
         public bool HasTriggered => _hasTriggered;
         public bool IsSequenceRunning => _isSequenceRunning;
         public event Action OnEventTriggered;
+        public event Action OnEventReset;
 
         private void Awake()
         {
@@ -60,8 +69,32 @@ namespace FicctModulo236.Interaction
 
         private void Start()
         {
+            CacheOriginalAtmosphere();
             ResolveScenePoints();
             PlaceSubmergedInLagoon();
+        }
+
+        public void ResetEvent()
+        {
+            StopAllCoroutines();
+            _hasTriggered = false;
+            _isSequenceRunning = false;
+
+            if (sequence != null)
+            {
+                var anim = sequence.GetComponent<Animator>();
+                if (anim != null) anim.speed = 1f;
+                sequence.ResetDemo();
+            }
+
+            RestoreOriginalAtmosphere();
+
+            var hud = FindFirstObjectByType<PlayerHUD>();
+            hud?.SetHorrorAlert(false);
+
+            ResolveScenePoints();
+            PlaceSubmergedInLagoon();
+            OnEventReset?.Invoke();
         }
 
         public void ConfigureReferences(GodzillaDemoSequence seq, Transform marker, float heightOffset)
@@ -231,9 +264,118 @@ namespace FicctModulo236.Interaction
             if (bdc != null && bdc.CurrentPhase == DestructionPhase.Intact)
                 bdc.TriggerDestruction(finalTarget, "Godzilla");
 
-            yield return new WaitForSeconds(1.1f);
+            yield return new WaitForSeconds(3.2f);
+            yield return StartCoroutine(HuntAndKillPlayerRoutine());
+
             sequence.PlayIdle();
             _isSequenceRunning = false;
+        }
+
+        private IEnumerator HuntAndKillPlayerRoutine()
+        {
+            var player = FindFirstObjectByType<FirstPersonController>();
+            if (player == null || player.Health == null || player.Health.IsDead) yield break;
+
+            var hud = FindFirstObjectByType<PlayerHUD>();
+            hud?.SetHorrorAlert(true);
+            player.Inventory?.Notify("¡GODZILLA VA POR TI! ¡CORRE!", true);
+
+            sequence.TurnTowards(player.transform.position);
+            yield return new WaitForSeconds(0.95f);
+            sequence.Roar();
+            PlayRoarSound(1.0f);
+            yield return new WaitForSeconds(1.8f);
+
+            while (_hasTriggered && player != null && player.Health != null && !player.Health.IsDead)
+            {
+                float dist = Vector3.Distance(
+                    new Vector3(godzillaRoot.position.x, 0f, godzillaRoot.position.z),
+                    new Vector3(player.transform.position.x, 0f, player.transform.position.z));
+
+                if (dist > 28f)
+                {
+                    yield return StartCoroutine(WalkGroundedStepTowardPlayer(player.transform, walkApproachSpeed * 1.15f, 1.85f));
+                }
+
+                if (!_hasTriggered || player.Health.IsDead) break;
+
+                sequence.TurnTowards(player.transform.position);
+                yield return new WaitForSeconds(0.75f);
+
+                if (beamAimMarker != null)
+                    beamAimMarker.position = player.transform.position + Vector3.up * 1.1f;
+
+                sequence.ChargeEnergy();
+                yield return new WaitForSeconds(1.35f);
+
+                if (!_hasTriggered || player.Health.IsDead) break;
+
+                if (beamAimMarker != null)
+                    beamAimMarker.position = player.transform.position + Vector3.up * 1.1f;
+
+                sequence.FireBeam();
+                PlayBeamSound();
+                yield return new WaitForSeconds(0.32f);
+
+                if (player != null && player.Health != null && !player.Health.IsDead)
+                {
+                    if (player.IsInVehicle)
+                    {
+                        var veh = player.GetComponentInParent<EzerealDriveableVehicle>();
+                        veh?.Exit();
+                    }
+                    player.Health.TakeDamage(42f, DamageType.Explosion, godzillaRoot.position + Vector3.up * 15f, "Aliento Atómico de Godzilla");
+                }
+                yield return new WaitForSeconds(1.05f);
+            }
+
+            hud?.SetHorrorAlert(false);
+        }
+
+        private IEnumerator WalkGroundedStepTowardPlayer(Transform target, float speed, float duration)
+        {
+            if (sequence == null || godzillaRoot == null || target == null) yield break;
+            var animator = sequence.GetComponent<Animator>();
+            if (animator != null)
+            {
+                animator.speed = 0.58f;
+                animator.CrossFade(Animator.StringToHash("Walk"), 0.22f, 0, 0f);
+            }
+
+            float elapsed = 0f;
+            float stepTimer = 0.35f;
+            while (elapsed < duration && target != null)
+            {
+                elapsed += Time.deltaTime;
+                Vector3 cur = godzillaRoot.position;
+                Vector3 flatDelta = new Vector3(target.position.x - cur.x, 0f, target.position.z - cur.z);
+                if (flatDelta.magnitude <= 24f) break;
+
+                Vector3 dir = flatDelta.normalized;
+                godzillaRoot.rotation = Quaternion.RotateTowards(
+                    godzillaRoot.rotation, Quaternion.LookRotation(dir, Vector3.up), 75f * Time.deltaTime);
+
+                Vector3 nextXZ = Vector3.MoveTowards(
+                    new Vector3(cur.x, 0f, cur.z),
+                    new Vector3(target.position.x, 0f, target.position.z),
+                    speed * Time.deltaTime);
+
+                godzillaRoot.position = SnapToTerrain(new Vector3(nextXZ.x, cur.y, nextXZ.z));
+
+                stepTimer -= Time.deltaTime;
+                if (stepTimer <= 0f)
+                {
+                    stepTimer = 0.78f;
+                    TriggerFootstepShake();
+                }
+                yield return null;
+            }
+
+            if (animator != null)
+            {
+                animator.speed = 1f;
+                animator.CrossFade(Animator.StringToHash("Idle"), 0.22f, 0, 0f);
+            }
         }
 
         private IEnumerator WalkGroundedTo(Vector3 destination, float speed)
@@ -242,9 +384,12 @@ namespace FicctModulo236.Interaction
 
             var animator = sequence.GetComponent<Animator>();
             if (animator != null)
+            {
+                animator.speed = 0.58f;
                 animator.CrossFade(Animator.StringToHash("Walk"), 0.22f, 0, 0f);
+            }
 
-            float stepTimer = 0.28f;
+            float stepTimer = 0.35f;
             while (true)
             {
                 Vector3 cur = godzillaRoot.position;
@@ -266,14 +411,17 @@ namespace FicctModulo236.Interaction
                 stepTimer -= Time.deltaTime;
                 if (stepTimer <= 0f)
                 {
-                    stepTimer = 0.58f;
+                    stepTimer = 0.78f;
                     TriggerFootstepShake();
                 }
                 yield return null;
             }
 
             if (animator != null)
+            {
+                animator.speed = 1f;
                 animator.CrossFade(Animator.StringToHash("Idle"), 0.22f, 0, 0f);
+            }
         }
 
         private Vector3 SnapToTerrain(Vector3 worldXZ)
@@ -282,6 +430,34 @@ namespace FicctModulo236.Interaction
             if (Physics.Raycast(probe, Vector3.down, out RaycastHit hit, 60f, ~0, QueryTriggerInteraction.Ignore))
                 return new Vector3(worldXZ.x, hit.point.y + rootHeightOffset, worldXZ.z);
             return new Vector3(worldXZ.x, rootHeightOffset, worldXZ.z);
+        }
+
+        private void CacheOriginalAtmosphere()
+        {
+            if (_atmosCached) return;
+            _atmosCached = true;
+            _origSkybox = RenderSettings.skybox;
+            _origSunIntensity = RenderSettings.sun != null ? RenderSettings.sun.intensity : 1.15f;
+            _origSunColor = RenderSettings.sun != null ? RenderSettings.sun.color : Color.white;
+            _origAmbient = RenderSettings.ambientLight;
+            _origFogColor = RenderSettings.fogColor;
+            _origFogDensity = RenderSettings.fogDensity;
+            _origFogEnabled = RenderSettings.fog;
+        }
+
+        private void RestoreOriginalAtmosphere()
+        {
+            if (!_atmosCached) return;
+            if (_origSkybox != null) RenderSettings.skybox = _origSkybox;
+            if (RenderSettings.sun != null)
+            {
+                RenderSettings.sun.intensity = _origSunIntensity;
+                RenderSettings.sun.color = _origSunColor;
+            }
+            RenderSettings.ambientLight = _origAmbient;
+            RenderSettings.fogColor = _origFogColor;
+            RenderSettings.fogDensity = _origFogDensity;
+            RenderSettings.fog = _origFogEnabled;
         }
 
         private IEnumerator DarkenAtmosphereRoutine(float duration)
