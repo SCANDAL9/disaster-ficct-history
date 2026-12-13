@@ -4,11 +4,13 @@
     "references": [
         "AbstractOcclusion.WebGpuWater",
         "AbstractOcclusion.WebGpuWater.Editor",
+        "DynamicWeatherSystem.Runtime",
         "Ezereal.CarController",
         "FicctModulo236.Architecture",
         "FicctModulo236.Interaction",
         "FractureTool",
         "GodzillaDemo",
+        "LightningBolt",
         "Unity.AI.Navigation",
         "Unity.Cinemachine",
         "Unity.InputSystem",

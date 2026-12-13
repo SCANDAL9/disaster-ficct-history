@@ -18,9 +18,11 @@ namespace FicctModulo236.Interaction
 
         // Compact bottom-left health bar
         private Image _barPanel;
+        private Image _accentBar;
         private Image _fillBg;
         private Image _fillBar;
         private Text _healthLabel;
+        private Text _healthTitle;
         private Text _criticalBadge;
 
         // Edge vignette flash
@@ -108,13 +110,16 @@ namespace FicctModulo236.Interaction
         private void HandleHealthChanged(float current, float max)
         {
             float norm = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+            Color stateCol = norm > 0.55f ? HealthyColor : (norm > 0.25f ? WarnColor : CriticalColor);
             if (_fillBar != null)
             {
                 _fillBar.rectTransform.anchorMax = new Vector2(norm, 1f);
-                _fillBar.color = norm > 0.55f ? HealthyColor : (norm > 0.25f ? WarnColor : CriticalColor);
+                _fillBar.color = stateCol;
             }
+            if (_accentBar != null)
+                _accentBar.color = stateCol;
             if (_healthLabel != null)
-                _healthLabel.text = $"SALUD  {Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";
+                _healthLabel.text = $"<b>{Mathf.CeilToInt(current)}</b> <color=#94A3B8>/ {Mathf.CeilToInt(max)}</color>";
 
             if (_criticalBadge != null)
                 _criticalBadge.gameObject.SetActive(norm > 0f && norm <= 0.25f);
@@ -183,32 +188,56 @@ namespace FicctModulo236.Interaction
                 new Vector2(0f, 0f),
                 new Vector2(0f, 0f),
                 new Vector2(0f, 0f),
-                new Vector2(20f, 20f),
-                new Vector2(236f, 52f),
-                FicctUITheme.CardBackground,
+                new Vector2(18f, 16f),
+                new Vector2(256f, 58f),
+                new Color(0.05f, 0.07f, 0.10f, 0.88f),
                 CanvasHUDBuilder.GetRoundedPanelSprite());
+
+            _accentBar = CanvasHUDBuilder.CreatePanel(
+                _barPanel.transform,
+                "HealthAccent",
+                new Vector2(0f, 0.14f),
+                new Vector2(0f, 0.86f),
+                new Vector2(0f, 0.5f),
+                new Vector2(6f, 0f),
+                new Vector2(4f, 0f),
+                HealthyColor);
+
+            _healthTitle = CanvasHUDBuilder.CreateText(
+                _barPanel.transform,
+                "HealthTitle",
+                new Vector2(0f, 0.48f),
+                new Vector2(0.45f, 1f),
+                new Vector2(18f, 0f),
+                new Vector2(0f, -4f),
+                11,
+                TextAnchor.MiddleLeft,
+                new Color(0.72f, 0.79f, 0.90f, 0.95f),
+                FontStyle.Bold);
+            _healthTitle.text = "SALUD";
 
             _healthLabel = CanvasHUDBuilder.CreateText(
                 _barPanel.transform,
                 "HealthLabel",
-                new Vector2(0f, 0.45f),
-                new Vector2(0.68f, 1f),
-                new Vector2(12f, 0f),
+                new Vector2(0.35f, 0.48f),
+                new Vector2(0.84f, 1f),
+                Vector2.zero,
                 new Vector2(-4f, -4f),
-                13,
-                TextAnchor.MiddleLeft,
+                15,
+                TextAnchor.MiddleRight,
                 FicctUITheme.TextPrimary,
-                FontStyle.Bold);
-            _healthLabel.text = "SALUD  100 / 100";
+                FontStyle.Normal);
+            _healthLabel.supportRichText = true;
+            _healthLabel.text = "<b>100</b> <color=#94A3B8>/ 100</color>";
 
             _criticalBadge = CanvasHUDBuilder.CreateText(
                 _barPanel.transform,
                 "CriticalBadge",
-                new Vector2(0.62f, 0.45f),
+                new Vector2(0.72f, 0.48f),
                 new Vector2(1f, 1f),
-                new Vector2(0f, 0f),
+                Vector2.zero,
                 new Vector2(-12f, -4f),
-                11,
+                10,
                 TextAnchor.MiddleRight,
                 CriticalColor,
                 FontStyle.Bold);
@@ -221,13 +250,16 @@ namespace FicctModulo236.Interaction
                 new Vector2(0f, 0f),
                 new Vector2(1f, 0f),
                 new Vector2(0.5f, 0f),
-                new Vector2(0f, 10f),
-                new Vector2(-24f, 12f),
-                new Color(0.14f, 0.16f, 0.20f, 0.95f));
+                new Vector2(6f, 11f),
+                new Vector2(-30f, 10f),
+                new Color(0.12f, 0.15f, 0.20f, 0.95f),
+                CanvasHUDBuilder.GetRoundedPanelSprite());
 
             var fillGo = new GameObject("HealthFill");
             fillGo.transform.SetParent(_fillBg.transform, false);
             _fillBar = fillGo.AddComponent<Image>();
+            _fillBar.sprite = CanvasHUDBuilder.GetRoundedPanelSprite();
+            _fillBar.type = Image.Type.Sliced;
             _fillBar.color = HealthyColor;
             _fillBar.raycastTarget = false;
             var rt = _fillBar.rectTransform;

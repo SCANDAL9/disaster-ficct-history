@@ -1,7 +1,9 @@
 {
     "name": "GodzillaDemo",
     "rootNamespace": "",
-    "references": [],
+    "references": [
+        "LightningBolt"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

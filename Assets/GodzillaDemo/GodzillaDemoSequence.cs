@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
+using DigitalRuby.LightningBolt;
 
 /// <summary>Individually callable animation actions for the isolated Godzilla demonstration.</summary>
 [DisallowMultipleComponent]
@@ -68,10 +69,13 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
     Light beamImpactLight;
     Material beamOuterMat;
     Material beamCoreMat;
+    LightningBoltScript[] beamLightningArcs;
+    Material beamLightningMat;
 
     public float LandingTimeSeconds => jumpClip ? jumpClip.length : landingTimeSeconds;
     public bool IsJumping => jumping;
     public bool IsActionRunning => activeRoutine != null;
+    public bool IsFiringBeam => beamTimeRemaining > 0f && beam != null && beam.enabled;
 
     public void SetBeamTarget(Transform target) => beamTarget = target;
     public void SetMouth(Transform mouthOrigin) => mouth = mouthOrigin;
@@ -277,6 +281,7 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         if (beamCore) beamCore.enabled = false;
         if (beamMouthLight) beamMouthLight.enabled = false;
         if (beamImpactLight) beamImpactLight.enabled = false;
+        SetBeamLightningActive(false);
         if (animator) animator.speed = 1f;
         transform.SetPositionAndRotation(startPosition, startRotation);
         if (demoRoutine != null) StopCoroutine(demoRoutine);
@@ -475,6 +480,7 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         if (beamCore) beamCore.enabled = true;
         if (beamMouthLight) beamMouthLight.enabled = true;
         if (beamImpactLight) beamImpactLight.enabled = true;
+        SetBeamLightningActive(true);
         float t = 0f;
         while (t < duration)
         {
@@ -485,6 +491,8 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         if (beamCore) beamCore.enabled = false;
         if (beamMouthLight) beamMouthLight.enabled = false;
         if (beamImpactLight) beamImpactLight.enabled = false;
+        SetBeamLightningActive(false);
+        SetBeamLightningActive(false);
         if (animator) animator.speed = 1f;
         if (beamCore) beamCore.enabled = false;
         if (beamMouthLight) beamMouthLight.enabled = false;
@@ -548,6 +556,52 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
             beamImpactLight.range = 42f;
             beamImpactLight.enabled = false;
         }
+
+        if (beamLightningArcs == null)
+        {
+            Shader pUnlit = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            beamLightningMat = new Material(pUnlit) { name = "Kamehameha_Lightning_URP" };
+            if (beamLightningMat.HasProperty("_Surface")) beamLightningMat.SetFloat("_Surface", 1f);
+            if (beamLightningMat.HasProperty("_Blend")) beamLightningMat.SetFloat("_Blend", 2f);
+            if (beamLightningMat.HasProperty("_BaseColor")) beamLightningMat.SetColor("_BaseColor", new Color(0.55f, 2.2f, 5.0f, 1f));
+            beamLightningMat.renderQueue = 3110;
+
+            beamLightningArcs = new LightningBoltScript[2];
+            for (int i = 0; i < beamLightningArcs.Length; i++)
+            {
+                var arcGo = new GameObject($"BeamLightningArc_{i}");
+                arcGo.transform.SetParent(beam.transform, false);
+                var lr = arcGo.AddComponent<LineRenderer>();
+                lr.useWorldSpace = true;
+                lr.sharedMaterial = beamLightningMat;
+                lr.startWidth = 0.55f;
+                lr.endWidth = 0.85f;
+                lr.startColor = new Color(0.75f, 0.95f, 1f, 1f);
+                lr.endColor = new Color(0.20f, 0.70f, 1f, 0.9f);
+                lr.enabled = false;
+
+                var bolt = arcGo.AddComponent<LightningBoltScript>();
+                bolt.Generations = 6;
+                bolt.Duration = 0.06f;
+                bolt.ChaosFactor = 0.22f;
+                bolt.ManualMode = false;
+                bolt.enabled = false;
+                beamLightningArcs[i] = bolt;
+            }
+        }
+    }
+
+    void SetBeamLightningActive(bool active)
+    {
+        if (beamLightningArcs == null) return;
+        for (int i = 0; i < beamLightningArcs.Length; i++)
+        {
+            var b = beamLightningArcs[i];
+            if (!b) continue;
+            b.enabled = active;
+            var lr = b.GetComponent<LineRenderer>();
+            if (lr) lr.enabled = active;
+        }
     }
 
     void UpdateBeam()
@@ -602,6 +656,18 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
             beamImpactLight.transform.position = target;
             beamImpactLight.intensity = 26f * flicker;
         }
+
+        if (beamLightningArcs != null)
+        {
+            for (int i = 0; i < beamLightningArcs.Length; i++)
+            {
+                var b = beamLightningArcs[i];
+                if (!b) continue;
+                Vector3 jitter = (right * Mathf.Sin(t * 27f + i * 2.1f) + up * Mathf.Cos(t * 31f + i * 1.7f)) * 0.55f;
+                b.StartPosition = origin;
+                b.EndPosition = target + jitter;
+            }
+        }
     }
 
     void StartAction(IEnumerator action)
@@ -618,6 +684,7 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         if (beamCore) beamCore.enabled = false;
         if (beamMouthLight) beamMouthLight.enabled = false;
         if (beamImpactLight) beamImpactLight.enabled = false;
+        SetBeamLightningActive(false);
         if (animator) animator.speed = 1f;
         beamTimeRemaining = 0f;
         jumping = false;

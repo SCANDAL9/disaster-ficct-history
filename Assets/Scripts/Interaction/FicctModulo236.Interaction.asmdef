@@ -2,10 +2,12 @@
     "name": "FicctModulo236.Interaction",
     "rootNamespace": "FicctModulo236.Interaction",
     "references": [
+        "DynamicWeatherSystem.Runtime",
         "Ezereal.CarController",
         "FicctModulo236.Architecture",
         "FractureTool",
         "GodzillaDemo",
+        "LightningBolt",
         "Unity.AI.Navigation",
         "Unity.Cinemachine",
         "Unity.InputSystem",

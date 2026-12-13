@@ -44,6 +44,7 @@ namespace FicctModulo236.Editor
             TestGodzillaGroundedFeetMouthCameraShakeAndReset();
             TestPyroAlphaClipZoneDestructionHudAndGodzillaCollider();
             TestGodzillaTailRigCrushJumpAndCleanHud();
+            TestHealthHudWeatherLightningAndBlueGlow();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1837,6 +1838,39 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: GodzillaTailRiggedMesh 6-bone alignment, JumpToWorldPoint, and clean HUD verified.");
+        }
+
+        public static void TestHealthHudWeatherLightningAndBlueGlow()
+        {
+            // 1. Verify redesigned HealthHUDView structure
+            var canvas = new GameObject("TempTest_HealthCanvas");
+            try
+            {
+                var view = new HealthHUDView(canvas.transform, null);
+                var accent = canvas.transform.Find("HealthBarPanel/HealthAccent");
+                var title = canvas.transform.Find("HealthBarPanel/HealthTitle");
+                var fill = canvas.transform.Find("HealthBarPanel/HealthFillBg/HealthFill");
+                if (accent == null || title == null || fill == null)
+                    throw new Exception("[TEST FAIL] Redesigned HealthHUDView missing HealthAccent, HealthTitle, or HealthFill");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+
+            // 2. Verify DynamicWeatherSystem & LightningBolt assets & director wiring
+            var dir = UnityEngine.Object.FindFirstObjectByType<GodzillaFicctDirector>();
+            if (dir == null) throw new Exception("[TEST FAIL] GodzillaFicctDirector missing in scene");
+            var soDir = new SerializedObject(dir);
+            if (soDir.FindProperty("stormWeatherPreset").objectReferenceValue == null ||
+                soDir.FindProperty("rainLoopClip").objectReferenceValue == null ||
+                soDir.FindProperty("stormWindClip").objectReferenceValue == null ||
+                soDir.FindProperty("lightningTexture").objectReferenceValue == null)
+            {
+                throw new Exception("[TEST FAIL] GodzillaFicctDirector missing DynamicWeatherSystem or LightningBolt references");
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Redesigned HealthHUDView, DynamicWeatherSystem storm/rain/audio, and LightningBolt sky/beam wiring verified.");
         }
     }
 }

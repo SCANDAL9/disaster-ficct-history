@@ -3,6 +3,8 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Unity.Cinemachine;
+using DynamicWeatherSystem;
+using DigitalRuby.LightningBolt;
 using FicctModulo236.Destruction;
 
 namespace FicctModulo236.Interaction
@@ -26,6 +28,13 @@ namespace FicctModulo236.Interaction
         [Header("Staging & Grounding")]
         [SerializeField] private float rootHeightOffset = 0.0f;
         [SerializeField] private float walkApproachSpeed = 4.6f;
+
+        [Header("Weather & Lightning (DynamicWeatherSystem + LightningBolt)")]
+        [SerializeField] private WeatherManager weatherManager;
+        [SerializeField] private WeatherStateData stormWeatherPreset;
+        [SerializeField] private AudioClip rainLoopClip;
+        [SerializeField] private AudioClip stormWindClip;
+        [SerializeField] private Texture2D lightningTexture;
 
         private bool _hasTriggered;
         private bool _isSequenceRunning;
@@ -51,6 +60,17 @@ namespace FicctModulo236.Interaction
         private readonly System.Collections.Generic.Dictionary<EzerealDriveableVehicle, (Vector3 pos, Quaternion rot)> _crushedVehicles = new System.Collections.Generic.Dictionary<EzerealDriveableVehicle, (Vector3, Quaternion)>();
         private readonly Collider[] _crushHits = new Collider[64];
 
+        private WeatherStateData _clearWeatherState;
+        private WeatherStateData _stormWeatherState;
+        private LightningModule _lightningModule;
+        private LightningBoltScript[] _skyBolts;
+        private Material _skyBoltMat;
+        private Light _beamAmbientLight;
+        private float _beamAmbientBlend;
+        private float _skyFlashAlpha;
+        private Color _stormBaseAmbient = new Color(0.20f, 0.23f, 0.29f);
+        private Color _stormBaseFog = new Color(0.24f, 0.27f, 0.34f);
+
         public bool HasTriggered => _hasTriggered;
         public bool IsSequenceRunning => _isSequenceRunning;
         public event Action OnEventTriggered;
@@ -69,6 +89,43 @@ namespace FicctModulo236.Interaction
 
             EnsureGodzillaCollider();
             EnsureAudio();
+            EnsureWeatherAndLightning();
+        }
+
+        private void OnDestroy()
+        {
+            if (_lightningModule != null)
+                _lightningModule.Struck -= HandleSkyLightningStrike;
+        }
+
+        private void Update()
+        {
+            if (!_hasTriggered) return;
+
+            bool firing = sequence != null && sequence.IsFiringBeam;
+            float targetBeam = firing ? 1f : 0f;
+            _beamAmbientBlend = Mathf.MoveTowards(_beamAmbientBlend, targetBeam, Time.deltaTime * (firing ? 6.5f : 2.5f));
+            _skyFlashAlpha = Mathf.Max(0f, _skyFlashAlpha - Time.deltaTime * 2.1f);
+
+            if (_beamAmbientLight != null)
+                _beamAmbientLight.intensity = _beamAmbientBlend * 1.15f + _skyFlashAlpha * 1.4f;
+
+            float blueMix = Mathf.Clamp01(_beamAmbientBlend * 0.55f + _skyFlashAlpha * 0.75f);
+            Color electricBlue = new Color(0.18f, 0.52f, 0.96f);
+            if (_hasTriggered)
+            {
+                RenderSettings.ambientLight = Color.Lerp(_stormBaseAmbient, electricBlue, blueMix);
+                RenderSettings.fogColor = Color.Lerp(_stormBaseFog, new Color(0.20f, 0.48f, 0.88f), blueMix);
+                if (_runtimeSkyInstance != null)
+                {
+                    Color stormTint = new Color(0.24f, 0.28f, 0.36f, 1f);
+                    Color flashTint = new Color(0.32f, 0.65f, 1.0f, 1f);
+                    if (_runtimeSkyInstance.HasProperty("_Tint"))
+                        _runtimeSkyInstance.SetColor("_Tint", Color.Lerp(stormTint, flashTint, _skyFlashAlpha));
+                    if (_runtimeSkyInstance.HasProperty("_Exposure"))
+                        _runtimeSkyInstance.SetFloat("_Exposure", Mathf.Lerp(0.42f, 1.15f, _skyFlashAlpha));
+                }
+            }
         }
 
         private void EnsureGodzillaCollider()
@@ -107,6 +164,11 @@ namespace FicctModulo236.Interaction
 
             RestoreOriginalAtmosphere();
             RestoreCrushedObstacles();
+            _beamAmbientBlend = 0f;
+            _skyFlashAlpha = 0f;
+            if (_beamAmbientLight != null) _beamAmbientLight.intensity = 0f;
+            if (weatherManager != null && _clearWeatherState != null)
+                weatherManager.SetWeather(_clearWeatherState, 0.2f);
 
             var hud = FindFirstObjectByType<PlayerHUD>();
             hud?.SetHorrorAlert(false);
@@ -134,6 +196,9 @@ namespace FicctModulo236.Interaction
             OnEventTriggered?.Invoke();
 
             ResolveScenePoints();
+            if (weatherManager != null && _stormWeatherState != null)
+                weatherManager.SetWeather(_stormWeatherState, 3.0f);
+            _lightningModule?.Strike(1.0f);
             StartCoroutine(RunGodzillaSequenceRoutine());
             return true;
         }
@@ -777,6 +842,156 @@ namespace FicctModulo236.Interaction
             var clip = AudioClip.Create("GodzillaStomp", samples, 1, sr, false);
             clip.SetData(data, 0);
             return clip;
+        }
+
+        private void EnsureWeatherAndLightning()
+        {
+            if (weatherManager == null)
+                weatherManager = FindFirstObjectByType<WeatherManager>();
+
+            if (weatherManager == null)
+            {
+                var wsGo = new GameObject("Campus_WeatherSystem");
+                wsGo.transform.SetParent(transform, false);
+                weatherManager = wsGo.AddComponent<WeatherManager>();
+                wsGo.AddComponent<RainModule>();
+                var audioMod = wsGo.AddComponent<AudioModule>();
+                var fogMod = wsGo.AddComponent<FogModule>();
+                var lightMod = wsGo.AddComponent<LightModule>();
+                wsGo.AddComponent<WindModule>();
+                _lightningModule = wsGo.AddComponent<LightningModule>();
+
+                if (rainLoopClip != null)
+                {
+                    var fRain = typeof(AudioModule).GetField("rainClip", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    fRain?.SetValue(audioMod, rainLoopClip);
+                }
+                if (stormWindClip != null)
+                {
+                    var fWind = typeof(AudioModule).GetField("windClip", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    fWind?.SetValue(audioMod, stormWindClip);
+                }
+                weatherManager.RefreshModules();
+            }
+            else
+            {
+                _lightningModule = weatherManager.GetComponentInChildren<LightningModule>(true);
+            }
+
+            if (_lightningModule != null)
+            {
+                _lightningModule.Struck -= HandleSkyLightningStrike;
+                _lightningModule.Struck += HandleSkyLightningStrike;
+            }
+
+            if (_clearWeatherState == null)
+            {
+                _clearWeatherState = ScriptableObject.CreateInstance<WeatherStateData>();
+                _clearWeatherState.stateName = "ClearCampus";
+                _clearWeatherState.rainIntensity = 0f;
+                _clearWeatherState.windStrength = 0.08f;
+                _clearWeatherState.lightningFrequency = 0f;
+                _clearWeatherState.fogEnabled = RenderSettings.fog;
+                _clearWeatherState.fogDensity = RenderSettings.fogDensity;
+                _clearWeatherState.fogColor = RenderSettings.fogColor;
+                _clearWeatherState.lightIntensity = RenderSettings.sun != null ? RenderSettings.sun.intensity : 1.15f;
+                _clearWeatherState.lightColor = RenderSettings.sun != null ? RenderSettings.sun.color : Color.white;
+                _clearWeatherState.ambientColor = RenderSettings.ambientLight;
+            }
+
+            if (_stormWeatherState == null)
+            {
+                if (stormWeatherPreset != null)
+                {
+                    _stormWeatherState = stormWeatherPreset;
+                }
+                else
+                {
+                    _stormWeatherState = ScriptableObject.CreateInstance<WeatherStateData>();
+                    _stormWeatherState.stateName = "GodzillaStorm";
+                    _stormWeatherState.rainIntensity = 0.92f;
+                    _stormWeatherState.windStrength = 0.80f;
+                    _stormWeatherState.lightningFrequency = 11f;
+                    _stormWeatherState.fogEnabled = true;
+                    _stormWeatherState.fogDensity = 0.011f;
+                    _stormWeatherState.fogColor = _stormBaseFog;
+                    _stormWeatherState.lightIntensity = 0.35f;
+                    _stormWeatherState.lightColor = new Color(0.55f, 0.64f, 0.78f);
+                    _stormWeatherState.ambientColor = _stormBaseAmbient;
+                }
+            }
+
+            if (_beamAmbientLight == null)
+            {
+                var blGo = new GameObject("GodzillaBeamAmbientLight");
+                blGo.transform.SetParent(transform, false);
+                blGo.transform.eulerAngles = new Vector3(42f, -35f, 0f);
+                _beamAmbientLight = blGo.AddComponent<Light>();
+                _beamAmbientLight.type = LightType.Directional;
+                _beamAmbientLight.color = new Color(0.18f, 0.62f, 1.0f);
+                _beamAmbientLight.shadows = LightShadows.None;
+                _beamAmbientLight.intensity = 0f;
+            }
+
+            if (_skyBolts == null)
+            {
+                Shader pUnlit = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+                _skyBoltMat = new Material(pUnlit) { name = "SkyLightning_URP" };
+                if (_skyBoltMat.HasProperty("_Surface")) _skyBoltMat.SetFloat("_Surface", 1f);
+                if (_skyBoltMat.HasProperty("_Blend")) _skyBoltMat.SetFloat("_Blend", 2f);
+                if (lightningTexture != null && _skyBoltMat.HasProperty("_BaseMap"))
+                    _skyBoltMat.SetTexture("_BaseMap", lightningTexture);
+                if (_skyBoltMat.HasProperty("_BaseColor"))
+                    _skyBoltMat.SetColor("_BaseColor", new Color(0.45f, 1.85f, 4.5f, 1f));
+                _skyBoltMat.renderQueue = 3120;
+
+                _skyBolts = new LightningBoltScript[2];
+                for (int i = 0; i < _skyBolts.Length; i++)
+                {
+                    var boltGo = new GameObject($"SkyLightningBolt_{i}");
+                    boltGo.transform.SetParent(transform, false);
+                    var lr = boltGo.AddComponent<LineRenderer>();
+                    lr.useWorldSpace = true;
+                    lr.sharedMaterial = _skyBoltMat;
+                    lr.startWidth = 2.2f;
+                    lr.endWidth = 1.2f;
+                    lr.startColor = new Color(0.75f, 0.92f, 1f, 1f);
+                    lr.endColor = new Color(0.25f, 0.68f, 1f, 0.9f);
+
+                    var bolt = boltGo.AddComponent<LightningBoltScript>();
+                    bolt.Generations = 7;
+                    bolt.Duration = 0.35f;
+                    bolt.ChaosFactor = 0.28f;
+                    bolt.ManualMode = true;
+                    _skyBolts[i] = bolt;
+                }
+            }
+        }
+
+        private void HandleSkyLightningStrike()
+        {
+            if (!_hasTriggered) return;
+            _skyFlashAlpha = 1.0f;
+            if (_skyBolts == null) return;
+
+            for (int i = 0; i < _skyBolts.Length; i++)
+            {
+                var b = _skyBolts[i];
+                if (b == null) continue;
+                float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                float dist = UnityEngine.Random.Range(45f, 145f);
+                Vector3 groundPt = new Vector3(
+                    Mathf.Cos(angle) * dist,
+                    UnityEngine.Random.Range(12f, 28f),
+                    16f + Mathf.Sin(angle) * dist);
+                Vector3 skyPt = groundPt + new Vector3(
+                    UnityEngine.Random.Range(-18f, 18f),
+                    UnityEngine.Random.Range(68f, 92f),
+                    UnityEngine.Random.Range(-18f, 18f));
+                b.StartPosition = skyPt;
+                b.EndPosition = groundPt;
+                b.Trigger();
+            }
         }
     }
 }
