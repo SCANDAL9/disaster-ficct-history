@@ -47,6 +47,9 @@ namespace FicctModulo236.Interaction
         private Vector3 _shoreEntryPoint;
         private Vector3 _firingPosition;
         private Vector3 _moduleCenter;
+        private readonly System.Collections.Generic.List<GameObject> _crushedStaticProps = new System.Collections.Generic.List<GameObject>();
+        private readonly System.Collections.Generic.Dictionary<EzerealDriveableVehicle, (Vector3 pos, Quaternion rot)> _crushedVehicles = new System.Collections.Generic.Dictionary<EzerealDriveableVehicle, (Vector3, Quaternion)>();
+        private readonly Collider[] _crushHits = new Collider[64];
 
         public bool HasTriggered => _hasTriggered;
         public bool IsSequenceRunning => _isSequenceRunning;
@@ -103,6 +106,7 @@ namespace FicctModulo236.Interaction
             }
 
             RestoreOriginalAtmosphere();
+            RestoreCrushedObstacles();
 
             var hud = FindFirstObjectByType<PlayerHUD>();
             hud?.SetHorrorAlert(false);
@@ -313,6 +317,28 @@ namespace FicctModulo236.Interaction
                     new Vector3(godzillaRoot.position.x, 0f, godzillaRoot.position.z),
                     new Vector3(player.transform.position.x, 0f, player.transform.position.z));
 
+                if (dist > 80f)
+                {
+                    Vector3 dirToPlayer = (player.transform.position - godzillaRoot.position);
+                    dirToPlayer.y = 0f;
+                    dirToPlayer = dirToPlayer.sqrMagnitude > 0.01f ? dirToPlayer.normalized : godzillaRoot.forward;
+                    Vector3 landingPos = SnapToTerrain(player.transform.position - dirToPlayer * 16f);
+
+                    sequence.TurnTowards(player.transform.position);
+                    yield return new WaitForSeconds(0.55f);
+                    PlayRoarSound(1.0f);
+                    sequence.JumpToWorldPoint(landingPos, 14f);
+                    yield return new WaitForSeconds(sequence.LandingTimeSeconds + 0.05f);
+
+                    TriggerFootstepShake(2.2f);
+                    FindFirstObjectByType<DestructionVfxController>()?.SpawnGroundDustWave(landingPos, 28f);
+                    CrushObstaclesInPath(9.5f);
+                    float postJumpDist = Vector3.Distance(godzillaRoot.position, player.transform.position);
+                    if (postJumpDist < 16f && player.Health != null && !player.Health.IsDead)
+                        player.Health.TakeDamage(24f, DamageType.Debris, landingPos, "Onda sísmica de Godzilla");
+                    continue;
+                }
+
                 if (dist > 28f)
                 {
                     yield return StartCoroutine(WalkGroundedStepTowardPlayer(player.transform, walkApproachSpeed * 1.15f, 1.85f));
@@ -365,6 +391,7 @@ namespace FicctModulo236.Interaction
 
             float elapsed = 0f;
             float stepTimer = 0.35f;
+            float crushTimer = 0.1f;
             while (elapsed < duration && target != null)
             {
                 elapsed += Time.deltaTime;
@@ -382,6 +409,13 @@ namespace FicctModulo236.Interaction
                     speed * Time.deltaTime);
 
                 godzillaRoot.position = SnapToTerrain(new Vector3(nextXZ.x, cur.y, nextXZ.z));
+
+                crushTimer -= Time.deltaTime;
+                if (crushTimer <= 0f)
+                {
+                    crushTimer = 0.22f;
+                    CrushObstaclesInPath(6.2f);
+                }
 
                 stepTimer -= Time.deltaTime;
                 if (stepTimer <= 0f)
@@ -411,6 +445,7 @@ namespace FicctModulo236.Interaction
             }
 
             float stepTimer = 0.35f;
+            float crushTimer = 0.1f;
             while (true)
             {
                 Vector3 cur = godzillaRoot.position;
@@ -428,6 +463,13 @@ namespace FicctModulo236.Interaction
 
                 Vector3 grounded = SnapToTerrain(new Vector3(nextXZ.x, cur.y, nextXZ.z));
                 godzillaRoot.position = grounded;
+
+                crushTimer -= Time.deltaTime;
+                if (crushTimer <= 0f)
+                {
+                    crushTimer = 0.22f;
+                    CrushObstaclesInPath(6.2f);
+                }
 
                 stepTimer -= Time.deltaTime;
                 if (stepTimer <= 0f)
@@ -547,7 +589,7 @@ namespace FicctModulo236.Interaction
             _impulseSource = GetComponent<CinemachineImpulseSource>() ?? FindFirstObjectByType<CinemachineImpulseSource>();
         }
 
-        private void TriggerFootstepShake()
+        private void TriggerFootstepShake(float multiplier = 1f)
         {
             if (_impulseSource == null)
                 _impulseSource = FindFirstObjectByType<CinemachineImpulseSource>();
@@ -555,7 +597,7 @@ namespace FicctModulo236.Interaction
             float camDist = Camera.main != null && godzillaRoot != null
                 ? Vector3.Distance(Camera.main.transform.position, godzillaRoot.position)
                 : 45f;
-            float proximity = Mathf.Clamp(1.35f - camDist / 160f, 0.45f, 1.35f);
+            float proximity = Mathf.Clamp(1.35f - camDist / 160f, 0.45f, 1.35f) * multiplier;
 
             if (_impulseSource != null)
             {
@@ -568,6 +610,99 @@ namespace FicctModulo236.Interaction
 
             if (_roarAudio != null && _stompClip != null)
                 _roarAudio.PlayOneShot(_stompClip, Mathf.Clamp01(0.75f * proximity));
+        }
+
+        public int CrushObstaclesInPath(float radius = 6.2f)
+        {
+            if (godzillaRoot == null) return 0;
+            Vector3 center = godzillaRoot.position + Vector3.up * 2.5f;
+            int count = Physics.OverlapSphereNonAlloc(center, radius, _crushHits, ~0, QueryTriggerInteraction.Collide);
+            int crushed = 0;
+            var vfx = FindFirstObjectByType<DestructionVfxController>();
+
+            for (int i = 0; i < count; i++)
+            {
+                var col = _crushHits[i];
+                if (col == null || col.transform.IsChildOf(godzillaRoot)) continue;
+
+                var veh = col.GetComponentInParent<EzerealDriveableVehicle>();
+                if (veh != null)
+                {
+                    if (!_crushedVehicles.ContainsKey(veh))
+                    {
+                        Transform tr = veh.CarController != null && veh.CarController.vehicleRB != null
+                            ? veh.CarController.vehicleRB.transform : veh.transform;
+                        _crushedVehicles[veh] = (tr.position, tr.rotation);
+                    }
+                    if (veh.IsBeingDriven) veh.Exit();
+                    if (veh.CarController != null && veh.CarController.vehicleRB != null)
+                    {
+                        veh.CarController.vehicleRB.AddExplosionForce(42000f, godzillaRoot.position, radius * 1.8f, 3.2f, ForceMode.Impulse);
+                        crushed++;
+                    }
+                    continue;
+                }
+
+                var dmg = col.GetComponentInParent<IDamageable>();
+                if (dmg != null && !dmg.IsDead && !(dmg is PlayerHealth))
+                {
+                    dmg.TakeDamage(200f, DamageType.Debris, godzillaRoot.position, "Pisotón de Godzilla");
+                    crushed++;
+                    continue;
+                }
+
+                GameObject prop = FindCrushablePropRoot(col.transform);
+                if (prop != null && prop.activeSelf)
+                {
+                    prop.SetActive(false);
+                    _crushedStaticProps.Add(prop);
+                    vfx?.SpawnDebrisImpactDust(prop.transform.position + Vector3.up * 1.2f, 1.15f);
+                    crushed++;
+                }
+            }
+            return crushed;
+        }
+
+        private static GameObject FindCrushablePropRoot(Transform t)
+        {
+            Transform cur = t;
+            while (cur != null)
+            {
+                string n = cur.name;
+                if (n.StartsWith("ForestPine_") || n.StartsWith("LagoonTree_") || n == "RoyalPalmTree" ||
+                    n == "CampusShadeTree" || n.StartsWith("rock4") || n.StartsWith("rock5") ||
+                    n.StartsWith("bush_") || n.StartsWith("broken_pine") || n.StartsWith("stump7") ||
+                    n.StartsWith("CampusBench") || n.StartsWith("StreetLamp"))
+                {
+                    return cur.gameObject;
+                }
+                cur = cur.parent;
+            }
+            return null;
+        }
+
+        private void RestoreCrushedObstacles()
+        {
+            for (int i = 0; i < _crushedStaticProps.Count; i++)
+            {
+                if (_crushedStaticProps[i] != null)
+                    _crushedStaticProps[i].SetActive(true);
+            }
+            _crushedStaticProps.Clear();
+
+            foreach (var kv in _crushedVehicles)
+            {
+                if (kv.Key == null) continue;
+                Transform tr = kv.Key.CarController != null && kv.Key.CarController.vehicleRB != null
+                    ? kv.Key.CarController.vehicleRB.transform : kv.Key.transform;
+                tr.SetPositionAndRotation(kv.Value.pos, kv.Value.rot);
+                if (kv.Key.CarController != null && kv.Key.CarController.vehicleRB != null)
+                {
+                    kv.Key.CarController.vehicleRB.linearVelocity = Vector3.zero;
+                    kv.Key.CarController.vehicleRB.angularVelocity = Vector3.zero;
+                }
+            }
+            _crushedVehicles.Clear();
         }
 
         private void PlayRoarSound(float volumeScale)

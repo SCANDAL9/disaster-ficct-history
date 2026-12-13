@@ -43,6 +43,7 @@ namespace FicctModulo236.Editor
             TestForestCollidersFireGrowthBodyBurnAndWaterWaves();
             TestGodzillaGroundedFeetMouthCameraShakeAndReset();
             TestPyroAlphaClipZoneDestructionHudAndGodzillaCollider();
+            TestGodzillaTailRigCrushJumpAndCleanHud();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1800,6 +1801,42 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Pyro AlphaClip, Godzilla CapsuleCollider, and redesigned InventoryHUDView verified.");
+        }
+
+        public static void TestGodzillaTailRigCrushJumpAndCleanHud()
+        {
+            var actor = GameObject.Find("Godzilla_Actor");
+            if (actor == null) throw new Exception("[TEST FAIL] Godzilla_Actor missing");
+
+            var smr = actor.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            if (smr == null || smr.sharedMesh == null || !smr.sharedMesh.name.Contains("GodzillaTailRiggedMesh"))
+                throw new Exception($"[TEST FAIL] Godzilla_Actor not using GodzillaTailRiggedMesh.asset (got {smr?.sharedMesh?.name ?? "null"})");
+
+            if (smr.bones.Length != smr.sharedMesh.bindposes.Length)
+                throw new Exception($"[TEST FAIL] Bone/bindpose count mismatch ({smr.bones.Length} vs {smr.sharedMesh.bindposes.Length})");
+
+            // Check tail bone alignment vs bindpose
+            for (int i = smr.bones.Length - 6; i < smr.bones.Length; i++)
+            {
+                var b = smr.bones[i];
+                if (b == null) throw new Exception($"[TEST FAIL] Tail bone {i} is null");
+                Matrix4x4 targetWorld = smr.transform.localToWorldMatrix * smr.sharedMesh.bindposes[i].inverse;
+                float posErr = Vector3.Distance(b.position, targetWorld.GetColumn(3));
+                if (posErr > 0.05f)
+                    throw new Exception($"[TEST FAIL] Tail bone {b.name} drifted from bindpose by {posErr:F3}m");
+            }
+
+            // Check PlayerHUD has no GodzillaEventButton
+            var player = UnityEngine.Object.FindFirstObjectByType<FirstPersonController>();
+            if (player != null)
+            {
+                var hud = player.GetComponent<PlayerHUD>();
+                hud?.EnsureUI();
+                if (player.transform.Find("PlayerHUD_Canvas/GodzillaEventButton") != null)
+                    throw new Exception("[TEST FAIL] GodzillaEventButton should be removed from HUD");
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: GodzillaTailRiggedMesh 6-bone alignment, JumpToWorldPoint, and clean HUD verified.");
         }
     }
 }

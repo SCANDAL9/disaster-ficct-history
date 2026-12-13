@@ -256,6 +256,16 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         StartAction(JumpRoutine());
     }
 
+    public void JumpToWorldPoint(Vector3 worldLanding, float arcHeight = 12f)
+    {
+        if (!jumpClip)
+        {
+            Debug.LogWarning("Godzilla jump needs the supplied jumpClip.", this);
+            return;
+        }
+        StartAction(JumpToPointRoutine(worldLanding, arcHeight));
+    }
+
     public void ResetDemo()
     {
         StopAction();
@@ -380,6 +390,42 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         jumping = false;
         Debug.Log("GODZILLA_LANDING_CUE time=" + jumpDuration.ToString("F3") +
                   " position=" + landingMarker.position.ToString("F2"), this);
+        onLanding?.Invoke();
+        LandingCue?.Invoke();
+        PlayState(idleState, .18f);
+        activeRoutine = null;
+    }
+
+    IEnumerator JumpToPointRoutine(Vector3 worldLanding, float arcHeight)
+    {
+        gesture = Gesture.None;
+        jumping = true;
+        jumpStart = transform.position;
+        jumpEnd = worldLanding;
+        jumpDuration = Mathf.Max(.1f, jumpClip.length);
+        landingTimeSeconds = jumpDuration;
+        jumpElapsed = 0f;
+
+        Vector3 direction = jumpEnd - jumpStart;
+        direction.y = 0f;
+        if (direction.sqrMagnitude > .001f)
+            transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
+
+        if (animator) animator.speed = 1f;
+        PlayState(jumpState, .12f);
+        while (jumpElapsed < jumpDuration)
+        {
+            jumpElapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(jumpElapsed / jumpDuration);
+            float eased = t * t * (3f - 2f * t);
+            Vector3 position = Vector3.Lerp(jumpStart, jumpEnd, eased);
+            position.y += Mathf.Sin(t * Mathf.PI) * arcHeight;
+            transform.position = position;
+            yield return null;
+        }
+
+        transform.position = jumpEnd;
+        jumping = false;
         onLanding?.Invoke();
         LandingCue?.Invoke();
         PlayState(idleState, .18f);

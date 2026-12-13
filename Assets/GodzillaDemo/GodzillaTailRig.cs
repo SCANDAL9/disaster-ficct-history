@@ -22,7 +22,7 @@ public sealed class GodzillaTailRig : MonoBehaviour
 
     void Awake() => CacheRestRotations();
 
-    void CacheRestRotations()
+    public void CacheRestRotations()
     {
         if (joints == null) return;
         restRotations = new Quaternion[joints.Length];
