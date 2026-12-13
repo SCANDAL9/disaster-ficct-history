@@ -64,7 +64,22 @@ namespace FicctModulo236.Interaction
             if (sequence != null)
                 sequence.SetPlayDemoOnStart(false);
 
+            EnsureGodzillaCollider();
             EnsureAudio();
+        }
+
+        private void EnsureGodzillaCollider()
+        {
+            if (godzillaRoot == null) return;
+            var col = godzillaRoot.GetComponent<CapsuleCollider>();
+            if (col == null)
+            {
+                col = godzillaRoot.gameObject.AddComponent<CapsuleCollider>();
+                float s = Mathf.Max(1f, godzillaRoot.lossyScale.y);
+                col.radius = 2.9f / s;
+                col.height = 19.5f / s;
+                col.center = new Vector3(0f, 9.75f / s, 0f);
+            }
         }
 
         private void Start()
@@ -231,32 +246,38 @@ namespace FicctModulo236.Interaction
             sequence.TurnTowards(_moduleCenter);
             yield return new WaitForSeconds(1.0f);
 
-            // 4. Charge dorsal energy and fire localized atomic beam strikes on Modulo 236
+            // 4. Charge dorsal energy and fire coordinated zone-destruction beams at Modulo 236
             var bdc = BuildingDestructionController.Instance ?? FindFirstObjectByType<BuildingDestructionController>();
             Vector3[] localizedTargets =
             {
-                _moduleCenter + new Vector3(-4.5f, 7.5f, 4.0f),
-                _moduleCenter + new Vector3(4.5f, 4.0f, -3.5f)
+                _moduleCenter + new Vector3(-5.0f, 7.5f, 8.0f),   // Upper Floor 4 / roof zone
+                _moduleCenter + new Vector3(4.5f, 2.5f, 12.0f),   // Front facade Floors 2-3
+                _moduleCenter + new Vector3(-3.5f, -3.0f, -6.0f)  // Side / Floor 1 wing
             };
 
             for (int i = 0; i < localizedTargets.Length; i++)
             {
                 if (beamAimMarker != null) beamAimMarker.position = localizedTargets[i];
+                sequence.TurnTowards(localizedTargets[i]);
+                yield return new WaitForSeconds(0.55f);
                 sequence.ChargeEnergy();
-                yield return new WaitForSeconds(2.15f);
+                yield return new WaitForSeconds(1.85f);
 
                 sequence.FireBeam();
                 PlayBeamSound();
                 yield return new WaitForSeconds(0.28f);
-                bdc?.TriggerLocalizedImpact(localizedTargets[i], 11f, 13f);
-                yield return new WaitForSeconds(1.05f);
+                bdc?.TriggerLocalizedZoneDestruction(localizedTargets[i], 10.5f, 13.5f);
+                yield return new WaitForSeconds(1.1f);
             }
 
-            // 5. Final atomic beam triggers full BuildingDestructionController demolition once
-            Vector3 finalTarget = _moduleCenter + Vector3.up * 2.5f;
+            // 5. Super-charged final atomic beam triggers full BuildingDestructionController explosion
+            Vector3 finalTarget = _moduleCenter + Vector3.up * 1.5f;
             if (beamAimMarker != null) beamAimMarker.position = finalTarget;
+            sequence.TurnTowards(finalTarget);
+            yield return new WaitForSeconds(0.6f);
             sequence.ChargeEnergy();
-            yield return new WaitForSeconds(2.2f);
+            PlayRoarSound(0.95f);
+            yield return new WaitForSeconds(3.1f);
 
             sequence.FireBeam();
             PlayBeamSound();

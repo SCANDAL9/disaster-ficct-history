@@ -42,6 +42,7 @@ namespace FicctModulo236.Editor
             TestExplosionCollapseNpcDamageAndConstantSmoke();
             TestForestCollidersFireGrowthBodyBurnAndWaterWaves();
             TestGodzillaGroundedFeetMouthCameraShakeAndReset();
+            TestPyroAlphaClipZoneDestructionHudAndGodzillaCollider();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1769,6 +1770,36 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log($"[FICCT-TEST] PASSED: Godzilla grounded feet (offset={offset:F3}), MouthOrigin beam, {listeners.Length} CinemachineImpulseListeners, horror alert, and reset verified.");
+        }
+
+        public static void TestPyroAlphaClipZoneDestructionHudAndGodzillaCollider()
+        {
+            // 1. Verify Pyro flame sheet URP material has AlphaClip enabled
+            var flameMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Generated/Materials/PyroURP/FireParticleFlameSheetMaterial_URP.mat");
+            if (flameMat == null || flameMat.GetFloat("_AlphaClip") < 0.5f)
+                throw new Exception("[TEST FAIL] FireParticleFlameSheetMaterial_URP missing _AlphaClip=1 (causes distant squares)");
+
+            // 2. Verify Godzilla_Actor has CapsuleCollider
+            var actor = GameObject.Find("Godzilla_Actor");
+            if (actor == null || actor.GetComponent<CapsuleCollider>() == null)
+                throw new Exception("[TEST FAIL] Godzilla_Actor missing CapsuleCollider for physical collision");
+
+            // 3. Verify redesigned InventoryHUDView hotbar slots have ChargeBarBg & SlotKey
+            var canvas = new GameObject("TempTest_HudCanvas");
+            try
+            {
+                var view = new InventoryHUDView(canvas.transform, null, null);
+                var hotbar = canvas.transform.Find("InventoryHotbarPanel/HotbarSlot_0/ChargeBarBg");
+                var slotKey = canvas.transform.Find("InventoryHotbarPanel/HotbarSlot_0/SlotKey");
+                if (hotbar == null || slotKey == null)
+                    throw new Exception("[TEST FAIL] Redesigned InventoryHUDView missing ChargeBarBg or SlotKey");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+
+            Debug.Log("[FICCT-TEST] PASSED: Pyro AlphaClip, Godzilla CapsuleCollider, and redesigned InventoryHUDView verified.");
         }
     }
 }

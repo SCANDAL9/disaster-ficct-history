@@ -118,10 +118,20 @@ namespace FicctModulo236.Editor
                     }
                     else
                     {
-                        // Additive flames, sparks, fireball, glow
+                        // Additive flames, sparks, fireball, glow: clip faint background alpha (<0.06) to prevent distant squares over dark smoke
                         urpMat.SetFloat("_Blend", 2f); // Additive
                         urpMat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
                         urpMat.SetFloat("_DstBlend", (float)BlendMode.One);
+                        urpMat.SetFloat("_AlphaClip", 1f);
+                        urpMat.SetFloat("_Cutoff", 0.06f);
+                        urpMat.EnableKeyword("_ALPHATEST_ON");
+                        if (urpMat.HasProperty("_SoftParticlesEnabled"))
+                        {
+                            urpMat.SetFloat("_SoftParticlesEnabled", 1f);
+                            urpMat.EnableKeyword("_SOFTPARTICLES_ON");
+                            if (urpMat.HasProperty("_SoftParticleFadeParams"))
+                                urpMat.SetVector("_SoftParticleFadeParams", new Vector4(0f, 1.5f, 0f, 0f));
+                        }
                     }
                 }
 

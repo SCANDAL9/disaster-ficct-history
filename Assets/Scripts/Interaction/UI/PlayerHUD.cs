@@ -1053,31 +1053,26 @@ namespace FicctModulo236.Interaction
                 return;
             }
 
-            if (_infoPanel != null && !_infoPanel.gameObject.activeSelf)
-                _infoPanel.gameObject.SetActive(true);
-
-            // In-game floor & mode info
-            int currentFloor = Mathf.Clamp(Mathf.FloorToInt((transform.position.y + 0.5f) / BuildingSpec.FloorHeight), 0, 4);
-            string floorLabel = currentFloor == 0 ? "Planta Baja (0)" : $"Piso {currentFloor}";
-            if (transform.position.z < 0f || Mathf.Abs(transform.position.x) > BuildingSpec.HalfWidth)
-                floorLabel = "Exterior (Campus / Parqueo / Plaza)";
-
-            string camMode = _controller.IsThirdPerson ? "3ra Persona" : "1ra Persona";
-            string toggleHint = _showHelp
-                ? "<color=#93C5FD>[H] Ocultar controles</color>"
-                : "<color=#93C5FD>[H] Controles</color>";
-            string baseHeader = $"<b>Módulo 236 - FICCT</b>  ·  {floorLabel}  ·  <color=#67E8F9><b>[V]</b> {camMode}</color>  ·  {toggleHint}  ·  <color=#FCA5A5><b>[F9]</b> Simulacro</color>  ·  <color=#93C5FD>[ESC] Opciones</color>";
-
             var drill = FicctModulo236.Destruction.FireDrillManager.Instance;
-            if (drill != null && drill.IsDrillActive)
+            bool drillActive = drill != null && drill.IsDrillActive;
+            bool showInfoPanel = _showHelp || drillActive;
+            if (_infoPanel != null && _infoPanel.gameObject.activeSelf != showInfoPanel)
+                _infoPanel.gameObject.SetActive(showInfoPanel);
+
+            if (showInfoPanel)
             {
-                string deanStatus = drill.IsDeanRescued
-                    ? "<color=#4ADE80>A SALVO (+1000)</color>"
-                    : (drill.IsDeanTrapped ? "<color=#F87171>¡ATRAPADO EN PISO 1!</color>" : "<color=#FACC15>Evacuando</color>");
-                string fireColor = drill.ActiveFireCount > 0 ? "#FB923C" : "#4ADE80";
-                baseHeader += $"\n<color=#FB923C><b>SIMULACRO DE INCENDIO</b></color>  ·  Puntaje: <color=#FDE047><b>{drill.TotalScore} pts</b></color>  ·  Rescatados: <b>{drill.RescuedCount}/{drill.TotalRescuableCount}</b>  ·  Decano: <b>{deanStatus}</b>  ·  Focos: <color={fireColor}><b>{drill.ActiveFireCount}</b></color>";
+                string baseHeader = _showHelp ? "<b>Controles</b>  <color=#93C5FD>([H] Ocultar)</color>" : string.Empty;
+                if (drillActive)
+                {
+                    string deanStatus = drill.IsDeanRescued
+                        ? "<color=#4ADE80>A SALVO (+1000)</color>"
+                        : (drill.IsDeanTrapped ? "<color=#F87171>¡ATRAPADO EN PISO 1!</color>" : "<color=#FACC15>Evacuando</color>");
+                    string fireColor = drill.ActiveFireCount > 0 ? "#FB923C" : "#4ADE80";
+                    string drillLine = $"<color=#FB923C><b>SIMULACRO</b></color> · <b>{drill.TotalScore} pts</b> · Rescatados: <b>{drill.RescuedCount}/{drill.TotalRescuableCount}</b> · Decano: <b>{deanStatus}</b> · Focos: <color={fireColor}><b>{drill.ActiveFireCount}</b></color>";
+                    baseHeader = string.IsNullOrEmpty(baseHeader) ? drillLine : $"{baseHeader}\n{drillLine}";
+                }
+                _headerText.text = baseHeader;
             }
-            _headerText.text = baseHeader;
 
             string prompt = _controller.IsInVehicle ? string.Empty : _controller.ActivePrompt;
             bool hasPrompt = !string.IsNullOrEmpty(prompt);
@@ -1107,8 +1102,13 @@ namespace FicctModulo236.Interaction
             if (_helpText != null)
                 _helpText.gameObject.SetActive(_showHelp);
 
+            var drill = FicctModulo236.Destruction.FireDrillManager.Instance;
+            bool drillActive = drill != null && drill.IsDrillActive;
             if (_infoPanel != null)
+            {
+                _infoPanel.gameObject.SetActive(_showHelp || drillActive);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_infoPanel.rectTransform);
+            }
         }
 
         private Text CreateLabel(Transform parent, string name, Vector2 pos, Vector2 size, string text, int fontSize, TextAnchor alignment, Color color, FontStyle style = FontStyle.Normal)

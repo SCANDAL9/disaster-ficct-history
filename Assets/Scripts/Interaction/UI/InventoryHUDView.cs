@@ -24,6 +24,7 @@ namespace FicctModulo236.Interaction
         private readonly Image[] _hotbarBgs = new Image[MaxHotbarSlots];
         private readonly Image[] _hotbarIcons = new Image[MaxHotbarSlots];
         private readonly Text[] _hotbarQtys = new Text[MaxHotbarSlots];
+        private readonly Image[] _hotbarChargeFills = new Image[MaxHotbarSlots];
 
         // Toast notification
         private Image _toastPanel;
@@ -139,9 +140,8 @@ namespace FicctModulo236.Interaction
                 _hotbarBgs[i].color = isSel ? FicctUITheme.CardSelected : FicctUITheme.CardBackground;
                 _hotbarIcons[i].sprite = slot.Item.Icon;
                 _hotbarIcons[i].enabled = slot.Item.Icon != null;
-                _hotbarQtys[i].text = slot.HasCharge
-                    ? $"{Mathf.CeilToInt(slot.Charge * 100f)}%"
-                    : (slot.Quantity > 1 ? $"x{slot.Quantity}" : string.Empty);
+                _hotbarQtys[i].text = slot.Quantity > 1 ? $"x{slot.Quantity}" : string.Empty;
+                UpdateSlotChargeBar(i, slot);
             }
 
             RefreshHotbarCaption();
@@ -189,32 +189,30 @@ namespace FicctModulo236.Interaction
             var slots = _boundInventory.Slots;
             for (int i = 0; i < MaxHotbarSlots && i < slots.Count; i++)
             {
-                if (slots[i].HasCharge && _hotbarQtys[i] != null)
-                    _hotbarQtys[i].text = $"{Mathf.CeilToInt(slots[i].Charge * 100f)}%";
+                if (slots[i].HasCharge)
+                    UpdateSlotChargeBar(i, slots[i]);
             }
             RefreshHotbarCaption();
+        }
+
+        private void UpdateSlotChargeBar(int index, InventorySlot slot)
+        {
+            var fill = _hotbarChargeFills[index];
+            if (fill == null) return;
+            bool showBar = slot != null && slot.HasCharge;
+            fill.transform.parent.gameObject.SetActive(showBar);
+            if (!showBar) return;
+            float c = Mathf.Clamp01(slot.Charge);
+            var rt = fill.rectTransform;
+            rt.anchorMax = new Vector2(c, 1f);
+            fill.color = c > 0.25f ? new Color(0.20f, 0.85f, 0.55f, 1f) : new Color(0.95f, 0.35f, 0.25f, 1f);
         }
 
         private void RefreshHotbarCaption()
         {
             if (_hotbarCaption == null || _boundInventory == null) return;
-            var slots = _boundInventory.Slots;
-            var selSlot = _boundInventory.SelectedSlot;
             var selItem = _boundInventory.SelectedItem;
-            if (selItem != null)
-            {
-                string chargeTxt = selSlot != null && selSlot.HasCharge
-                    ? (selSlot.Charge > 0.001f ? $" <color=#34D399>[{Mathf.CeilToInt(selSlot.Charge * 100f)}%]</color>" : " <color=#F87171>[AGOTADO]</color>")
-                    : string.Empty;
-                string actionTxt = selSlot != null && selSlot.HasCharge
-                    ? "[Clic Izq] Descargar · [Q] Soltar"
-                    : "[Clic Izq] Usar · [Q] Soltar";
-                _hotbarCaption.text = $"<b>{selItem.DisplayName}</b>{chargeTxt} ({slots.Count}/{MaxHotbarSlots})  ·  <color=#CBD5E1>{actionTxt}</color>  ·  <color=#93C5FD>[1–4] o Rueda: Cambiar</color>";
-            }
-            else
-            {
-                _hotbarCaption.text = $"Inventario ({slots.Count}/{MaxHotbarSlots})";
-            }
+            _hotbarCaption.text = selItem != null ? $"<b>{selItem.DisplayName}</b>" : string.Empty;
         }
 
         private void BuildToast()
@@ -252,9 +250,9 @@ namespace FicctModulo236.Interaction
                 new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f),
-                new Vector2(0f, 18f),
-                new Vector2(460f, 88f),
-                new Color(0.05f, 0.06f, 0.08f, 0.84f),
+                new Vector2(0f, 16f),
+                new Vector2(284f, 84f),
+                new Color(0.05f, 0.07f, 0.10f, 0.86f),
                 CanvasHUDBuilder.GetRoundedPanelSprite());
 
             _hotbarCaption = CanvasHUDBuilder.CreateText(
@@ -262,14 +260,14 @@ namespace FicctModulo236.Interaction
                 "HotbarCaption",
                 new Vector2(0f, 1f),
                 new Vector2(1f, 1f),
-                new Vector2(10f, -24f),
-                new Vector2(-10f, -4f),
+                new Vector2(8f, -22f),
+                new Vector2(-8f, -2f),
                 12,
                 TextAnchor.MiddleCenter,
                 FicctUITheme.TextPrimary);
             _hotbarCaption.supportRichText = true;
 
-            float slotSize = 52f;
+            float slotSize = 56f;
             float spacing = 8f;
             float totalW = MaxHotbarSlots * slotSize + (MaxHotbarSlots - 1) * spacing;
             float startX = -totalW * 0.5f + slotSize * 0.5f;
@@ -283,7 +281,7 @@ namespace FicctModulo236.Interaction
                     new Vector2(0.5f, 0f),
                     new Vector2(0.5f, 0f),
                     new Vector2(0.5f, 0.5f),
-                    new Vector2(startX + i * (slotSize + spacing), 32f),
+                    new Vector2(startX + i * (slotSize + spacing), 33f),
                     new Vector2(slotSize, slotSize),
                     FicctUITheme.CardBackground,
                     string.Empty,
@@ -293,11 +291,23 @@ namespace FicctModulo236.Interaction
                 _hotbarBtns[i] = btn;
                 _hotbarBgs[i] = btn.GetComponent<Image>();
 
+                var numTxt = CanvasHUDBuilder.CreateText(
+                    btn.transform,
+                    "SlotKey",
+                    new Vector2(0f, 1f),
+                    new Vector2(0.4f, 1f),
+                    new Vector2(4f, -15f),
+                    new Vector2(0f, -2f),
+                    10,
+                    TextAnchor.UpperLeft,
+                    new Color(0.70f, 0.78f, 0.90f, 0.85f));
+                numTxt.text = (i + 1).ToString();
+
                 var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
                 iconGo.transform.SetParent(btn.transform, false);
                 var iconRt = iconGo.GetComponent<RectTransform>();
-                iconRt.anchorMin = new Vector2(0.12f, 0.12f);
-                iconRt.anchorMax = new Vector2(0.88f, 0.88f);
+                iconRt.anchorMin = new Vector2(0.16f, 0.18f);
+                iconRt.anchorMax = new Vector2(0.84f, 0.84f);
                 iconRt.offsetMin = Vector2.zero;
                 iconRt.offsetMax = Vector2.zero;
                 var img = iconGo.GetComponent<Image>();
@@ -308,13 +318,36 @@ namespace FicctModulo236.Interaction
                 _hotbarQtys[i] = CanvasHUDBuilder.CreateText(
                     btn.transform,
                     "Qty",
-                    new Vector2(0.5f, 0f),
-                    new Vector2(1f, 0.4f),
+                    new Vector2(0.45f, 0f),
+                    new Vector2(1f, 0.36f),
                     Vector2.zero,
-                    new Vector2(-3f, 2f),
-                    11,
+                    new Vector2(-4f, 4f),
+                    10,
                     TextAnchor.LowerRight,
                     FicctUITheme.TextPrimary);
+
+                var barBg = CanvasHUDBuilder.CreatePanel(
+                    btn.transform,
+                    "ChargeBarBg",
+                    new Vector2(0.12f, 0f),
+                    new Vector2(0.88f, 0f),
+                    new Vector2(0.5f, 0f),
+                    new Vector2(0f, 4f),
+                    new Vector2(0f, 4f),
+                    new Color(0f, 0f, 0f, 0.65f));
+                var barFill = CanvasHUDBuilder.CreatePanel(
+                    barBg.transform,
+                    "ChargeFill",
+                    Vector2.zero,
+                    Vector2.one,
+                    new Vector2(0f, 0.5f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    new Color(0.20f, 0.85f, 0.55f, 1f));
+                barFill.rectTransform.offsetMin = Vector2.zero;
+                barFill.rectTransform.offsetMax = Vector2.zero;
+                _hotbarChargeFills[i] = barFill;
+                barBg.gameObject.SetActive(false);
             }
 
             _hotbarPanel.gameObject.SetActive(false);

@@ -109,6 +109,49 @@ namespace FicctModulo236.Destruction
             GenerateCameraShake(0.6f);
         }
 
+        /// <summary>
+        /// Fractures and hides architectural pieces around worldPoint so targeted Godzilla beam hits
+        /// visibly destroy the exact section aimed at while preserving ResetBuilding().
+        /// </summary>
+        public void TriggerLocalizedZoneDestruction(Vector3 worldPoint, float radius, float force)
+        {
+            EnsureSubsystems();
+            ResolveBuilding();
+
+            if (buildingContentRoot != null)
+            {
+                var zoneTargets = new List<GameObject>();
+                float rSq = radius * radius;
+                foreach (var mr in buildingContentRoot.GetComponentsInChildren<MeshRenderer>(false))
+                {
+                    if (mr == null || !mr.gameObject.activeInHierarchy) continue;
+                    string n = mr.gameObject.name;
+                    if (n.Contains("Slab_F0") || n.Contains("Foundation") || n.Contains("BaseFloor")) continue;
+                    if (mr.bounds.SqrDistance(worldPoint) <= rSq)
+                        zoneTargets.Add(mr.gameObject);
+                }
+
+                int fracturedCount = 0;
+                for (int i = 0; i < zoneTargets.Count; i++)
+                {
+                    var go = zoneTargets[i];
+                    if (go == null || !go.activeSelf) continue;
+                    if (_fractureBridge != null && fracturedCount < 4)
+                    {
+                        var mf = go.GetComponent<MeshFilter>();
+                        if (mf != null && mf.sharedMesh != null && mf.sharedMesh.triangles.Length <= 4500)
+                        {
+                            _fractureBridge.FractureSingleTargetSync(go, worldPoint, force, 3, _debris, _debris.ConcreteCutMaterial);
+                            fracturedCount++;
+                        }
+                    }
+                    RegisterExternallyHiddenPart(go);
+                }
+            }
+
+            TriggerLocalizedImpact(worldPoint, radius, force);
+        }
+
         public void ResetBuilding()
         {
             StopAllCoroutines();
