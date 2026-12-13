@@ -45,6 +45,7 @@ namespace FicctModulo236.Editor
             TestPyroAlphaClipZoneDestructionHudAndGodzillaCollider();
             TestGodzillaTailRigCrushJumpAndCleanHud();
             TestHealthHudWeatherLightningAndBlueGlow();
+            TestGodzillaSnapIgnoresOwnColliderAndPyroTexturesHaveAlpha();
 
             // Run isolated architectural seam suite (P3)
             FicctArchitecturalSeamTests.RunAllSeamTests();
@@ -1871,6 +1872,39 @@ namespace FicctModulo236.Editor
             }
 
             Debug.Log("[FICCT-TEST] PASSED: Redesigned HealthHUDView, DynamicWeatherSystem storm/rain/audio, and LightningBolt sky/beam wiring verified.");
+        }
+
+        public static void TestGodzillaSnapIgnoresOwnColliderAndPyroTexturesHaveAlpha()
+        {
+            // 1. Verify SnapToTerrain ignores Godzilla's own CapsuleCollider
+            var dir = UnityEngine.Object.FindFirstObjectByType<GodzillaFicctDirector>();
+            var actor = GameObject.Find("Godzilla_Actor");
+            if (dir != null && actor != null)
+            {
+                Vector3 saved = actor.transform.position;
+                bool savedActive = actor.activeSelf;
+                try
+                {
+                    actor.SetActive(true);
+                    actor.transform.position = new Vector3(-34f, 0f, 44f);
+                    Vector3 snapped = dir.SnapToTerrain(new Vector3(-34f, 0f, 44f));
+                    if (snapped.y > 2.5f)
+                        throw new Exception($"[TEST FAIL] SnapToTerrain hit Godzilla's own CapsuleCollider (y={snapped.y:F2})");
+                }
+                finally
+                {
+                    actor.transform.position = saved;
+                    actor.SetActive(savedActive);
+                }
+            }
+
+            // 2. Verify Pyro additive flame sheet texture has generated alpha (not opaque DXT1)
+            var flameMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Generated/Materials/PyroURP/FireParticleFlameSheetMaterial_URP.mat");
+            var tex = flameMat != null ? flameMat.GetTexture("_BaseMap") as Texture2D : null;
+            if (tex == null || tex.format == TextureFormat.DXT1)
+                throw new Exception($"[TEST FAIL] FireParticleFlameSheetTexture still opaque {tex?.format}");
+
+            Debug.Log("[FICCT-TEST] PASSED: Godzilla SnapToTerrain ignores own collider and Pyro flame textures have alpha.");
         }
     }
 }

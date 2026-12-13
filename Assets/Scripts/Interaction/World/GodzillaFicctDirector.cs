@@ -552,11 +552,23 @@ namespace FicctModulo236.Interaction
             }
         }
 
-        private Vector3 SnapToTerrain(Vector3 worldXZ)
+        public Vector3 SnapToTerrain(Vector3 worldXZ)
         {
             Vector3 probe = new Vector3(worldXZ.x, 35f, worldXZ.z);
-            if (Physics.Raycast(probe, Vector3.down, out RaycastHit hit, 60f, ~0, QueryTriggerInteraction.Ignore))
-                return new Vector3(worldXZ.x, hit.point.y + rootHeightOffset, worldXZ.z);
+            RaycastHit[] hits = Physics.RaycastAll(probe, Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore);
+            float bestY = float.NegativeInfinity;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var c = hits[i].collider;
+                if (c == null) continue;
+                if (godzillaRoot != null && c.transform.IsChildOf(godzillaRoot)) continue;
+                if (c.GetComponentInParent<EzerealDriveableVehicle>() != null) continue;
+                if (FindCrushablePropRoot(c.transform) != null) continue;
+                if (hits[i].point.y > bestY && hits[i].point.y < 12f)
+                    bestY = hits[i].point.y;
+            }
+            if (bestY > float.NegativeInfinity)
+                return new Vector3(worldXZ.x, bestY + rootHeightOffset, worldXZ.z);
             return new Vector3(worldXZ.x, rootHeightOffset, worldXZ.z);
         }
 
@@ -854,7 +866,18 @@ namespace FicctModulo236.Interaction
                 var wsGo = new GameObject("Campus_WeatherSystem");
                 wsGo.transform.SetParent(transform, false);
                 weatherManager = wsGo.AddComponent<WeatherManager>();
-                wsGo.AddComponent<RainModule>();
+
+                var rainGo = new GameObject("RainEmitter");
+                rainGo.transform.SetParent(wsGo.transform, false);
+                var rainMod = rainGo.AddComponent<RainModule>();
+                var fRate = typeof(RainModule).GetField("maxEmissionRate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                fRate?.SetValue(rainMod, 950);
+                if (Camera.main != null)
+                {
+                    var fFollow = typeof(RainModule).GetField("followTarget", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    fFollow?.SetValue(rainMod, Camera.main.transform);
+                }
+
                 var audioMod = wsGo.AddComponent<AudioModule>();
                 var fogMod = wsGo.AddComponent<FogModule>();
                 var lightMod = wsGo.AddComponent<LightModule>();
@@ -966,6 +989,9 @@ namespace FicctModulo236.Interaction
                     _skyBolts[i] = bolt;
                 }
             }
+
+            if (weatherManager != null && _clearWeatherState != null)
+                weatherManager.SetWeather(_clearWeatherState, 0f);
         }
 
         private void HandleSkyLightningStrike()
@@ -974,19 +1000,33 @@ namespace FicctModulo236.Interaction
             _skyFlashAlpha = 1.0f;
             if (_skyBolts == null) return;
 
+            Transform camTr = Camera.main != null ? Camera.main.transform : null;
             for (int i = 0; i < _skyBolts.Length; i++)
             {
                 var b = _skyBolts[i];
                 if (b == null) continue;
-                float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                float dist = UnityEngine.Random.Range(45f, 145f);
-                Vector3 groundPt = new Vector3(
-                    Mathf.Cos(angle) * dist,
-                    UnityEngine.Random.Range(12f, 28f),
-                    16f + Mathf.Sin(angle) * dist);
+                Vector3 groundPt;
+                if (camTr != null)
+                {
+                    Vector3 fwd = camTr.forward;
+                    fwd.y = 0f;
+                    if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
+                    fwd.Normalize();
+                    Vector3 right = Vector3.Cross(Vector3.up, fwd);
+                    float dist = UnityEngine.Random.Range(55f, 125f);
+                    float side = UnityEngine.Random.Range(-55f, 55f);
+                    groundPt = camTr.position + fwd * dist + right * side;
+                    groundPt.y = UnityEngine.Random.Range(8f, 22f);
+                }
+                else
+                {
+                    float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                    float dist = UnityEngine.Random.Range(45f, 125f);
+                    groundPt = new Vector3(Mathf.Cos(angle) * dist, UnityEngine.Random.Range(12f, 24f), 16f + Mathf.Sin(angle) * dist);
+                }
                 Vector3 skyPt = groundPt + new Vector3(
                     UnityEngine.Random.Range(-18f, 18f),
-                    UnityEngine.Random.Range(68f, 92f),
+                    UnityEngine.Random.Range(68f, 95f),
                     UnityEngine.Random.Range(-18f, 18f));
                 b.StartPosition = skyPt;
                 b.EndPosition = groundPt;

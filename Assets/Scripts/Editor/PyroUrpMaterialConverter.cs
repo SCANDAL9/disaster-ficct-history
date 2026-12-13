@@ -118,12 +118,24 @@ namespace FicctModulo236.Editor
                     }
                     else
                     {
-                        // Additive flames, sparks, fireball, glow: clip faint background alpha (<0.06) to prevent distant squares over dark smoke
+                        // Additive flames, sparks, fireball, glow: generate real alpha from grayscale on DXT1 textures
+                        // so AlphaClip discards dark background corners and eliminates distant square edges over smoke.
+                        if (mainTex != null)
+                        {
+                            string texPath = AssetDatabase.GetAssetPath(mainTex);
+                            var texImp = AssetImporter.GetAtPath(texPath) as TextureImporter;
+                            if (texImp != null && texImp.alphaSource == TextureImporterAlphaSource.FromInput && !texImp.DoesSourceTextureHaveAlpha())
+                            {
+                                texImp.alphaSource = TextureImporterAlphaSource.FromGrayScale;
+                                texImp.alphaIsTransparency = true;
+                                texImp.SaveAndReimport();
+                            }
+                        }
                         urpMat.SetFloat("_Blend", 2f); // Additive
                         urpMat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
                         urpMat.SetFloat("_DstBlend", (float)BlendMode.One);
                         urpMat.SetFloat("_AlphaClip", 1f);
-                        urpMat.SetFloat("_Cutoff", 0.06f);
+                        urpMat.SetFloat("_Cutoff", 0.08f);
                         urpMat.EnableKeyword("_ALPHATEST_ON");
                         if (urpMat.HasProperty("_SoftParticlesEnabled"))
                         {
