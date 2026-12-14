@@ -7,9 +7,9 @@ public sealed class GodzillaTailRig : MonoBehaviour
 {
     [SerializeField] Animator animator;
     [SerializeField] Transform[] joints = Array.Empty<Transform>();
-    [SerializeField, Range(1f, 30f)] float idleSwayDegrees = 8f;
-    [SerializeField, Range(1f, 40f)] float walkSwayDegrees = 17f;
-    [SerializeField, Range(1f, 45f)] float jumpSwayDegrees = 22f;
+    [SerializeField, Range(1f, 30f)] float idleSwayDegrees = 3.5f;
+    [SerializeField, Range(1f, 40f)] float walkSwayDegrees = 6.5f;
+    [SerializeField, Range(1f, 45f)] float jumpSwayDegrees = 8.5f;
 
     Quaternion[] restRotations;
 
@@ -38,16 +38,16 @@ public sealed class GodzillaTailRig : MonoBehaviour
         bool walking = state.IsName("Walk");
         bool jumping = state.IsName("Jump Attack");
         float amplitude = jumping ? jumpSwayDegrees : walking ? walkSwayDegrees : idleSwayDegrees;
-        float frequency = jumping ? 2.1f : walking ? 2.5f : .72f;
-        float liftAmplitude = jumping ? 10f : walking ? 5f : 2.5f;
+        float frequency = jumping ? 1.9f : walking ? 1.8f : .65f;
+        float liftAmplitude = jumping ? 3.0f : walking ? 1.8f : 1.0f;
 
         for (int i = 0; i < joints.Length; i++)
         {
             if (!joints[i]) continue;
             float progress = (i + 1f) / joints.Length;
-            float phase = Time.time * frequency - i * .48f;
+            float phase = Time.time * frequency - i * .42f;
             float yaw = Mathf.Sin(phase) * amplitude * progress;
-            float pitch = Mathf.Sin(phase * .72f - .3f) * liftAmplitude * progress;
+            float pitch = (Mathf.Sin(phase * .72f - .3f) * 0.5f + 0.5f) * liftAmplitude * progress;
             joints[i].localRotation = restRotations[i] * Quaternion.Euler(pitch, yaw, 0f);
         }
     }

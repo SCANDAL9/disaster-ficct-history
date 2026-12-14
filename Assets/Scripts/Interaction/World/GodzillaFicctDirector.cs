@@ -68,6 +68,7 @@ namespace FicctModulo236.Interaction
         private Light _beamAmbientLight;
         private float _beamAmbientBlend;
         private float _skyFlashAlpha;
+        private float _skyStrikeBackupTimer = 3.5f;
         private Color _stormBaseAmbient = new Color(0.20f, 0.23f, 0.29f);
         private Color _stormBaseFog = new Color(0.24f, 0.27f, 0.34f);
 
@@ -107,6 +108,10 @@ namespace FicctModulo236.Interaction
             _beamAmbientBlend = Mathf.MoveTowards(_beamAmbientBlend, targetBeam, Time.deltaTime * (firing ? 6.5f : 2.5f));
             _skyFlashAlpha = Mathf.Max(0f, _skyFlashAlpha - Time.deltaTime * 2.1f);
 
+            _skyStrikeBackupTimer -= Time.deltaTime;
+            if (_skyStrikeBackupTimer <= 0f)
+                HandleSkyLightningStrike();
+
             if (_beamAmbientLight != null)
                 _beamAmbientLight.intensity = _beamAmbientBlend * 1.15f + _skyFlashAlpha * 1.4f;
 
@@ -145,6 +150,9 @@ namespace FicctModulo236.Interaction
         private void Start()
         {
             CacheOriginalAtmosphere();
+            if (godzillaRoot != null)
+                godzillaRoot.gameObject.SetActive(true);
+
             ResolveScenePoints();
             PlaceSubmergedInLagoon();
         }
@@ -172,6 +180,9 @@ namespace FicctModulo236.Interaction
 
             var hud = FindFirstObjectByType<PlayerHUD>();
             hud?.SetHorrorAlert(false);
+
+            if (godzillaRoot != null)
+                godzillaRoot.gameObject.SetActive(true);
 
             ResolveScenePoints();
             PlaceSubmergedInLagoon();
@@ -339,8 +350,8 @@ namespace FicctModulo236.Interaction
                 yield return new WaitForSeconds(1.1f);
             }
 
-            // 5. Super-charged final atomic beam triggers full BuildingDestructionController explosion
-            Vector3 finalTarget = _moduleCenter + Vector3.up * 1.5f;
+            // 5. Super-charged final atomic beam lasts ~7.0s and sweeps procedurally across the collapse
+            Vector3 finalTarget = _moduleCenter + new Vector3(0f, 8.0f, 6.0f);
             if (beamAimMarker != null) beamAimMarker.position = finalTarget;
             sequence.TurnTowards(finalTarget);
             yield return new WaitForSeconds(0.6f);
@@ -348,13 +359,15 @@ namespace FicctModulo236.Interaction
             PlayRoarSound(0.95f);
             yield return new WaitForSeconds(3.1f);
 
-            sequence.FireBeam();
+            const float finalBeamDuration = 9.5f;
+            sequence.FireBeam(finalBeamDuration);
             PlayBeamSound();
             yield return new WaitForSeconds(0.35f);
             if (bdc != null && bdc.CurrentPhase == DestructionPhase.Intact)
                 bdc.TriggerDestruction(finalTarget, "Godzilla");
 
-            yield return new WaitForSeconds(3.2f);
+            yield return StartCoroutine(SweepFinalBuildingBeamRoutine(finalBeamDuration - 0.35f));
+            yield return new WaitForSeconds(1.0f);
             yield return StartCoroutine(HuntAndKillPlayerRoutine());
 
             sequence.PlayIdle();
@@ -404,44 +417,308 @@ namespace FicctModulo236.Interaction
                     continue;
                 }
 
-                if (dist > 28f)
+                if (dist > 62f)
                 {
-                    yield return StartCoroutine(WalkGroundedStepTowardPlayer(player.transform, walkApproachSpeed * 1.15f, 1.85f));
+                    yield return StartCoroutine(WalkGroundedStepTowardPlayer(player.transform, walkApproachSpeed * 1.25f, 3.2f));
+                    continue;
                 }
 
                 if (!_hasTriggered || player.Health.IsDead) break;
 
                 sequence.TurnTowards(player.transform.position);
-                yield return new WaitForSeconds(0.75f);
+                yield return new WaitForSeconds(0.45f);
 
                 if (beamAimMarker != null)
                     beamAimMarker.position = player.transform.position + Vector3.up * 1.1f;
 
                 sequence.ChargeEnergy();
-                yield return new WaitForSeconds(1.35f);
+                yield return new WaitForSeconds(1.45f);
 
                 if (!_hasTriggered || player.Health.IsDead) break;
 
+                // Brief telegraph lock before beam fires so player can react and dodge/drive
                 if (beamAimMarker != null)
-                    beamAimMarker.position = player.transform.position + Vector3.up * 1.1f;
+                    beamAimMarker.position = player.transform.position + Vector3.up * 1.0f;
+                yield return new WaitForSeconds(0.22f);
 
-                sequence.FireBeam();
+                if (!_hasTriggered || player.Health.IsDead) break;
+
+                const float minHuntBeamDuration = 2.4f;
+                const float maxHuntBeamDuration = 6.0f;
+                sequence.FireBeam(minHuntBeamDuration);
                 PlayBeamSound();
-                yield return new WaitForSeconds(0.32f);
-
-                if (player != null && player.Health != null && !player.Health.IsDead)
-                {
-                    if (player.IsInVehicle)
-                    {
-                        var veh = player.GetComponentInParent<EzerealDriveableVehicle>();
-                        veh?.Exit();
-                    }
-                    player.Health.TakeDamage(42f, DamageType.Explosion, godzillaRoot.position + Vector3.up * 15f, "Aliento Atómico de Godzilla");
-                }
-                yield return new WaitForSeconds(1.05f);
+                yield return StartCoroutine(SweepHuntBeamAndApplyProceduralDamageRoutine(player, minHuntBeamDuration, maxHuntBeamDuration));
+                yield return new WaitForSeconds(0.45f);
             }
 
             hud?.SetHorrorAlert(false);
+
+            if (player != null && player.Health != null && player.Health.IsDead)
+                yield return StartCoroutine(RetreatIntoFogRoutine(player.transform.position));
+        }
+
+        private IEnumerator RetreatIntoFogRoutine(Vector3 playerDeathPos)
+        {
+            if (sequence == null || godzillaRoot == null) yield break;
+
+            yield return new WaitForSeconds(0.85f);
+            sequence.Roar();
+            PlayRoarSound(0.95f);
+            yield return new WaitForSeconds(1.35f);
+
+            Vector3 cur = godzillaRoot.position;
+            Vector3 away = new Vector3(cur.x - playerDeathPos.x, 0f, cur.z - playerDeathPos.z);
+            if (away.sqrMagnitude < 4f)
+                away = -godzillaRoot.forward;
+            away.y = 0f;
+            away = away.sqrMagnitude > 0.01f ? away.normalized : new Vector3(-0.7f, 0f, -0.7f);
+
+            Vector3 retreatTarget = cur + away * 190f;
+            float turnElapsed = 0f;
+            while (turnElapsed < 1.1f && godzillaRoot != null)
+            {
+                turnElapsed += Time.deltaTime;
+                godzillaRoot.rotation = Quaternion.RotateTowards(
+                    godzillaRoot.rotation, Quaternion.LookRotation(away, Vector3.up), 110f * Time.deltaTime);
+                yield return null;
+            }
+
+            var animator = sequence.GetComponent<Animator>();
+            if (animator != null)
+            {
+                animator.speed = 0.62f;
+                animator.CrossFade(Animator.StringToHash("Walk"), 0.22f, 0, 0f);
+            }
+
+            float walkElapsed = 0f;
+            float stepTimer = 0.4f;
+            while (walkElapsed < 15f && godzillaRoot != null)
+            {
+                walkElapsed += Time.deltaTime;
+                Vector3 p = godzillaRoot.position;
+                Vector3 nextXZ = Vector3.MoveTowards(
+                    new Vector3(p.x, 0f, p.z),
+                    new Vector3(retreatTarget.x, 0f, retreatTarget.z),
+                    walkApproachSpeed * 1.15f * Time.deltaTime);
+                godzillaRoot.position = SnapToTerrain(new Vector3(nextXZ.x, p.y, nextXZ.z));
+                godzillaRoot.rotation = Quaternion.RotateTowards(
+                    godzillaRoot.rotation, Quaternion.LookRotation(away, Vector3.up), 65f * Time.deltaTime);
+
+                stepTimer -= Time.deltaTime;
+                if (stepTimer <= 0f)
+                {
+                    stepTimer = 0.85f;
+                    TriggerFootstepShake(0.45f);
+                }
+
+                if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(playerDeathPos.x, playerDeathPos.z)) >= 175f)
+                    break;
+                yield return null;
+            }
+
+            if (animator != null)
+            {
+                animator.speed = 1f;
+                animator.CrossFade(Animator.StringToHash("Idle"), 0.22f, 0, 0f);
+            }
+
+            if (godzillaRoot != null)
+                godzillaRoot.gameObject.SetActive(false);
+        }
+
+        private IEnumerator SweepFinalBuildingBeamRoutine(float duration)
+        {
+            Vector3[] waypoints =
+            {
+                _moduleCenter + new Vector3(-4.5f, 8.5f, 6.0f),
+                _moduleCenter + new Vector3(4.5f, 5.5f, 12.0f),
+                _moduleCenter + new Vector3(-2.5f, 2.5f, 18.0f),
+                _moduleCenter + new Vector3(2.0f, -1.5f, 10.0f),
+                _moduleCenter + new Vector3(0.0f, -3.5f, 16.0f)
+            };
+
+            float elapsed = 0f;
+            float soundTimer = 1.6f;
+            float fireTimer = 0.25f;
+            var vfx = FindFirstObjectByType<DestructionVfxController>();
+
+            while (elapsed < duration && _hasTriggered)
+            {
+                float u = Mathf.Clamp01(elapsed / Mathf.Max(0.1f, duration));
+                float segFloat = u * (waypoints.Length - 1);
+                int idx = Mathf.Min((int)segFloat, waypoints.Length - 2);
+                float segT = segFloat - idx;
+                Vector3 aim = Vector3.Lerp(waypoints[idx], waypoints[idx + 1], segT);
+                aim += new Vector3(Mathf.Sin(elapsed * 4.5f) * 1.4f, Mathf.Cos(elapsed * 3.7f) * 0.6f, 0f);
+
+                if (beamAimMarker != null)
+                    beamAimMarker.position = aim;
+                sequence.RotateTowardsSmooth(aim, 65f);
+
+                soundTimer -= Time.deltaTime;
+                if (soundTimer <= 0f)
+                {
+                    PlayBeamSound();
+                    soundTimer = 1.85f;
+                }
+
+                fireTimer -= Time.deltaTime;
+                if (fireTimer <= 0f)
+                {
+                    fireTimer = 0.55f;
+                    vfx?.SpawnExplosion(aim, 1.45f, false);
+                    TriggerFootstepShake(0.85f);
+                    SpawnBeamSurfaceFire(sequence.BeamOriginWorld, aim, 3.2f, 54);
+                }
+
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+        }
+
+        private IEnumerator SweepHuntBeamAndApplyProceduralDamageRoutine(FirstPersonController player, float minDuration, float maxDuration)
+        {
+            const float maxAimTrackSpeed = 7.5f;   // Escapable by lateral sprint or vehicle speed
+            const float beamDamageRadius = 2.45f;
+            const float damageTickInterval = 0.18f;
+            const float damagePerTick = 12f;
+            const float fireTrailInterval = 0.22f;
+            const float fireTrailMinSpacing = 2.2f;
+
+            float elapsed = 0f;
+            float damageTimer = 0.05f;
+            float soundTimer = 1.8f;
+            float fireTimer = 0.05f;
+            float outOfBeamMovingTimer = 0f;
+            Vector3 prevPlayerPos = player.transform.position;
+            Vector3 lastFirePos = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+
+            while (elapsed < maxDuration && _hasTriggered && sequence != null && sequence.IsFiringBeam && player != null && player.Health != null && !player.Health.IsDead)
+            {
+                float dt = Mathf.Max(0.0001f, Time.deltaTime);
+                float playerSpeed = Vector3.Distance(player.transform.position, prevPlayerPos) / dt;
+                prevPlayerPos = player.transform.position;
+
+                Vector3 desiredTarget = player.transform.position + Vector3.up * 1.0f;
+                if (beamAimMarker != null)
+                {
+                    Vector3 current = beamAimMarker.position;
+                    Vector3 toPlayer = desiredTarget - current;
+                    Vector3 flat = new Vector3(toPlayer.x, 0f, toPlayer.z);
+                    float maxStep = maxAimTrackSpeed * Time.deltaTime;
+                    if (flat.magnitude > maxStep)
+                        flat = flat.normalized * maxStep;
+                    float nextY = Mathf.MoveTowards(current.y, desiredTarget.y, maxAimTrackSpeed * 0.65f * Time.deltaTime);
+                    beamAimMarker.position = new Vector3(current.x + flat.x, nextY, current.z + flat.z);
+                    sequence.RotateTowardsSmooth(beamAimMarker.position, 85f);
+                }
+
+                soundTimer -= Time.deltaTime;
+                if (soundTimer <= 0f)
+                {
+                    PlayBeamSound();
+                    soundTimer = 1.85f;
+                }
+
+                Vector3 beamOrigin = sequence.BeamOriginWorld;
+                Vector3 beamEnd = beamAimMarker != null ? beamAimMarker.position : desiredTarget;
+                float distToBeam = DistancePointToSegment(desiredTarget, beamOrigin, beamEnd);
+
+                // Adaptive AI: keep firing continuously while player stays still or inside the beam;
+                // stop early and resume chasing if the player moves away out of the beam.
+                bool playerStationaryOrCaught = playerSpeed < 1.3f || distToBeam < 4.5f;
+                if (elapsed < maxDuration - 0.3f && playerStationaryOrCaught)
+                {
+                    sequence.ExtendBeamIfActive(0.45f);
+                    outOfBeamMovingTimer = 0f;
+                }
+                else if (elapsed >= minDuration && playerSpeed >= 2.0f && distToBeam > 4.8f)
+                {
+                    outOfBeamMovingTimer += Time.deltaTime;
+                    if (outOfBeamMovingTimer >= 0.65f)
+                    {
+                        sequence.StopBeamEarly();
+                        break;
+                    }
+                }
+
+                fireTimer -= Time.deltaTime;
+                if (fireTimer <= 0f)
+                {
+                    fireTimer = fireTrailInterval;
+                    Vector3 spawnedAt = SpawnBeamSurfaceFire(beamOrigin, beamEnd, 2.6f, 56, lastFirePos, fireTrailMinSpacing);
+                    if (spawnedAt.x > float.MinValue * 0.5f)
+                        lastFirePos = spawnedAt;
+                }
+
+                damageTimer -= Time.deltaTime;
+                if (damageTimer <= 0f)
+                {
+                    damageTimer = damageTickInterval;
+                    if (distToBeam <= beamDamageRadius)
+                    {
+                        player.Health.TakeDamage(damagePerTick, DamageType.Explosion, beamOrigin, "Aliento Atómico de Godzilla");
+                        TriggerFootstepShake(0.9f);
+                        if (player.IsInVehicle)
+                        {
+                            var veh = player.GetComponentInParent<EzerealDriveableVehicle>();
+                            var vehRb = veh != null ? veh.GetComponent<Rigidbody>() : null;
+                            if (vehRb != null)
+                            {
+                                Vector3 pushDir = (beamEnd - beamOrigin);
+                                pushDir.y = 0f;
+                                if (pushDir.sqrMagnitude > 0.01f)
+                                    vehRb.AddForce(pushDir.normalized * 1800f, ForceMode.Impulse);
+                            }
+                        }
+                    }
+                }
+
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+        }
+
+        private static float DistancePointToSegment(Vector3 p, Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
+            float lenSq = ab.sqrMagnitude;
+            if (lenSq <= 0.0001f) return Vector3.Distance(p, a);
+            float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / lenSq);
+            Vector3 closest = a + ab * t;
+            return Vector3.Distance(p, closest);
+        }
+
+        private Vector3 SpawnBeamSurfaceFire(Vector3 beamOrigin, Vector3 aimPoint, float scale, int maxHazards, Vector3? lastPos = null, float minSpacing = 0f)
+        {
+            if (InteractiveFireHazard.ActiveHazards.Count >= maxHazards)
+                return new Vector3(float.MinValue, float.MinValue, float.MinValue);
+
+            Vector3 dir = aimPoint - beamOrigin;
+            float dist = dir.magnitude;
+            if (dist < 0.5f) return new Vector3(float.MinValue, float.MinValue, float.MinValue);
+
+            Vector3 firePos = SnapToTerrain(aimPoint);
+            var hits = Physics.RaycastAll(beamOrigin, dir / dist, dist + 18f, ~0, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var col = hits[i].collider;
+                if (col == null) continue;
+                if (godzillaRoot != null && col.transform.IsChildOf(godzillaRoot)) continue;
+                if (col.GetComponentInParent<FirstPersonController>() != null) continue;
+                firePos = hits[i].point + Vector3.up * 0.05f;
+                break;
+            }
+
+            if (lastPos.HasValue && lastPos.Value.x > float.MinValue * 0.5f)
+            {
+                if (Vector3.Distance(firePos, lastPos.Value) < minSpacing)
+                    return new Vector3(float.MinValue, float.MinValue, float.MinValue);
+            }
+
+            InteractiveFireHazard.SpawnManagedFire(firePos, null, scale: scale, allowSpread: true, interval: 10f, radius: 3.8f, generation: 0, maxGeneration: 2);
+            return firePos;
         }
 
         private IEnumerator WalkGroundedStepTowardPlayer(Transform target, float speed, float duration)
@@ -626,7 +903,7 @@ namespace FicctModulo236.Interaction
             Color startFogCol = RenderSettings.fogColor;
             Color targetFogCol = new Color(0.24f, 0.27f, 0.34f);
             float startFogDen = RenderSettings.fogDensity;
-            float targetFogDen = Mathf.Max(startFogDen, 0.011f);
+            float targetFogDen = Mathf.Max(startFogDen, 0.0055f);
             RenderSettings.fog = true;
 
             float t = 0f;
@@ -663,13 +940,23 @@ namespace FicctModulo236.Interaction
             _roarClip = BuildRoarClip();
             _beamClip = BuildBeamClip();
             _stompClip = BuildStompClip();
-            _impulseSource = GetComponent<CinemachineImpulseSource>() ?? FindFirstObjectByType<CinemachineImpulseSource>();
+            _impulseSource = GetComponent<CinemachineImpulseSource>() ?? gameObject.AddComponent<CinemachineImpulseSource>();
+            _impulseSource.ImpulseDefinition.ImpulseType = CinemachineImpulseDefinition.ImpulseTypes.Uniform;
+            _impulseSource.ImpulseDefinition.ImpulseChannel = 1;
+            _impulseSource.ImpulseDefinition.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Bump;
+            _impulseSource.ImpulseDefinition.ImpulseDuration = 0.42f;
         }
 
         private void TriggerFootstepShake(float multiplier = 1f)
         {
             if (_impulseSource == null)
-                _impulseSource = FindFirstObjectByType<CinemachineImpulseSource>();
+            {
+                _impulseSource = GetComponent<CinemachineImpulseSource>() ?? gameObject.AddComponent<CinemachineImpulseSource>();
+                _impulseSource.ImpulseDefinition.ImpulseType = CinemachineImpulseDefinition.ImpulseTypes.Uniform;
+                _impulseSource.ImpulseDefinition.ImpulseChannel = 1;
+                _impulseSource.ImpulseDefinition.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Bump;
+                _impulseSource.ImpulseDefinition.ImpulseDuration = 0.42f;
+            }
 
             float camDist = Camera.main != null && godzillaRoot != null
                 ? Vector3.Distance(Camera.main.transform.position, godzillaRoot.position)
@@ -936,7 +1223,7 @@ namespace FicctModulo236.Interaction
                     _stormWeatherState.windStrength = 0.80f;
                     _stormWeatherState.lightningFrequency = 11f;
                     _stormWeatherState.fogEnabled = true;
-                    _stormWeatherState.fogDensity = 0.011f;
+                    _stormWeatherState.fogDensity = 0.0055f;
                     _stormWeatherState.fogColor = _stormBaseFog;
                     _stormWeatherState.lightIntensity = 0.35f;
                     _stormWeatherState.lightColor = new Color(0.55f, 0.64f, 0.78f);
@@ -976,8 +1263,8 @@ namespace FicctModulo236.Interaction
                     var lr = boltGo.AddComponent<LineRenderer>();
                     lr.useWorldSpace = true;
                     lr.sharedMaterial = _skyBoltMat;
-                    lr.startWidth = 2.2f;
-                    lr.endWidth = 1.2f;
+                    lr.startWidth = 2.8f;
+                    lr.endWidth = 1.6f;
                     lr.startColor = new Color(0.75f, 0.92f, 1f, 1f);
                     lr.endColor = new Color(0.25f, 0.68f, 1f, 0.9f);
 
@@ -998,6 +1285,7 @@ namespace FicctModulo236.Interaction
         {
             if (!_hasTriggered) return;
             _skyFlashAlpha = 1.0f;
+            _skyStrikeBackupTimer = UnityEngine.Random.Range(4.5f, 8.0f);
             if (_skyBolts == null) return;
 
             Transform camTr = Camera.main != null ? Camera.main.transform : null;
@@ -1005,6 +1293,8 @@ namespace FicctModulo236.Interaction
             {
                 var b = _skyBolts[i];
                 if (b == null) continue;
+                var lr = b.GetComponent<LineRenderer>();
+                if (lr != null) lr.enabled = true;
                 Vector3 groundPt;
                 if (camTr != null)
                 {
@@ -1013,10 +1303,10 @@ namespace FicctModulo236.Interaction
                     if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
                     fwd.Normalize();
                     Vector3 right = Vector3.Cross(Vector3.up, fwd);
-                    float dist = UnityEngine.Random.Range(55f, 125f);
-                    float side = UnityEngine.Random.Range(-55f, 55f);
+                    float dist = UnityEngine.Random.Range(45f, 95f);
+                    float side = UnityEngine.Random.Range(-45f, 45f);
                     groundPt = camTr.position + fwd * dist + right * side;
-                    groundPt.y = UnityEngine.Random.Range(8f, 22f);
+                    groundPt.y = UnityEngine.Random.Range(8f, 20f);
                 }
                 else
                 {

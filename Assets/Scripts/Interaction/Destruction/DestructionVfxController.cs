@@ -19,7 +19,18 @@ namespace FicctModulo236.Destruction
 
         private void Awake()
         {
+            CleanupOrphanedChildren();
             EnsureMaterials();
+        }
+
+        private void CleanupOrphanedChildren()
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i);
+                if (child != null && (child.name.StartsWith("VFX_") || child.name == "TempDestructionSfx"))
+                    Destroy(child.gameObject);
+            }
         }
 
         private void EnsureMaterials()

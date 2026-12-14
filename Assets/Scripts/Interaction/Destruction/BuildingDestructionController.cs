@@ -99,12 +99,19 @@ namespace FicctModulo236.Destruction
             _audio.PlayExplosion(worldPoint, 0.9f, UnityEngine.Random.Range(0.85f, 1.1f));
             _debris.SpawnFloorCollapseDebris(2, worldPoint, new Vector3(radius * 0.4f, 1.5f, radius * 0.4f), worldPoint, force);
             ApplyExplosionDamage(worldPoint, Mathf.Max(8f, radius), defaultExplosionMaxDamage);
-            if (InteractiveFireHazard.ActiveHazards.Count < 28)
+            if (InteractiveFireHazard.ActiveHazards.Count < 52)
             {
-                Vector3 firePos = worldPoint;
-                if (Physics.Raycast(worldPoint + Vector3.up * 1.5f, Vector3.down, out RaycastHit gHit, 12f, ~0, QueryTriggerInteraction.Ignore))
-                    firePos = gHit.point + Vector3.up * 0.05f;
-                InteractiveFireHazard.SpawnManagedFire(firePos, null, scale: 2.6f, allowSpread: true, interval: 11f, radius: 4.0f, generation: 0, maxGeneration: 2);
+                int fireCount = 3;
+                for (int i = 0; i < fireCount && InteractiveFireHazard.ActiveHazards.Count < 52; i++)
+                {
+                    Vector2 jitter = i == 0 ? Vector2.zero : UnityEngine.Random.insideUnitCircle * Mathf.Clamp(radius * 0.45f, 1.5f, 4.5f);
+                    Vector3 sample = worldPoint + new Vector3(jitter.x, 1.5f, jitter.y);
+                    Vector3 firePos = worldPoint + new Vector3(jitter.x, 0f, jitter.y);
+                    if (Physics.Raycast(sample, Vector3.down, out RaycastHit gHit, 14f, ~0, QueryTriggerInteraction.Ignore))
+                        firePos = gHit.point + Vector3.up * 0.05f;
+                    float fireScale = i == 0 ? 3.3f : UnityEngine.Random.Range(2.5f, 3.1f);
+                    InteractiveFireHazard.SpawnManagedFire(firePos, null, scale: fireScale, allowSpread: true, interval: 10f, radius: 4.5f, generation: 0, maxGeneration: 2);
+                }
             }
             GenerateCameraShake(0.6f);
         }

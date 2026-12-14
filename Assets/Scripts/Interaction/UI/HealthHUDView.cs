@@ -13,6 +13,7 @@ namespace FicctModulo236.Interaction
     {
         private readonly Transform _canvasRoot;
         private readonly Action _onRestartRequested;
+        private readonly Action _onQuitRequested;
 
         private PlayerHealth _boundHealth;
 
@@ -44,10 +45,11 @@ namespace FicctModulo236.Interaction
 
         public bool IsDeathVisible => _deathPanel != null && _deathPanel.gameObject.activeSelf;
 
-        public HealthHUDView(Transform canvasRoot, Action onRestartRequested)
+        public HealthHUDView(Transform canvasRoot, Action onRestartRequested, Action onQuitRequested = null)
         {
             _canvasRoot = canvasRoot;
             _onRestartRequested = onRestartRequested;
+            _onQuitRequested = onQuitRequested;
             BuildVignette();
             BuildHealthBar();
             BuildDeathOverlay();
@@ -93,7 +95,7 @@ namespace FicctModulo236.Interaction
             if (_boundHealth != null && _boundHealth.IsCritical)
                 criticalPulse = 0.14f + 0.10f * Mathf.Sin(Time.unscaledTime * 5.2f);
             else if (_boundHealth != null && _boundHealth.IsDead)
-                criticalPulse = 0.35f;
+                criticalPulse = 0.08f;
 
             float horrorFlicker = 0f;
             if (_horrorAlertActive && (_boundHealth == null || !_boundHealth.IsDead))
@@ -271,15 +273,18 @@ namespace FicctModulo236.Interaction
 
         private void BuildDeathOverlay()
         {
+            // Subtle transparent reddish tint (no blur, leaves live 3rd-person scene & Godzilla retreating visible)
             _deathDimmer = new GameObject("DeathDimmer").AddComponent<Image>();
             _deathDimmer.transform.SetParent(_canvasRoot, false);
-            _deathDimmer.color = new Color(0.12f, 0.02f, 0.02f, 0.78f);
+            _deathDimmer.color = new Color(0.28f, 0.02f, 0.03f, 0.18f);
+            _deathDimmer.raycastTarget = true;
             var dRt = _deathDimmer.rectTransform;
             dRt.anchorMin = Vector2.zero;
             dRt.anchorMax = Vector2.one;
             dRt.offsetMin = Vector2.zero;
             dRt.offsetMax = Vector2.zero;
 
+            // Transparent container leaving the center clear so the fallen body is visible
             _deathPanel = CanvasHUDBuilder.CreatePanel(
                 _deathDimmer.transform,
                 "DeathPanel",
@@ -287,48 +292,102 @@ namespace FicctModulo236.Interaction
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
-                new Vector2(440f, 220f),
-                FicctUITheme.DialogBackground,
-                CanvasHUDBuilder.GetRoundedPanelSprite());
+                new Vector2(720f, 520f),
+                Color.clear);
+            _deathPanel.raycastTarget = false;
 
             var title = CanvasHUDBuilder.CreateText(
                 _deathPanel.transform,
                 "DeathTitle",
-                new Vector2(0f, 0.58f),
-                new Vector2(1f, 0.92f),
-                new Vector2(16f, 0f),
-                new Vector2(-16f, 0f),
-                28,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(-280f, 149f),
+                new Vector2(280f, 221f),
+                38,
                 TextAnchor.MiddleCenter,
-                CriticalColor,
+                new Color(0.96f, 0.24f, 0.24f, 0.96f),
                 FontStyle.Bold);
             title.text = "HAS MUERTO";
+            title.verticalOverflow = VerticalWrapMode.Overflow;
+            title.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var titleShadow = title.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            titleShadow.effectDistance = new Vector2(2f, -2f);
+
+            var divider = CanvasHUDBuilder.CreatePanel(
+                _deathPanel.transform,
+                "DeathDivider",
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 148f),
+                new Vector2(360f, 2f),
+                new Color(0.92f, 0.26f, 0.26f, 0.70f),
+                CanvasHUDBuilder.GetGradientLineSprite());
+            divider.raycastTarget = false;
 
             _deathCauseText = CanvasHUDBuilder.CreateText(
                 _deathPanel.transform,
                 "DeathCause",
-                new Vector2(0f, 0.36f),
-                new Vector2(1f, 0.58f),
-                new Vector2(18f, 0f),
-                new Vector2(-18f, 0f),
-                15,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(-310f, 94f),
+                new Vector2(310f, 142f),
+                17,
                 TextAnchor.MiddleCenter,
-                FicctUITheme.TextSecondary,
+                new Color(0.92f, 0.94f, 0.97f, 0.92f),
                 FontStyle.Normal);
+            _deathCauseText.verticalOverflow = VerticalWrapMode.Overflow;
             _deathCauseText.text = "Causa: Impacto fatal";
+            var causeShadow = _deathCauseText.gameObject.AddComponent<Shadow>();
+            causeShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            causeShadow.effectDistance = new Vector2(1.5f, -1.5f);
 
-            var btn = CanvasHUDBuilder.CreateButton(
+            // Same button styling as Pause Menu: Left = REINICIAR | Right = SALIR
+            var restartBtn = CanvasHUDBuilder.CreateButton(
                 _deathPanel.transform,
                 "RestartBtn",
-                new Vector2(0.5f, 0f),
-                new Vector2(0.5f, 0f),
-                new Vector2(0.5f, 0f),
-                new Vector2(0f, 30f),
-                new Vector2(270f, 44f),
-                FicctUITheme.AccentPrimary,
-                "REINICIAR PARTIDA  [R]",
-                14);
-            btn.onClick.AddListener(() => _onRestartRequested?.Invoke());
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(-132f, -185f),
+                new Vector2(220f, 58f),
+                new Color(0.24f, 0.08f, 0.10f, 0.94f),
+                "<b>REINICIAR</b>",
+                18,
+                CanvasHUDBuilder.GetRoundedButtonSprite());
+            var restartOutline = restartBtn.gameObject.GetComponent<Outline>() ?? restartBtn.gameObject.AddComponent<Outline>();
+            restartOutline.effectColor = new Color(0.92f, 0.32f, 0.34f, 0.85f);
+            restartOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            restartBtn.onClick.AddListener(() => _onRestartRequested?.Invoke());
+
+            var quitBtn = CanvasHUDBuilder.CreateButton(
+                _deathPanel.transform,
+                "QuitBtn",
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(132f, -185f),
+                new Vector2(220f, 58f),
+                new Color(0.11f, 0.13f, 0.18f, 0.94f),
+                "<b>SALIR</b>",
+                18,
+                CanvasHUDBuilder.GetRoundedButtonSprite());
+            var quitOutline = quitBtn.gameObject.GetComponent<Outline>() ?? quitBtn.gameObject.AddComponent<Outline>();
+            quitOutline.effectColor = new Color(0.62f, 0.68f, 0.78f, 0.80f);
+            quitOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            quitBtn.onClick.AddListener(() =>
+            {
+                if (_onQuitRequested != null) _onQuitRequested.Invoke();
+                else
+                {
+#if UNITY_EDITOR
+                    UnityEditor.EditorApplication.isPlaying = false;
+#else
+                    Application.Quit();
+#endif
+                }
+            });
 
             _deathDimmer.gameObject.SetActive(false);
             _deathPanel.gameObject.SetActive(false);

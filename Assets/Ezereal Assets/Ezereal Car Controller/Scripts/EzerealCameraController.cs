@@ -18,6 +18,8 @@ namespace Ezereal
 
         private float _lastLookTime;
         private CinemachineOrbitalFollow _activeOrbital;
+        private Rigidbody _vehicleRb;
+        private bool _orbitedWhileMoving;
 
         public CameraViews CurrentCameraView => currentCameraView;
 
@@ -30,6 +32,10 @@ namespace Ezereal
 
         private void OnEnable()
         {
+            _vehicleRb = GetComponentInParent<Rigidbody>();
+            if (_vehicleRb == null && transform.parent != null)
+                _vehicleRb = transform.parent.GetComponentInChildren<Rigidbody>(true);
+            _orbitedWhileMoving = false;
             ResolveCameras();
             ConfigureCameraModes();
             SetCameraView(currentCameraView);
@@ -97,9 +103,16 @@ namespace Ezereal
                 lookInput = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 15f;
             }
 
+            if (_vehicleRb == null) _vehicleRb = GetComponentInParent<Rigidbody>();
+            float speed = _vehicleRb != null ? _vehicleRb.linearVelocity.magnitude : 0f;
+            if (speed < 0.4f)
+                _orbitedWhileMoving = false;
+
             if (lookInput.sqrMagnitude > 0.005f)
             {
                 _lastLookTime = Time.time;
+                if (speed >= 0.6f)
+                    _orbitedWhileMoving = true;
                 _activeOrbital.HorizontalAxis.Value += lookInput.x * mouseSensitivity;
                 _activeOrbital.VerticalAxis.Value = Mathf.Clamp(
                     _activeOrbital.VerticalAxis.Value - lookInput.y * mouseSensitivity,
@@ -107,9 +120,9 @@ namespace Ezereal
                     maxPitch
                 );
             }
-            else if (Time.time - _lastLookTime > recenterDelay)
+            else if (speed >= 0.6f && !_orbitedWhileMoving && Time.time - _lastLookTime > recenterDelay)
             {
-                // Smoothly recenter horizontal heading directly behind vehicle (0 in LockToTargetWithWorldUp)
+                // Smoothly recenter behind vehicle only when driving and user hasn't rotated camera while moving
                 _activeOrbital.HorizontalAxis.Value = Mathf.Lerp(
                     _activeOrbital.HorizontalAxis.Value,
                     0f,

@@ -39,6 +39,8 @@ namespace FicctModulo236.Interaction
         private Camera _cam;
         private Light _flashlight;
         private bool _inVehicle;
+        private float _crouchPoseBlend;
+        private float _deathPoseBlend;
 
         public Camera PlayerCamera => _view != null ? _view.PlayerCamera : (_cam != null ? _cam : (_cam = GetComponentInChildren<Camera>(true)));
         public bool IsThirdPerson => _view != null && _view.IsThirdPerson;
@@ -102,9 +104,11 @@ namespace FicctModulo236.Interaction
             if (characterBody != null)
             {
                 characterBody.SetActive(seated || IsThirdPerson);
-                var anim = characterBody.GetComponentInChildren<Animator>();
+                var anim = characterBody.GetComponentInChildren<Animator>(true);
                 bool isHumanoid = anim != null && anim.isHuman;
-                characterBody.transform.localPosition = (seated && !isHumanoid) ? new Vector3(0f, -0.85f, 0f) : Vector3.zero;
+                characterBody.transform.localPosition = seated
+                    ? (isHumanoid ? new Vector3(0f, 0.16f, -0.08f) : new Vector3(0f, -0.85f, 0f))
+                    : Vector3.zero;
                 characterBody.transform.localRotation = Quaternion.identity;
 
                 if (anim != null)
@@ -112,11 +116,14 @@ namespace FicctModulo236.Interaction
                     if (seated)
                     {
                         anim.SetFloat("Speed", 0f);
-                        anim.enabled = false;
+                        anim.enabled = true;
+                        anim.speed = 0f;
+                        anim.Update(0f);
                     }
                     else
                     {
                         anim.enabled = true;
+                        anim.speed = 1f;
                     }
                 }
             }
@@ -130,32 +137,8 @@ namespace FicctModulo236.Interaction
                 if (characterBody != null)
                 {
                     var anim = characterBody.GetComponentInChildren<Animator>(true);
-                    if (anim != null)
-                    {
-                        anim.enabled = true;
-                        if (anim.isHuman)
-                        {
-                            var lUL = anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
-                            var rUL = anim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-                            var lLL = anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
-                            var rLL = anim.GetBoneTransform(HumanBodyBones.RightLowerLeg);
-                            if (rUL != null) rUL.localRotation = Quaternion.Euler(0.30f, 0.01f, 2.03f);
-                            if (lUL != null) lUL.localRotation = Quaternion.Euler(359.70f, 179.99f, 182.03f);
-                            if (rLL != null) rLL.localRotation = Quaternion.Euler(3.90f, 0f, 0f);
-                            if (lLL != null) lLL.localRotation = Quaternion.Euler(3.90f, 0f, 0f);
-
-                            var lUA = anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-                            var rUA = anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
-                            var lLA = anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
-                            var rLA = anim.GetBoneTransform(HumanBodyBones.RightLowerArm);
-                            if (lUA != null) lUA.localRotation = new Quaternion(0.17870995f, 0.027966414f, 0.90344393f, 0.38867685f);
-                            if (rUA != null) rUA.localRotation = new Quaternion(0.17870995f, 0.027966414f, 0.90344393f, 0.38867685f);
-                            if (lLA != null) lLA.localRotation = new Quaternion(0.37416065f, 0f, 0f, 0.92736393f);
-                            if (rLA != null) rLA.localRotation = new Quaternion(0.37416065f, 0f, 0f, 0.92736393f);
-
-                            anim.Rebind();
-                        }
-                    }
+                    if (anim != null && anim.isHuman)
+                        anim.Rebind();
                 }
 
                 if (leftLeg != null) leftLeg.localRotation = Quaternion.identity;
@@ -170,55 +153,127 @@ namespace FicctModulo236.Interaction
             if (_inVehicle)
             {
                 ApplyVehicleSeatedBones();
+                return;
             }
-            else if (_locomotion != null && characterBody != null && characterBody.activeSelf)
+
+            if (characterBody == null || !characterBody.activeSelf) return;
+
+            if (_health != null && _health.IsDead)
             {
-                float k = _locomotion.KnockdownBlend;
-                if (k > 0.01f)
-                {
-                    // Lay the character body prone on the ground during hard-fall knockdown
-                    characterBody.transform.localRotation = Quaternion.Slerp(
-                        Quaternion.identity,
-                        Quaternion.Euler(82f, 0f, _locomotion.FallRollDegrees * 0.45f),
-                        k);
-                    characterBody.transform.localPosition = Vector3.Lerp(
-                        Vector3.zero,
-                        new Vector3(0f, 0.14f, -0.35f),
-                        k);
-                }
-                else
-                {
-                    characterBody.transform.localPosition = Vector3.zero;
-                    characterBody.transform.localRotation = Quaternion.identity;
-                }
+                _deathPoseBlend = Mathf.MoveTowards(_deathPoseBlend, 1f, Time.deltaTime * 2.4f);
+                ApplyDeathPose(_deathPoseBlend);
+                return;
             }
+
+            _deathPoseBlend = 0f;
+            if (_locomotion == null) return;
+
+            float k = _locomotion.KnockdownBlend;
+            if (k > 0.01f)
+            {
+                // Lay the character body prone on the ground during hard-fall knockdown
+                characterBody.transform.localRotation = Quaternion.Slerp(
+                    Quaternion.identity,
+                    Quaternion.Euler(82f, 0f, _locomotion.FallRollDegrees * 0.45f),
+                    k);
+                characterBody.transform.localPosition = Vector3.Lerp(
+                    Vector3.zero,
+                    new Vector3(0f, 0.14f, -0.35f),
+                    k);
+                return;
+            }
+
+            _crouchPoseBlend = Mathf.MoveTowards(_crouchPoseBlend, _locomotion.IsCrouching ? 1f : 0f, Time.deltaTime * 10f);
+            if (_crouchPoseBlend > 0.01f)
+            {
+                characterBody.transform.localPosition = new Vector3(0f, -0.42f * _crouchPoseBlend, 0f);
+                characterBody.transform.localRotation = Quaternion.identity;
+                ApplyCrouchBones(_crouchPoseBlend);
+            }
+            else
+            {
+                characterBody.transform.localPosition = Vector3.zero;
+                characterBody.transform.localRotation = Quaternion.identity;
+            }
+        }
+
+        private void RotateBoneInBodySpace(Transform bone, Vector3 bodyEuler)
+        {
+            if (bone == null || characterBody == null) return;
+            Quaternion delta = Quaternion.AngleAxis(bodyEuler.y, characterBody.transform.up)
+                             * Quaternion.AngleAxis(bodyEuler.x, characterBody.transform.right)
+                             * Quaternion.AngleAxis(bodyEuler.z, characterBody.transform.forward);
+            bone.rotation = delta * bone.rotation;
+        }
+
+        private void ApplyDeathPose(float d)
+        {
+            if (characterBody == null) return;
+            characterBody.transform.localPosition = Vector3.Lerp(Vector3.zero, new Vector3(0f, 0.16f, 0.35f), d);
+            characterBody.transform.localRotation = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-86f, 12f, 18f), d);
+
+            var anim = characterBody.GetComponentInChildren<Animator>(true);
+            if (anim == null || !anim.isHuman) return;
+
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.Spine), new Vector3(8f, 6f, -8f) * d);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.Chest), new Vector3(6f, 4f, -4f) * d);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.Head), new Vector3(18f, -24f, 22f) * d);
+
+            // Sprawled relaxed arms resting on the ground (not stiffly raised)
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftUpperArm), new Vector3(-18f, 0f, -52f) * d);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftLowerArm), new Vector3(-25f, 0f, -15f) * d);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightUpperArm), new Vector3(-12f, 0f, 44f) * d);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightLowerArm), new Vector3(-32f, 0f, 12f) * d);
+
+            // Relaxed slightly bent knees
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg), new Vector3(-18f, -10f, -8f) * d);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg), new Vector3(28f, 0f, 0f) * d);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightUpperLeg), new Vector3(-8f, 12f, 10f) * d);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightLowerLeg), new Vector3(14f, 0f, 0f) * d);
+        }
+
+        private void ApplyCrouchBones(float c)
+        {
+            var anim = characterBody != null ? characterBody.GetComponentInChildren<Animator>(true) : null;
+            if (anim == null || !anim.isHuman) return;
+
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.Spine), new Vector3(22f, 0f, 0f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.Chest), new Vector3(14f, 0f, 0f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.Head), new Vector3(-24f, 0f, 0f) * c);
+
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg), new Vector3(-62f, 0f, -6f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightUpperLeg), new Vector3(-62f, 0f, 6f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg), new Vector3(88f, 0f, 0f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightLowerLeg), new Vector3(88f, 0f, 0f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftFoot), new Vector3(-24f, 0f, 0f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightFoot), new Vector3(-24f, 0f, 0f) * c);
+
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftUpperArm), new Vector3(-18f, 0f, -8f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightUpperArm), new Vector3(-18f, 0f, 8f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftLowerArm), new Vector3(-32f, 0f, 0f) * c);
+            RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightLowerArm), new Vector3(-32f, 0f, 0f) * c);
         }
 
         private void ApplyVehicleSeatedBones()
         {
             if (characterBody == null) return;
-            var anim = characterBody.GetComponentInChildren<Animator>();
+            var anim = characterBody.GetComponentInChildren<Animator>(true);
             if (anim != null && anim.isHuman)
             {
-                var lUL = anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
-                var rUL = anim.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-                var lLL = anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
-                var rLL = anim.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.Spine), new Vector3(-8f, 0f, 0f));
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.Chest), new Vector3(-4f, 0f, 0f));
 
-                if (rUL != null) rUL.localRotation = Quaternion.Euler(-75f, 0f, 0f);
-                if (lUL != null) lUL.localRotation = Quaternion.Euler(0f, 180f, 180f) * Quaternion.Euler(-75f, 0f, 0f);
-                if (rLL != null) rLL.localRotation = Quaternion.Euler(85f, 0f, 0f);
-                if (lLL != null) lLL.localRotation = Quaternion.Euler(85f, 0f, 0f);
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg), new Vector3(-88f, 0f, -4f));
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightUpperLeg), new Vector3(-88f, 0f, 4f));
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg), new Vector3(108f, 0f, 0f));
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightLowerLeg), new Vector3(108f, 0f, 0f));
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftFoot), new Vector3(-10f, 0f, 0f));
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightFoot), new Vector3(-10f, 0f, 0f));
 
-                var lUA = anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-                var rUA = anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
-                var lLA = anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
-                var rLA = anim.GetBoneTransform(HumanBodyBones.RightLowerArm);
-
-                if (rUA != null) rUA.localRotation = Quaternion.Euler(-20f, 10f, 65f);
-                if (rLA != null) rLA.localRotation = Quaternion.Euler(50f, 0f, 0f);
-                if (lUA != null) lUA.localRotation = Quaternion.Euler(-20f, -10f, 65f);
-                if (lLA != null) lLA.localRotation = Quaternion.Euler(50f, 0f, 0f);
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftUpperArm), new Vector3(-52f, 18f, -6f));
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightUpperArm), new Vector3(-52f, -18f, 6f));
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.LeftLowerArm), new Vector3(-42f, 12f, 0f));
+                RotateBoneInBodySpace(anim.GetBoneTransform(HumanBodyBones.RightLowerArm), new Vector3(-42f, -12f, 0f));
             }
             else
             {
@@ -253,6 +308,7 @@ namespace FicctModulo236.Interaction
             _interaction = GetComponent<PlayerInteraction>();
             _hud = GetComponent<PlayerHUD>();
             _inventory = GetComponent<PlayerInventory>() ?? gameObject.AddComponent<PlayerInventory>();
+            Time.timeScale = 1f;
             _health = GetComponent<PlayerHealth>() ?? gameObject.AddComponent<PlayerHealth>();
             _equippedTools = GetComponent<EquippedToolController>() ?? gameObject.AddComponent<EquippedToolController>();
             _equippedTools.Initialize(this, _inventory);
@@ -277,8 +333,11 @@ namespace FicctModulo236.Interaction
 
             foreach (var cmCam in FindObjectsByType<Unity.Cinemachine.CinemachineCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (cmCam != null && cmCam.GetComponent<Unity.Cinemachine.CinemachineImpulseListener>() == null)
-                    cmCam.gameObject.AddComponent<Unity.Cinemachine.CinemachineImpulseListener>();
+                if (cmCam == null) continue;
+                var listener = cmCam.GetComponent<Unity.Cinemachine.CinemachineImpulseListener>()
+                    ?? cmCam.gameObject.AddComponent<Unity.Cinemachine.CinemachineImpulseListener>();
+                if (listener.ChannelMask == 0) listener.ChannelMask = 1;
+                if (listener.Gain <= 0.001f) listener.Gain = 1f;
             }
 
             _locomotion.Initialize(_controller, characterBody, leftArm, rightArm, leftLeg, rightLeg);
@@ -322,8 +381,21 @@ namespace FicctModulo236.Interaction
 
             if (_health != null && _health.IsDead)
             {
+                _view?.UpdateCamera(1.6f, 0f, true, _deathPoseBlend, 0f);
                 if (input.Respawn)
                     RestartMatch();
+                return;
+            }
+
+            if (_health != null && transform.position.y < -18f)
+            {
+                if (_inVehicle)
+                {
+                    var vehicle = GetComponentInParent<EzerealDriveableVehicle>();
+                    if (vehicle != null) vehicle.Exit();
+                    else SetInVehicle(false, null);
+                }
+                _health.TakeDamage(9999f, DamageType.Generic, transform.position, "Caída fuera del mapa");
                 return;
             }
 
@@ -385,7 +457,8 @@ namespace FicctModulo236.Interaction
                     _locomotion.WalkCycle,
                     _locomotion.IsGrounded,
                     _locomotion.KnockdownBlend,
-                    _locomotion.FallRollDegrees);
+                    _locomotion.FallRollDegrees,
+                    _crouchPoseBlend);
             }
 
             bool isKnockedDown = _locomotion != null && _locomotion.IsKnockedDown;
@@ -648,6 +721,7 @@ namespace FicctModulo236.Interaction
 
         private void HandlePlayerDied()
         {
+            Time.timeScale = 1f;
             if (_alligatorCarry != null && _alligatorCarry.IsCarrying)
                 _alligatorCarry.DropAt(transform.position + transform.forward * 1.0f);
             if (_inVehicle)
@@ -657,17 +731,53 @@ namespace FicctModulo236.Interaction
                 else SetInVehicle(false, null);
             }
             if (_interaction != null) _interaction.ClearPrompt();
-            if (_view != null) _view.SetCursorLock(false);
+
+            _deathPoseBlend = 0f;
+            if (_view != null)
+            {
+                if (!_view.IsThirdPerson)
+                    _view.SetPerspective(true);
+                _view.Pitch = 28f;
+                _view.SetCursorLock(false);
+            }
+            if (characterBody != null)
+            {
+                characterBody.SetActive(true);
+                var anim = characterBody.GetComponentInChildren<Animator>(true);
+                if (anim != null)
+                {
+                    anim.SetFloat("Speed", 0f);
+                    anim.enabled = true;
+                    anim.speed = 0f;
+                    anim.Update(0f);
+                }
+            }
         }
 
         public void RestartMatch()
         {
+            Time.timeScale = 1f;
+            _deathPoseBlend = 0f;
+            _crouchPoseBlend = 0f;
             _alligatorCarry?.ClearCarriedForReset();
             if (_inVehicle)
             {
                 var vehicle = GetComponentInParent<EzerealDriveableVehicle>();
                 if (vehicle != null) vehicle.Exit();
                 else SetInVehicle(false, null);
+            }
+            if (characterBody != null)
+            {
+                characterBody.transform.localPosition = Vector3.zero;
+                characterBody.transform.localRotation = Quaternion.identity;
+                var anim = characterBody.GetComponentInChildren<Animator>(true);
+                if (anim != null)
+                {
+                    anim.enabled = true;
+                    anim.speed = 1f;
+                    anim.Rebind();
+                }
+                characterBody.SetActive(IsThirdPerson);
             }
             _health?.ResetHealth();
             var ctrl = FicctModulo236.Destruction.BuildingDestructionController.Instance;

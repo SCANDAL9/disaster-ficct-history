@@ -57,7 +57,9 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
     float gestureWeight;
     float glow;
     float desiredGlow;
+    float chargeWave;
     float beamTimeRemaining;
+    bool beamStopRequested;
     bool jumping;
     float jumpElapsed;
     Vector3 jumpStart;
@@ -71,11 +73,19 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
     Material beamCoreMat;
     LightningBoltScript[] beamLightningArcs;
     Material beamLightningMat;
+    Renderer[] dorsalPlateRenderers;
+    Material[] dorsalPlateMaterials;
+    Light[] dorsalPlateLights;
+    Renderer[] eyeGlowRenderers;
+    Material eyeGlowMat;
+    Light eyeGlowLight;
+    bool dorsalAndEyeRigBuilt;
 
     public float LandingTimeSeconds => jumpClip ? jumpClip.length : landingTimeSeconds;
     public bool IsJumping => jumping;
     public bool IsActionRunning => activeRoutine != null;
     public bool IsFiringBeam => beamTimeRemaining > 0f && beam != null && beam.enabled;
+    public Vector3 BeamOriginWorld => mouth ? mouth.position : (head ? head.position : transform.position + Vector3.up * 15f);
 
     public void SetBeamTarget(Transform target) => beamTarget = target;
     public void SetMouth(Transform mouthOrigin) => mouth = mouthOrigin;
@@ -95,6 +105,22 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         rightLowerArm = Bone(HumanBodyBones.RightLowerArm);
         if (!mouth) mouth = head;
         propertyBlock = new MaterialPropertyBlock();
+        if (emissiveRenderers == null || emissiveRenderers.Length == 0)
+            emissiveRenderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        if (emissiveRenderers != null)
+        {
+            foreach (var r in emissiveRenderers)
+            {
+                if (!r) continue;
+                foreach (var mat in r.sharedMaterials)
+                {
+                    if (!mat) continue;
+                    mat.EnableKeyword("_EMISSION");
+                    if (mat.HasProperty("_EmissionColor") && mat.GetColor("_EmissionColor") == Color.black)
+                        mat.SetColor("_EmissionColor", Color.black);
+                }
+            }
+        }
         if (jumpClip) landingTimeSeconds = jumpClip.length;
     }
 
@@ -135,10 +161,11 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         }
 
         glow = Mathf.MoveTowards(glow, desiredGlow, Time.deltaTime * 3.5f);
+        UpdateDorsalAndEyeGlowVisuals();
         if (dorsalGlow) dorsalGlow.intensity = glow * 7.5f;
         if (emissiveRenderers != null)
         {
-            Color emission = Color.Lerp(new Color(.03f, .05f, .08f), energyColor * 3f, glow);
+            Color emission = Color.Lerp(Color.black, energyColor * 4.5f, glow);
             foreach (var renderer in emissiveRenderers)
             {
                 if (!renderer) continue;
@@ -223,6 +250,30 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         StartAction(TurnRoutine(worldPosition));
     }
 
+    /// <summary>
+    /// Smoothly rotates Godzilla on the horizontal plane without cancelling active actions/beams.
+    /// </summary>
+    public void RotateTowardsSmooth(Vector3 worldPosition, float maxDegreesPerSec = 95f)
+    {
+        Vector3 dir = worldPosition - transform.position;
+        dir.y = 0f;
+        if (dir.sqrMagnitude <= 0.001f) return;
+        Quaternion targetRot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, maxDegreesPerSec * Time.deltaTime);
+    }
+
+    public void ExtendBeamIfActive(float minRemainingSeconds)
+    {
+        if (IsFiringBeam && !beamStopRequested)
+            beamTimeRemaining = Mathf.Max(beamTimeRemaining, minRemainingSeconds);
+    }
+
+    public void StopBeamEarly()
+    {
+        beamStopRequested = true;
+        beamTimeRemaining = 0f;
+    }
+
     public void Roar()
     {
         StopAction();
@@ -237,7 +288,9 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         activeRoutine = StartCoroutine(ChargeRoutine(2.1f));
     }
 
-    public void FireBeam()
+    public void FireBeam() => FireBeam(1.2f);
+
+    public void FireBeam(float duration)
     {
         if (!beamTarget)
         {
@@ -246,7 +299,7 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
         }
         StopAction();
         PlayState(idleState, .18f);
-        activeRoutine = StartCoroutine(BeamRoutine(1.2f));
+        activeRoutine = StartCoroutine(BeamRoutine(Mathf.Max(0.2f, duration)));
     }
 
     /// <summary>Plays the imported jump unchanged and moves the actor to the roof marker.</summary>
@@ -456,15 +509,19 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
 
     IEnumerator ChargeRoutine(float duration)
     {
+        EnsureDorsalAndEyeGlowRig();
         gesture = Gesture.Charge;
         desiredGlow = 1f;
+        chargeWave = 0f;
         float t = 0f;
         while (t < duration)
         {
             t += Time.deltaTime;
+            chargeWave = Mathf.Clamp01(t / Mathf.Max(0.1f, duration));
             gestureWeight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / .7f));
             yield return null;
         }
+        chargeWave = 1f;
         gestureWeight = 1f;
         activeRoutine = null;
     }
@@ -472,35 +529,176 @@ public sealed class GodzillaDemoSequence : MonoBehaviour
     IEnumerator BeamRoutine(float duration)
     {
         EnsureKamehamehaVisuals();
+        EnsureDorsalAndEyeGlowRig();
         gesture = Gesture.Beam;
         desiredGlow = 1f;
+        chargeWave = 1f;
         gestureWeight = 1f;
+        beamStopRequested = false;
         beamTimeRemaining = duration;
         if (beam) beam.enabled = true;
         if (beamCore) beamCore.enabled = true;
         if (beamMouthLight) beamMouthLight.enabled = true;
         if (beamImpactLight) beamImpactLight.enabled = true;
         SetBeamLightningActive(true);
-        float t = 0f;
-        while (t < duration)
+        while (beamTimeRemaining > 0f && !beamStopRequested)
         {
-            t += Time.deltaTime;
             yield return null;
         }
+        beamTimeRemaining = 0f;
         if (beam) beam.enabled = false;
         if (beamCore) beamCore.enabled = false;
         if (beamMouthLight) beamMouthLight.enabled = false;
         if (beamImpactLight) beamImpactLight.enabled = false;
         SetBeamLightningActive(false);
-        SetBeamLightningActive(false);
         if (animator) animator.speed = 1f;
-        if (beamCore) beamCore.enabled = false;
-        if (beamMouthLight) beamMouthLight.enabled = false;
-        if (beamImpactLight) beamImpactLight.enabled = false;
         gestureWeight = 0f;
         gesture = Gesture.None;
         desiredGlow = 0f;
+        chargeWave = 0f;
         activeRoutine = null;
+    }
+
+    void EnsureDorsalAndEyeGlowRig()
+    {
+        if (dorsalAndEyeRigBuilt) return;
+        dorsalAndEyeRigBuilt = true;
+
+        Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+        Transform[] dorsalLightBones =
+        {
+            spine,
+            Bone(HumanBodyBones.UpperChest) ?? chest,
+            neck
+        };
+        float[] backOffsets = { 1.20f, 1.10f, 0.85f };
+        float[] upOffsets   = { 0.25f, 0.20f, 0.15f };
+
+        dorsalPlateRenderers = Array.Empty<Renderer>();
+        dorsalPlateMaterials = Array.Empty<Material>();
+        var lightList = new System.Collections.Generic.List<Light>();
+
+        for (int i = 0; i < dorsalLightBones.Length; i++)
+        {
+            Transform b = dorsalLightBones[i];
+            if (!b) continue;
+
+            var lGo = new GameObject($"GodzillaDorsalPointLight_{i}");
+            lGo.transform.SetParent(b, false);
+            Vector3 worldPos = b.position - transform.forward * backOffsets[i] + Vector3.up * upOffsets[i];
+            lGo.transform.localPosition = b.InverseTransformPoint(worldPos);
+            var l = lGo.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(0.18f, 0.78f, 1f);
+            l.range = 20f;
+            l.intensity = 0f;
+            l.enabled = false;
+            lightList.Add(l);
+        }
+        dorsalPlateLights = lightList.ToArray();
+
+        if (head)
+        {
+            float invH = 1f / Mathf.Max(0.01f, head.lossyScale.x);
+            eyeGlowMat = new Material(unlit) { name = "GodzillaEyeGlowMat" };
+            if (eyeGlowMat.HasProperty("_BaseColor")) eyeGlowMat.SetColor("_BaseColor", new Color(0.35f, 2.4f, 6.5f, 1f));
+
+            Vector3 headFwd = transform.forward;
+            headFwd.y = 0f;
+            headFwd = headFwd.sqrMagnitude > 0.001f ? headFwd.normalized : Vector3.forward;
+            Vector3 headRight = Vector3.Cross(Vector3.up, headFwd).normalized;
+
+            Vector3 eyeBaseWorld = head.position + headFwd * 2.48f + Vector3.up * 0.94f;
+            eyeGlowRenderers = new Renderer[2];
+            for (int side = 0; side < 2; side++)
+            {
+                float xSign = side == 0 ? -1f : 1f;
+                var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                eye.name = side == 0 ? "GodzillaEyeGlow_L" : "GodzillaEyeGlow_R";
+                var col = eye.GetComponent<Collider>();
+                if (col) Destroy(col);
+                eye.transform.SetParent(head, false);
+                eye.transform.localPosition = head.InverseTransformPoint(eyeBaseWorld + headRight * (xSign * 0.54f));
+                eye.transform.localScale = Vector3.one * (0.12f * invH);
+
+                var r = eye.GetComponent<Renderer>();
+                r.sharedMaterial = eyeGlowMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.enabled = false;
+                eyeGlowRenderers[side] = r;
+            }
+
+            var elGo = new GameObject("GodzillaEyeLight");
+            elGo.transform.SetParent(head, false);
+            elGo.transform.localPosition = head.InverseTransformPoint(eyeBaseWorld + headFwd * 0.25f);
+            eyeGlowLight = elGo.AddComponent<Light>();
+            eyeGlowLight.type = LightType.Point;
+            eyeGlowLight.color = new Color(0.25f, 0.85f, 1f);
+            eyeGlowLight.range = 8f;
+            eyeGlowLight.intensity = 0f;
+            eyeGlowLight.enabled = false;
+        }
+    }
+
+    void UpdateDorsalAndEyeGlowVisuals()
+    {
+        if (!dorsalAndEyeRigBuilt) return;
+
+        bool active = glow > 0.02f || desiredGlow > 0.02f;
+        float pulse = 0.88f + 0.12f * Mathf.Sin(Time.time * 16f);
+        float progress = desiredGlow > 0.5f ? Mathf.Max(chargeWave, glow) : glow;
+
+        if (dorsalPlateRenderers != null)
+        {
+            int count = dorsalPlateRenderers.Length;
+            for (int i = 0; i < count; i++)
+            {
+                var r = dorsalPlateRenderers[i];
+                var mat = dorsalPlateMaterials[i];
+                if (!r || !mat) continue;
+
+                // Sequential ignition from lower spine (i=0) up to neck/head (i=5)
+                float threshold = (float)i / Mathf.Max(1, count);
+                float plateWeight = active ? Mathf.Clamp01((progress - threshold * 0.72f) / 0.28f) * glow : 0f;
+                if (gesture == Gesture.Beam) plateWeight = glow;
+
+                r.enabled = plateWeight > 0.03f;
+                if (r.enabled && mat.HasProperty("_BaseColor"))
+                {
+                    Color hdrBlue = Color.Lerp(new Color(0.08f, 0.35f, 1.2f, 1f), new Color(0.30f, 2.2f, 6.5f, 1f), plateWeight) * pulse;
+                    mat.SetColor("_BaseColor", hdrBlue);
+                }
+            }
+        }
+
+        if (dorsalPlateLights != null)
+        {
+            for (int i = 0; i < dorsalPlateLights.Length; i++)
+            {
+                var l = dorsalPlateLights[i];
+                if (!l) continue;
+                float lw = glow * progress * pulse;
+                l.enabled = lw > 0.04f;
+                l.intensity = lw * 22f;
+            }
+        }
+
+        float eyeWeight = active ? Mathf.Clamp01((progress - 0.35f) / 0.45f) * glow : 0f;
+        if (gesture == Gesture.Beam) eyeWeight = glow;
+        if (eyeGlowRenderers != null)
+        {
+            for (int i = 0; i < eyeGlowRenderers.Length; i++)
+            {
+                if (eyeGlowRenderers[i]) eyeGlowRenderers[i].enabled = eyeWeight > 0.03f;
+            }
+        }
+        if (eyeGlowMat && eyeGlowMat.HasProperty("_BaseColor"))
+            eyeGlowMat.SetColor("_BaseColor", new Color(0.35f, 2.3f, 6.5f, 1f) * Mathf.Max(0.15f, eyeWeight) * pulse);
+        if (eyeGlowLight)
+        {
+            eyeGlowLight.enabled = eyeWeight > 0.04f;
+            eyeGlowLight.intensity = eyeWeight * 10f * pulse;
+        }
     }
 
     void EnsureKamehamehaVisuals()

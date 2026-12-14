@@ -28,6 +28,12 @@ namespace FicctModulo236.Editor
                 rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
                 AssetDatabase.CreateAsset(rendererData, RendererAssetPath);
             }
+            if (rendererData.postProcessData == null)
+            {
+                var ppdGuids = AssetDatabase.FindAssets("t:PostProcessData");
+                if (ppdGuids.Length > 0)
+                    rendererData.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>(AssetDatabase.GUIDToAssetPath(ppdGuids[0]));
+            }
 
             var pipelineAsset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelineAssetPath);
             if (pipelineAsset == null)

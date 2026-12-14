@@ -69,6 +69,7 @@ namespace FicctModulo236.Editor
             siteBuilder.BuildEnvironment(root.transform);
             SetupCurichiWaterVolume(root.transform);
             SetupCampusFleet(root.transform);
+            SetupMapPerimeterBarriers(root.transform);
 
             SceneGameplayBinder.BindAll(root);
 
@@ -91,6 +92,53 @@ namespace FicctModulo236.Editor
             AssetDatabase.Refresh();
 
             Debug.Log($"[FICCT] Scene generated and saved successfully: {ScenePath}");
+        }
+
+        public static void SetupMapPerimeterBarriers(Transform root)
+        {
+            if (root == null) return;
+            Transform existing = root.Find("MapPerimeterBarriers");
+            if (existing != null) UnityEngine.Object.DestroyImmediate(existing.gameObject);
+
+            var holder = new GameObject("MapPerimeterBarriers");
+            holder.transform.SetParent(root, false);
+
+            float minX = -175f, maxX = 175f, minZ = -175f, maxZ = 175f, baseY = -10f;
+            var terrain = UnityEngine.Object.FindFirstObjectByType<Terrain>();
+            if (terrain != null && terrain.terrainData != null)
+            {
+                Vector3 tp = terrain.transform.position;
+                Vector3 ts = terrain.terrainData.size;
+                const float inset = 2.5f;
+                minX = tp.x + inset;
+                maxX = tp.x + ts.x - inset;
+                minZ = tp.z + inset;
+                maxZ = tp.z + ts.z - inset;
+                baseY = tp.y - 10f;
+            }
+
+            float centerX = (minX + maxX) * 0.5f;
+            float centerZ = (minZ + maxZ) * 0.5f;
+            float widthX = Mathf.Max(20f, maxX - minX);
+            float widthZ = Mathf.Max(20f, maxZ - minZ);
+            const float wallHeight = 80f;
+            const float wallThick = 4f;
+            float wallY = baseY + wallHeight * 0.5f;
+
+            void CreateWall(string name, Vector3 pos, Vector3 size)
+            {
+                var w = new GameObject(name);
+                w.transform.SetParent(holder.transform, false);
+                w.transform.position = pos;
+                var box = w.AddComponent<BoxCollider>();
+                box.size = size;
+                box.isTrigger = false;
+            }
+
+            CreateWall("MapBoundary_North", new Vector3(centerX, wallY, maxZ + wallThick * 0.5f), new Vector3(widthX + wallThick * 2f, wallHeight, wallThick));
+            CreateWall("MapBoundary_South", new Vector3(centerX, wallY, minZ - wallThick * 0.5f), new Vector3(widthX + wallThick * 2f, wallHeight, wallThick));
+            CreateWall("MapBoundary_East", new Vector3(maxX + wallThick * 0.5f, wallY, centerZ), new Vector3(wallThick, wallHeight, widthZ + wallThick * 2f));
+            CreateWall("MapBoundary_West", new Vector3(minX - wallThick * 0.5f, wallY, centerZ), new Vector3(wallThick, wallHeight, widthZ + wallThick * 2f));
         }
 
         private static void SetupLighting()
@@ -215,6 +263,16 @@ namespace FicctModulo236.Editor
                 var waveNormProp = so.FindProperty("windWaveSettings.waveNormalStrength");
                 if (waveNormProp != null) waveNormProp.floatValue = 0.85f;
 
+                // Use native disc surface so water matches the oval lagoon without rectangular corners
+                var discProp = so.FindProperty("discSurface");
+                if (discProp != null) discProp.boolValue = true;
+
+                // Disable fullscreen 3D fog box so no rectangular dark-teal volume tints the grass/path outside the lagoon
+                var fullFogProp = so.FindProperty("waterFogSettings.fullscreenVolumeFog");
+                if (fullFogProp != null) fullFogProp.boolValue = false;
+                var waterFogProp = so.FindProperty("waterFogSettings.waterFog");
+                if (waterFogProp != null) waterFogProp.boolValue = false;
+
                 // Soften caustic fade to eliminate red/pink fringe artifacts at water borders
                 var causticFadeProp = so.FindProperty("depthAttenuation.causticDepthFade");
                 if (causticFadeProp != null) causticFadeProp.floatValue = 0.85f;
@@ -222,7 +280,35 @@ namespace FicctModulo236.Editor
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            Debug.Log($"[FICCT] WebGpuWater interactive volume integrated at {waterVolumeObj.transform.position} with optimized extent (42, 2.5, 36).");
+            // Also assign a disc mesh to Water (above) and Water (under) for Edit Mode & non-swapped tiers
+            const string discMeshPath = "Assets/WebGpuWater/Waters/CurichiOvalWaterDisc.asset";
+            var discMesh = AssetDatabase.LoadAssetAtPath<Mesh>(discMeshPath);
+            if (discMesh == null)
+            {
+                var mbType = typeof(AbstractOcclusion.WebGpuWater.WaterVolume).Assembly.GetType("AbstractOcclusion.WebGpuWater.WaterMeshBuilder");
+                var buildDisc = mbType?.GetMethod("BuildDisc", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                if (buildDisc != null)
+                {
+                    discMesh = buildDisc.Invoke(null, new object[] { 128, 128 }) as Mesh;
+                    if (discMesh != null)
+                    {
+                        discMesh.name = "CurichiOvalWaterDisc";
+                        AssetDatabase.CreateAsset(discMesh, discMeshPath);
+                        AssetDatabase.SaveAssets();
+                    }
+                }
+            }
+            if (discMesh != null)
+            {
+                foreach (var childName in new[] { "Water (above)", "Water (under)" })
+                {
+                    var child = waterVolumeObj.transform.Find(childName);
+                    var mf = child != null ? child.GetComponent<MeshFilter>() : null;
+                    if (mf != null) mf.sharedMesh = discMesh;
+                }
+            }
+
+            Debug.Log($"[FICCT] WebGpuWater interactive volume integrated at {waterVolumeObj.transform.position} with oval disc surface and extent (42, 2.5, 36).");
         }
 
         [MenuItem("FICCT/Vehicles/Deploy Electric Fleet to Parking")]

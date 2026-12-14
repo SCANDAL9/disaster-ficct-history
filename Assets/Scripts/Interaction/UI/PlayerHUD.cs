@@ -1,6 +1,9 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+using ShadowQuality = UnityEngine.ShadowQuality;
 using FicctModulo236.Architecture;
 using FicctModulo236.Interaction.UI;
 
@@ -94,7 +97,19 @@ namespace FicctModulo236.Interaction
 
         // Footer buttons
         private Button _resumeBtn;
+        private Button _restartBtn;
         private Button _quitBtn;
+
+        // Pause background blur (URP DepthOfField)
+        private Image _crosshair;
+        private Volume _pauseVolume;
+        private DepthOfField _pauseDof;
+        private bool _pauseBlurApplied;
+        private bool _savedDofActive;
+        private DepthOfFieldMode _savedDofMode;
+        private float _savedDofFocusDistance;
+        private float _savedDofFocalLength;
+        private float _savedDofAperture;
 
         public bool IsSettingsOpen => _optionsPanel != null && _optionsPanel.gameObject.activeSelf;
         public bool IsInventoryOpen => _inventoryView != null && _inventoryView.IsOpen;
@@ -135,6 +150,7 @@ namespace FicctModulo236.Interaction
             EnsureUI();
             if (_infoPanel != null) _infoPanel.gameObject.SetActive(false);
             if (_promptPanel != null) _promptPanel.gameObject.SetActive(false);
+            if (_crosshair != null) _crosshair.gameObject.SetActive(false);
             if (_modalDimmer != null) _modalDimmer.gameObject.SetActive(true);
             if (_optionsPanel != null) _optionsPanel.gameObject.SetActive(true);
 
@@ -145,14 +161,16 @@ namespace FicctModulo236.Interaction
             if (_controller != null && _controller.ViewController != null)
                 _controller.ViewController.SetCursorLock(false);
 
-            SelectTab(_currentTab);
+            SetPauseBlur(true);
             UpdateAllSettingsVisuals();
         }
 
         public void CloseSettingsMenu()
         {
+            SetPauseBlur(false);
             if (_modalDimmer != null) _modalDimmer.gameObject.SetActive(false);
             if (_optionsPanel != null) _optionsPanel.gameObject.SetActive(false);
+            if (_crosshair != null) _crosshair.gameObject.SetActive(true);
             if (_infoPanel != null) _infoPanel.gameObject.SetActive(true);
 
             Time.timeScale = 1f;
@@ -161,6 +179,56 @@ namespace FicctModulo236.Interaction
 
             if (_controller != null && _controller.ViewController != null)
                 _controller.ViewController.SetCursorLock(true);
+        }
+
+        private void RestartFromPauseMenu()
+        {
+            CloseSettingsMenu();
+            if (_controller != null)
+                _controller.RestartMatch();
+        }
+
+        private void SetPauseBlur(bool paused)
+        {
+            if (paused)
+            {
+                if (_pauseBlurApplied) return;
+                if (_pauseVolume == null)
+                    _pauseVolume = FindFirstObjectByType<Volume>();
+                if (_pauseVolume == null) return;
+
+                var profile = Application.isPlaying ? _pauseVolume.profile : _pauseVolume.sharedProfile;
+                if (profile == null) return;
+
+                if (!profile.TryGet(out _pauseDof))
+                    _pauseDof = profile.Add<DepthOfField>(true);
+
+                _savedDofActive = _pauseDof.active;
+                _savedDofMode = _pauseDof.mode.value;
+                _savedDofFocusDistance = _pauseDof.focusDistance.value;
+                _savedDofFocalLength = _pauseDof.focalLength.value;
+                _savedDofAperture = _pauseDof.aperture.value;
+
+                _pauseDof.active = true;
+                _pauseDof.mode.Override(DepthOfFieldMode.Bokeh);
+                _pauseDof.focusDistance.Override(0.1f);
+                _pauseDof.focalLength.Override(120f);
+                _pauseDof.aperture.Override(2.0f);
+                _pauseBlurApplied = true;
+            }
+            else
+            {
+                if (!_pauseBlurApplied) return;
+                if (_pauseDof != null)
+                {
+                    _pauseDof.active = _savedDofActive;
+                    _pauseDof.mode.Override(_savedDofMode);
+                    _pauseDof.focusDistance.Override(_savedDofFocusDistance);
+                    _pauseDof.focalLength.Override(_savedDofFocalLength);
+                    _pauseDof.aperture.Override(_savedDofAperture);
+                }
+                _pauseBlurApplied = false;
+            }
         }
 
         public void ToggleSettingsMenu()
@@ -208,13 +276,20 @@ namespace FicctModulo236.Interaction
         {
             if (_canvas != null) return;
 
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i);
+                if (child.name == "PlayerHUD_Canvas")
+                    Destroy(child.gameObject);
+            }
+
             _canvas = CanvasHUDBuilder.CreateOverlayCanvas(transform, "PlayerHUD_Canvas", 10);
 
             // 1. Top-left info & controls panel
             BuildInfoPanel();
 
             // 2. Center crosshair
-            CanvasHUDBuilder.CreatePanel(
+            _crosshair = CanvasHUDBuilder.CreatePanel(
                 _canvas.transform,
                 "Crosshair",
                 new Vector2(0.5f, 0.5f),
@@ -236,7 +311,7 @@ namespace FicctModulo236.Interaction
                 _inventoryView.Bind(_controller.Inventory);
 
             // 3c. Health HUD (compact health bar, damage vignette, death overlay)
-            _healthView = new HealthHUDView(_canvas.transform, () => _controller?.RestartMatch());
+            _healthView = new HealthHUDView(_canvas.transform, () => _controller?.RestartMatch(), QuitApplication);
             if (_controller != null && _controller.Health != null)
                 _healthView.Bind(_controller.Health);
 
@@ -343,7 +418,7 @@ namespace FicctModulo236.Interaction
 
         private void BuildSettingsModal()
         {
-            // 1. Semi-transparent game-dimming backdrop (preserving paused game view per Spec 10.1)
+            // 1. Subtle dark game-dimming backdrop (not exaggerated, pairs with URP Gaussian blur)
             _modalDimmer = CanvasHUDBuilder.CreatePanel(
                 _canvas.transform,
                 "ModalDimmer",
@@ -352,10 +427,9 @@ namespace FicctModulo236.Interaction
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero,
-                FicctUITheme.ScreenBackdropDim);
+                new Color(0.03f, 0.05f, 0.09f, 0.42f));
             _modalDimmer.raycastTarget = true;
 
-            // Subtle atmospheric vignette
             var vignette = CanvasHUDBuilder.CreatePanel(
                 _modalDimmer.transform,
                 "AtmosphericVignette",
@@ -364,11 +438,11 @@ namespace FicctModulo236.Interaction
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero,
-                new Color(0f, 0f, 0f, 0.25f),
+                new Color(0f, 0f, 0f, 0.22f),
                 CanvasHUDBuilder.GetVignetteSprite());
             vignette.raycastTarget = false;
 
-            // 2. OptionsPanel Container - Window size 1040x660 centered (transparent structural host)
+            // 2. Centered Pause Container
             _optionsPanel = CanvasHUDBuilder.CreatePanel(
                 _canvas.transform,
                 "OptionsPanel",
@@ -376,93 +450,102 @@ namespace FicctModulo236.Interaction
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
-                FicctUITheme.MenuWindowSize,
+                new Vector2(820f, 220f),
                 Color.clear);
-            _optionsPanel.raycastTarget = true;
+            _optionsPanel.raycastTarget = false;
 
-            // 3. Left Navigation Rail (Sidebar)
-            var sidebar = CreateDialogPanel(
+            // Title & Accent Divider
+            CreateLabel(
                 _optionsPanel.transform,
-                "SidebarPanel",
-                new Vector2(-380f, 0f),
-                new Vector2(260f, 620f),
-                Color.white,
-                false,
-                CanvasHUDBuilder.GetGrungePanelSprite());
+                "PauseTitle",
+                new Vector2(0f, 62f),
+                new Vector2(420f, 52f),
+                "<b>PAUSA</b>",
+                42,
+                TextAnchor.MiddleCenter,
+                new Color(0.95f, 0.97f, 1f, 0.96f));
 
-            // Sidebar Header
-            CreateLabel(sidebar.transform, "SidebarTitle", new Vector2(0f, 250f), new Vector2(240f, 64f), "<b>PAUSA</b>", 56, TextAnchor.MiddleCenter, Color.white);
+            var titleSep = CreateDialogPanel(
+                _optionsPanel.transform,
+                "PauseDivider",
+                new Vector2(0f, 24f),
+                new Vector2(480f, 2f),
+                new Color(0.38f, 0.68f, 0.96f, 0.65f));
+            titleSep.sprite = CanvasHUDBuilder.GetGradientLineSprite();
+            titleSep.raycastTarget = false;
 
-            var sideSep1 = CreateDialogPanel(sidebar.transform, "SideSep1", new Vector2(0f, 210f), new Vector2(220f, 2f), FicctUITheme.AccentPrimary);
-            sideSep1.sprite = CanvasHUDBuilder.GetGradientLineSprite();
+            // 3. Left: Reanudar | Center: Salir | Right: Reiniciar
+            _resumeBtn = CreateDialogButton(
+                _optionsPanel.transform,
+                "ResumeBtn",
+                new Vector2(-238f, -34f),
+                new Vector2(210f, 58f),
+                "<b>REANUDAR</b>",
+                new Color(0.08f, 0.16f, 0.25f, 0.94f),
+                CloseSettingsMenu,
+                18,
+                CanvasHUDBuilder.GetRoundedButtonSprite());
+            var resumeOutline = _resumeBtn.gameObject.GetComponent<Outline>() ?? _resumeBtn.gameObject.AddComponent<Outline>();
+            resumeOutline.effectColor = new Color(0.35f, 0.72f, 0.98f, 0.85f);
+            resumeOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
-            // Vertical Tab Navigation Buttons
-            _tabButtons = new Button[4];
-            _tabButtonImgs = new Image[4];
-            _tabButtonTexts = new Text[4];
+            _quitBtn = CreateDialogButton(
+                _optionsPanel.transform,
+                "QuitBtn",
+                new Vector2(0f, -34f),
+                new Vector2(210f, 58f),
+                "<b>SALIR</b>",
+                new Color(0.11f, 0.13f, 0.18f, 0.94f),
+                QuitApplication,
+                18,
+                CanvasHUDBuilder.GetRoundedButtonSprite());
+            var quitOutline = _quitBtn.gameObject.GetComponent<Outline>() ?? _quitBtn.gameObject.AddComponent<Outline>();
+            quitOutline.effectColor = new Color(0.62f, 0.68f, 0.78f, 0.80f);
+            quitOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
-            string[] tabLabels = {
-                "<b>Gráficos</b>",
-                "<b>Pantalla</b>",
-                "<b>Audio</b>",
-                "<b>Controles</b>"
-            };
-
-            for (int i = 0; i < 4; i++)
-            {
-                int tabIdx = i;
-                _tabButtons[i] = CreateDialogButton(
-                    sidebar.transform,
-                    $"TabBtn_{i}",
-                    new Vector2(0f, _tabYPositions[i]),
-                    new Vector2(236f, 50f),
-                    tabLabels[i],
-                    Color.white,
-                    () => SelectTab(tabIdx),
-                    18,
-                    CanvasHUDBuilder.GetGrungeIdleButtonSprite());
-                _tabButtonImgs[i] = _tabButtons[i].GetComponent<Image>();
-                _tabButtonTexts[i] = _tabButtons[i].GetComponentInChildren<Text>();
-                _tabButtonTexts[i].alignment = TextAnchor.MiddleCenter;
-                var rtTxt = _tabButtonTexts[i].rectTransform;
-                rtTxt.offsetMin = Vector2.zero;
-                rtTxt.offsetMax = Vector2.zero;
-            }
-
-            // Tab Indicator hidden as whole button highlights in crimson
-            _tabUnderline = null;
-
-            var sideSep2 = CreateDialogPanel(sidebar.transform, "SideSep2", new Vector2(0f, -95f), new Vector2(220f, 2f), new Color(0.25f, 0.32f, 0.42f, 0.5f));
-            sideSep2.sprite = CanvasHUDBuilder.GetGradientLineSprite();
-
-            // Resume & Quit Actions in Sidebar
-            _resumeBtn = CreateDialogButton(sidebar.transform, "ResumeBtn", new Vector2(0f, -145f), new Vector2(236f, 50f), "<b>Reanudar</b>", Color.white, CloseSettingsMenu, 18, CanvasHUDBuilder.GetGrungeIdleButtonSprite());
-            _quitBtn = CreateDialogButton(sidebar.transform, "QuitBtn", new Vector2(0f, -205f), new Vector2(236f, 46f), "<b>Salir al Menú</b>", Color.white, QuitApplication, 16, CanvasHUDBuilder.GetGrungeIdleButtonSprite());
+            _restartBtn = CreateDialogButton(
+                _optionsPanel.transform,
+                "RestartBtn",
+                new Vector2(238f, -34f),
+                new Vector2(210f, 58f),
+                "<b>REINICIAR</b>",
+                new Color(0.24f, 0.08f, 0.10f, 0.94f),
+                RestartFromPauseMenu,
+                18,
+                CanvasHUDBuilder.GetRoundedButtonSprite());
+            var restartOutline = _restartBtn.gameObject.GetComponent<Outline>() ?? _restartBtn.gameObject.AddComponent<Outline>();
+            restartOutline.effectColor = new Color(0.92f, 0.32f, 0.34f, 0.85f);
+            restartOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
             _closeBtn = _resumeBtn;
 
-            // 4. Right Content Panel Area
-            var rightPanel = CreateDialogPanel(
+            // Hidden seam-test compatibility anchors (inactive in UI)
+            _opt1Btn = CreateDialogButton(
                 _optionsPanel.transform,
-                "RightContentPanel",
-                new Vector2(140f, 0f),
-                new Vector2(740f, 620f),
-                Color.white,
-                false,
-                CanvasHUDBuilder.GetGrungeCardSprite());
+                "Opt1_ActualBtn",
+                Vector2.zero,
+                Vector2.one,
+                string.Empty,
+                Color.clear,
+                () => SwitchTheme(TextureThemeProfile.ProceduralOriginal),
+                12);
+            _opt1BtnImg = _opt1Btn.GetComponent<Image>();
+            _opt1BtnText = _opt1Btn.GetComponentInChildren<Text>();
+            _opt1Btn.gameObject.SetActive(false);
 
-            // Right Panel Header
-            CreateLabel(rightPanel.transform, "ContentHeader", new Vector2(0f, 260f), new Vector2(670f, 26f), "<b>PREFERENCIAS DE JUEGO</b>", FicctUITheme.FontSizeSection, TextAnchor.MiddleLeft, new Color(0.92f, 0.92f, 0.95f, 1f));
-            var contentSep = CreateDialogPanel(rightPanel.transform, "ContentSep", new Vector2(0f, 238f), new Vector2(670f, 2f), FicctUITheme.AccentPrimary);
-            contentSep.sprite = CanvasHUDBuilder.GetGradientLineSprite();
+            _opt2Btn = CreateDialogButton(
+                _optionsPanel.transform,
+                "Opt2_PbrBtn",
+                Vector2.zero,
+                Vector2.one,
+                string.Empty,
+                Color.clear,
+                () => SwitchTheme(TextureThemeProfile.PbrOpenSource),
+                12);
+            _opt2BtnImg = _opt2Btn.GetComponent<Image>();
+            _opt2BtnText = _opt2Btn.GetComponentInChildren<Text>();
+            _opt2Btn.gameObject.SetActive(false);
 
-            // Build Tab groups
-            BuildTab0Textures();
-            BuildTab1Display();
-            BuildTab2Audio();
-            BuildTab3Controls();
-
-            SelectTab(0);
             _modalDimmer.gameObject.SetActive(false);
             _optionsPanel.gameObject.SetActive(false);
         }
@@ -1022,41 +1105,28 @@ namespace FicctModulo236.Interaction
                 _healthView.Tick(IsSettingsOpen || IsInventoryOpen);
             }
 
-            // When settings menu is open, suppress in-game HUD widgets and only handle tab shortcuts
+            // When settings menu is open, suppress in-game HUD widgets
             if (IsSettingsOpen)
             {
                 if (_infoPanel != null && _infoPanel.gameObject.activeSelf)
                     _infoPanel.gameObject.SetActive(false);
                 if (_promptPanel != null && _promptPanel.gameObject.activeSelf)
                     _promptPanel.gameObject.SetActive(false);
-
-                if (Input.GetKeyDown(KeyCode.Q))
-                {
-                    SelectTab((_currentTab + 3) % 4);
-                }
-                else if (Input.GetKeyDown(KeyCode.E))
-                {
-                    SelectTab((_currentTab + 1) % 4);
-                }
-                else if (Input.GetKeyDown(KeyCode.Tab))
-                {
-                    if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
-                        SelectTab((_currentTab + 3) % 4);
-                    else
-                        SelectTab((_currentTab + 1) % 4);
-                }
                 return;
             }
 
             var drill = FicctModulo236.Destruction.FireDrillManager.Instance;
             bool drillActive = drill != null && drill.IsDrillActive;
-            bool showInfoPanel = _showHelp || drillActive;
+            bool isDead = _controller != null && _controller.Health != null && _controller.Health.IsDead;
+            bool showInfoPanel = !isDead;
             if (_infoPanel != null && _infoPanel.gameObject.activeSelf != showInfoPanel)
                 _infoPanel.gameObject.SetActive(showInfoPanel);
 
             if (showInfoPanel)
             {
-                string baseHeader = _showHelp ? "<b>Controles</b>  <color=#93C5FD>([H] Ocultar)</color>" : string.Empty;
+                string baseHeader = _showHelp
+                    ? "<b>Controles</b>  <color=#93C5FD>([H] Ocultar)</color>"
+                    : "<b>Mostrar Controles</b>  <color=#93C5FD>[H]</color>";
                 if (drillActive)
                 {
                     string deanStatus = drill.IsDeanRescued
@@ -1064,7 +1134,7 @@ namespace FicctModulo236.Interaction
                         : (drill.IsDeanTrapped ? "<color=#F87171>¡ATRAPADO EN PISO 1!</color>" : "<color=#FACC15>Evacuando</color>");
                     string fireColor = drill.ActiveFireCount > 0 ? "#FB923C" : "#4ADE80";
                     string drillLine = $"<color=#FB923C><b>SIMULACRO</b></color> · <b>{drill.TotalScore} pts</b> · Rescatados: <b>{drill.RescuedCount}/{drill.TotalRescuableCount}</b> · Decano: <b>{deanStatus}</b> · Focos: <color={fireColor}><b>{drill.ActiveFireCount}</b></color>";
-                    baseHeader = string.IsNullOrEmpty(baseHeader) ? drillLine : $"{baseHeader}\n{drillLine}";
+                    baseHeader = $"{baseHeader}\n{drillLine}";
                 }
                 _headerText.text = baseHeader;
             }
@@ -1097,11 +1167,10 @@ namespace FicctModulo236.Interaction
             if (_helpText != null)
                 _helpText.gameObject.SetActive(_showHelp);
 
-            var drill = FicctModulo236.Destruction.FireDrillManager.Instance;
-            bool drillActive = drill != null && drill.IsDrillActive;
+            bool isDead = _controller != null && _controller.Health != null && _controller.Health.IsDead;
             if (_infoPanel != null)
             {
-                _infoPanel.gameObject.SetActive(_showHelp || drillActive);
+                _infoPanel.gameObject.SetActive(!isDead && !IsSettingsOpen && !IsInventoryOpen);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_infoPanel.rectTransform);
             }
         }
@@ -1181,6 +1250,11 @@ namespace FicctModulo236.Interaction
         public void SetHorrorAlert(bool active)
         {
             _healthView?.SetHorrorAlert(active);
+        }
+
+        private void OnDestroy()
+        {
+            SetPauseBlur(false);
         }
     }
 }

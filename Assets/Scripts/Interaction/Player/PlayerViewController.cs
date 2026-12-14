@@ -33,6 +33,7 @@ namespace FicctModulo236.Interaction
         private float _pitch;
         private float _currentCamDist;
         private float _knockdownBlend;
+        private float _crouchCamBlend;
         private float _fallRollDegrees;
         private bool _cursorLocked = true;
         private bool _thirdPerson;
@@ -171,10 +172,10 @@ namespace FicctModulo236.Interaction
 
         private static void EnsureImpulseListener(CinemachineCamera vcam)
         {
-            if (vcam != null && vcam.GetComponent<CinemachineImpulseListener>() == null)
-            {
-                vcam.gameObject.AddComponent<CinemachineImpulseListener>();
-            }
+            if (vcam == null) return;
+            var listener = vcam.GetComponent<CinemachineImpulseListener>() ?? vcam.gameObject.AddComponent<CinemachineImpulseListener>();
+            if (listener.ChannelMask == 0) listener.ChannelMask = 1;
+            if (listener.Gain <= 0.001f) listener.Gain = 1f;
         }
 
         public void SetCursorLock(bool locked)
@@ -235,16 +236,18 @@ namespace FicctModulo236.Interaction
             }
         }
 
-        public void UpdateCamera(float eyeHeight, float walkCycle, bool isGrounded, float knockdownBlend = 0f, float fallRollDegrees = 0f)
+        public void UpdateCamera(float eyeHeight, float walkCycle, bool isGrounded, float knockdownBlend = 0f, float fallRollDegrees = 0f, float crouchBlend = 0f)
         {
             _knockdownBlend = Mathf.Clamp01(knockdownBlend);
+            _crouchCamBlend = Mathf.MoveTowards(_crouchCamBlend, Mathf.Clamp01(crouchBlend), Time.deltaTime * 10f);
             _fallRollDegrees = fallRollDegrees;
             float bob = (isGrounded && walkCycle > 0f && _knockdownBlend <= 0.01f) ? Mathf.Sin(walkCycle) * 0.035f : 0f;
+            float crouchedThirdHeight = thirdPersonHeight - 0.45f * _crouchCamBlend;
 
             if (cinemachineCameraTarget != null)
             {
                 float fpY = Mathf.Lerp(eyeHeight + bob, 0.30f, _knockdownBlend);
-                float tpY = Mathf.Lerp(thirdPersonHeight, 0.65f, _knockdownBlend);
+                float tpY = Mathf.Lerp(crouchedThirdHeight, 0.45f, _knockdownBlend);
                 float targetY = _thirdPerson ? tpY : fpY;
                 cinemachineCameraTarget.transform.localPosition = new Vector3(0f, targetY, 0f);
                 if (_thirdPerson)
@@ -263,16 +266,17 @@ namespace FicctModulo236.Interaction
             {
                 if (_thirdPerson)
                 {
-                    float tpY = Mathf.Lerp(thirdPersonHeight, 0.65f, _knockdownBlend);
+                    float tpY = Mathf.Lerp(crouchedThirdHeight, 0.45f, _knockdownBlend);
+                    float maxDist = Mathf.Lerp(thirdPersonDistance, 4.0f, _knockdownBlend);
                     Vector3 pivot = transform.position + Vector3.up * tpY;
                     Quaternion camRot = Quaternion.Euler(_pitch, _yaw, 0f);
-                    Vector3 desiredOffset = camRot * new Vector3(0f, 0f, -thirdPersonDistance);
+                    Vector3 desiredOffset = camRot * new Vector3(0f, 0f, -maxDist);
 
-                    float targetDist = thirdPersonDistance;
-                    if (Physics.SphereCast(pivot, 0.22f, desiredOffset.normalized, out RaycastHit hit, thirdPersonDistance, ~0, QueryTriggerInteraction.Ignore))
+                    float targetDist = maxDist;
+                    if (Physics.SphereCast(pivot, 0.22f, desiredOffset.normalized, out RaycastHit hit, maxDist, ~0, QueryTriggerInteraction.Ignore))
                     {
                         if (!hit.transform.IsChildOf(transform))
-                            targetDist = Mathf.Clamp(hit.distance - 0.15f, 0.70f, thirdPersonDistance);
+                            targetDist = Mathf.Clamp(hit.distance - 0.15f, 0.70f, maxDist);
                     }
 
                     _currentCamDist = Mathf.Lerp(_currentCamDist, targetDist, Time.deltaTime * 15f);
