@@ -554,6 +554,8 @@ namespace FicctModulo236.Interaction
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
+            go.AddComponent<GraphicRaycaster>();
+
             return canvas;
         }
 

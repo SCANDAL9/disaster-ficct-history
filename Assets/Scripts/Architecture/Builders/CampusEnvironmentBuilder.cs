@@ -403,25 +403,63 @@ namespace FicctModulo236.Architecture
             Mesh water = CreateMesh(vertices, uv, triangles, "ElCurichiWaterSurface", _protectedBounds);
             if (water == null) return;
             GameObject waterObj = CreateMeshObject("ElCurichi_Water", parent, water, _materials.CampusLagoonWater, false);
-            var waterCol = waterObj.AddComponent<MeshCollider>();
-            waterCol.sharedMesh = water;
-            waterCol.convex = true;
+            var waterCol = waterObj.AddComponent<BoxCollider>();
+            waterCol.center = new Vector3(center.x, WaterY - 0.70f, center.z);
+            waterCol.size = new Vector3(90f, 1.50f, 80f);
             waterCol.isTrigger = true;
             var waterZone = waterObj.AddComponent<WaterZone>();
             waterZone.Configure(WaterY);
 
-            // Solid basin bed beneath the water so the player and vehicles never fall into the void.
-            var bedVerts = new Vector3[vertices.Length];
-            bedVerts[0] = new Vector3(center.x, WaterY - 0.85f, center.z);
-            for (int i = 0; i < outline.Length; i++)
+            // Procedural multi-ring basin bed with gradual depth from shore to center.
+            const int bedRings = 6;
+            int ringPoints = outline.Length;
+            var bedVerts = new Vector3[1 + bedRings * ringPoints];
+            var bedUvs = new Vector2[bedVerts.Length];
+            var bedTris = new int[ringPoints * 3 + (bedRings - 1) * ringPoints * 6];
+            bedVerts[0] = new Vector3(center.x, WaterY - 2.00f, center.z);
+            bedUvs[0] = new Vector2(center.x * 0.1f, center.z * 0.1f);
+            for (int r = 0; r < bedRings; r++)
             {
-                Vector3 p = vertices[i + 1];
-                bedVerts[i + 1] = new Vector3(p.x, WaterY - 0.16f, p.z);
+                float tRing = (r + 1) / (float)bedRings;
+                float depthY = Mathf.Lerp(WaterY - 2.00f, WaterY - 0.16f, tRing * tRing);
+                for (int i = 0; i < ringPoints; i++)
+                {
+                    Vector3 p = Vector3.Lerp(center, vertices[i + 1], tRing);
+                    int idx = 1 + r * ringPoints + i;
+                    bedVerts[idx] = new Vector3(p.x, depthY, p.z);
+                    bedUvs[idx] = new Vector2(p.x * 0.1f, p.z * 0.1f);
+                }
             }
-            Mesh bed = CreateMesh(bedVerts, uv, triangles, "ElCurichiBed", _protectedBounds);
+            int bt = 0;
+            for (int i = 0; i < ringPoints; i++)
+            {
+                int next = (i + 1) % ringPoints;
+                bedTris[bt++] = 0;
+                bedTris[bt++] = 1 + i;
+                bedTris[bt++] = 1 + next;
+            }
+            for (int r = 0; r < bedRings - 1; r++)
+            {
+                int row0 = 1 + r * ringPoints;
+                int row1 = 1 + (r + 1) * ringPoints;
+                for (int i = 0; i < ringPoints; i++)
+                {
+                    int next = (i + 1) % ringPoints;
+                    bedTris[bt++] = row0 + i;
+                    bedTris[bt++] = row1 + i;
+                    bedTris[bt++] = row1 + next;
+                    bedTris[bt++] = row0 + i;
+                    bedTris[bt++] = row1 + next;
+                    bedTris[bt++] = row0 + next;
+                }
+            }
+            Mesh bed = CreateMesh(bedVerts, bedUvs, bedTris, "ElCurichiBed", _protectedBounds);
             if (bed != null)
             {
-                CreateMeshObject("ElCurichi_Bed", parent, bed, _materials.GrassGreen, true);
+                GameObject bedObj = CreateMeshObject("ElCurichi_Bed", parent, bed, _materials.LagoonBedRock, true);
+                var safetyFloor = bedObj.AddComponent<BoxCollider>();
+                safetyFloor.center = new Vector3(center.x, WaterY - 2.25f, center.z);
+                safetyFloor.size = new Vector3(95f, 0.8f, 85f);
             }
 
             // Shore embankment ring around the lagoon with organic radial variation.
@@ -437,8 +475,8 @@ namespace FicctModulo236.Architecture
                 outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
 
                 float bankWidth = 3.4f + Mathf.Sin(i * 1.7f) * 1.15f;
-                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.12f, inner.z);
-                Vector3 outerBank = new Vector3(inner.x + outward.x * bankWidth, WaterY + 0.12f, inner.z + outward.z * bankWidth);
+                Vector3 innerBank = new Vector3(inner.x, WaterY - 0.08f, inner.z);
+                Vector3 outerBank = new Vector3(inner.x + outward.x * bankWidth, 0.04f, inner.z + outward.z * bankWidth);
 
                 shoreVerts[i * 2] = innerBank;
                 shoreVerts[i * 2 + 1] = outerBank;
@@ -464,6 +502,44 @@ namespace FicctModulo236.Architecture
                 CreateMeshObject("ElCurichi_Shore", parent, shore, _materials.LagoonShoreSand, true);
             }
 
+            // Perimeter low curb wall (blue on pedestrian side, red on road side) and brick walkway matching UAGRM photos
+            GameObject perimeterGroup = new GameObject("ElCurichi_Perimeter");
+            perimeterGroup.transform.SetParent(parent, false);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p0 = vertices[i + 1];
+                Vector3 p1 = vertices[((i + 1) % n) + 1];
+                Vector3 o0 = (p0 - center); o0.y = 0f; o0 = o0.sqrMagnitude > 0.001f ? o0.normalized : Vector3.forward;
+                Vector3 o1 = (p1 - center); o1.y = 0f; o1 = o1.sqrMagnitude > 0.001f ? o1.normalized : Vector3.forward;
+
+                float bw0 = 3.4f + Mathf.Sin(i * 1.7f) * 1.15f;
+                float bw1 = 3.4f + Mathf.Sin(((i + 1) % n) * 1.7f) * 1.15f;
+                Vector3 c0 = new Vector3(p0.x + o0.x * bw0, 0.10f, p0.z + o0.z * bw0);
+                Vector3 c1 = new Vector3(p1.x + o1.x * bw1, 0.10f, p1.z + o1.z * bw1);
+                Vector3 seg = c1 - c0;
+                float segLen = seg.magnitude;
+                if (segLen < 0.1f) continue;
+
+                var curb = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                curb.name = $"LagoonCurb_{i}";
+                curb.transform.SetParent(perimeterGroup.transform, false);
+                curb.transform.position = (c0 + c1) * 0.5f;
+                curb.transform.rotation = Quaternion.LookRotation(seg.normalized, Vector3.up);
+                curb.transform.localScale = new Vector3(0.32f, 0.22f, segLen + 0.15f);
+                curb.GetComponent<MeshRenderer>().sharedMaterial = (i < n / 2) ? _materials.RoyalBlue : _materials.CoralRed;
+                var curbCol = curb.GetComponent<Collider>();
+                if (curbCol != null) curbCol.enabled = false;
+
+                Vector3 wOut = Vector3.Cross(Vector3.up, seg.normalized).normalized;
+                var walk = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                walk.name = $"LagoonWalk_{i}";
+                walk.transform.SetParent(perimeterGroup.transform, false);
+                walk.transform.position = (c0 + c1) * 0.5f + wOut * 1.35f + Vector3.down * 0.04f;
+                walk.transform.rotation = curb.transform.rotation;
+                walk.transform.localScale = new Vector3(2.4f, 0.10f, segLen + 0.35f);
+                walk.GetComponent<MeshRenderer>().sharedMaterial = _materials.RedBrickPlaza;
+            }
+
 #if UNITY_EDITOR
             var bushPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Art/External/Quaternius/Nature/Processed/QuaterniusBush1Visual.prefab");
@@ -482,44 +558,165 @@ namespace FicctModulo236.Architecture
                 outward.y = 0f;
                 outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.forward;
 
-                // Shore rocks to break up the polygon edge
-                if (i % 2 == 0)
-                {
-                    var rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    rock.name = $"LagoonRock_{i}";
-                    rock.transform.SetParent(floraGroup.transform, false);
-                    Vector3 rockPos = inner + outward * (0.4f + (i % 3) * 0.35f);
-                    rockPos.y = WaterY + 0.02f;
-                    rock.transform.position = rockPos;
-                    rock.transform.rotation = Quaternion.Euler(i * 17f, i * 43f, i * 11f);
-                    rock.transform.localScale = new Vector3(1.1f + (i % 3) * 0.45f, 0.55f + (i % 2) * 0.25f, 0.95f + (i % 3) * 0.35f);
-                    rock.GetComponent<MeshRenderer>().sharedMaterial = _materials.LightGreyConcrete;
-                }
-
+                // Shoreline reeds/bushes and large shade trees matching UAGRM lagoon photos
                 if (bushPrefab != null)
                 {
-                    Vector3 pos = inner + outward * (2.6f + (i % 3) * 0.7f);
-                    pos.y = WaterY + 0.08f;
+                    Vector3 pos = inner + outward * (1.1f + (i % 3) * 0.55f);
+                    pos.y = -0.04f;
                     var bush = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(bushPrefab, floraGroup.transform);
                     bush.name = $"LagoonBush_{i}";
                     bush.transform.position = pos;
                     bush.transform.rotation = Quaternion.Euler(0f, i * 47f, 0f);
-                    bush.transform.localScale = Vector3.one * (0.95f + (i % 3) * 0.35f);
+                    bush.transform.localScale = Vector3.one * (1.1f + (i % 3) * 0.4f);
                 }
 
-                if (i % 2 == 1)
+                if (i % 2 == 0)
                 {
-                    GameObject chosenTree = (i % 4 == 1 && palmPrefab != null) ? palmPrefab : treePrefab;
+                    GameObject chosenTree = (i % 6 == 0 && palmPrefab != null) ? palmPrefab : treePrefab;
                     if (chosenTree != null)
                     {
-                        Vector3 pos = inner + outward * (4.5f + (i % 3) * 1.3f);
-                        pos.y = WaterY + 0.10f;
+                        Vector3 pos = inner + outward * (2.6f + (i % 3) * 1.1f);
+                        pos.y = 0.04f;
                         var tree = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(chosenTree, floraGroup.transform);
                         tree.name = $"LagoonTree_{i}";
                         tree.transform.position = pos;
                         tree.transform.rotation = Quaternion.Euler(0f, i * 63f, 0f);
-                        tree.transform.localScale = Vector3.one * (1.15f + (i % 3) * 0.25f);
+                        tree.transform.localScale = Vector3.one * (1.85f + (i % 3) * 0.35f);
+                        EnsureTrunkCollider(tree, 0.36f, 4.5f);
                     }
+                }
+            }
+#endif
+            BuildForestAndPaths(parent);
+        }
+
+        private void BuildForestAndPaths(Transform parent)
+        {
+#if UNITY_EDITOR
+            string[] pinePaths =
+            {
+                "Assets/Pine Trees/Prefabs/pine_tree_1.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_2.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_3.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_4_fall.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_5_fall.prefab",
+                "Assets/Pine Trees/Prefabs/pine_tree_6_fall.prefab"
+            };
+            var pines = new List<GameObject>();
+            foreach (var p in pinePaths)
+            {
+                var go = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(p);
+                if (go != null) pines.Add(go);
+            }
+            var brokenPine = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/broken_pine.prefab");
+            var stump = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/stump7.prefab");
+            var bush1 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_01.prefab");
+            var bush2 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_02.prefab");
+            var bush3 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_03.prefab");
+            var bush4 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_4_fall.prefab");
+            var bush5 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_5_fall.prefab");
+            var bush6 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/bush_6_fall.prefab");
+            var grassPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/grass_1.prefab");
+            var rock4 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/rock4.prefab");
+            var rock5 = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/rock5.prefab");
+            if (pines.Count == 0) return;
+
+            GameObject forestGroup = new GameObject("CampusForest_And_Paths");
+            forestGroup.transform.SetParent(parent, false);
+
+            var rng = new System.Random(2362026);
+            int treeCount = 0;
+            for (int i = 0; i < 650; i++)
+            {
+                float x = -225f + (float)rng.NextDouble() * 330f;
+                float z = -75f + (float)rng.NextDouble() * 280f;
+
+                // Keep clear of lagoon basin & immediate core campus
+                float ldx = (x - (-157.17f)) / 52f;
+                float ldz = (z - 133.30f) / 46f;
+                if (ldx * ldx + ldz * ldz < 1.0f) continue;
+                if (x > -55f && x < 55f && z > -40f && z < 95f) continue;
+
+                Vector3 pos = new Vector3(x, -0.46f, z);
+                bool blocked = false;
+                foreach (var b in _protectedBounds)
+                {
+                    if (b.Contains(new Vector3(x, b.center.y, z))) { blocked = true; break; }
+                }
+                if (blocked) continue;
+
+                GameObject prefab = (i % 19 == 0 && brokenPine != null) ? brokenPine
+                    : (i % 23 == 0 && stump != null) ? stump
+                    : pines[rng.Next(pines.Count)];
+                var tree = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(prefab, forestGroup.transform);
+                tree.name = $"ForestPine_{treeCount++}";
+                tree.transform.position = pos;
+                tree.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                float scale = 0.85f + (float)rng.NextDouble() * 0.75f;
+                tree.transform.localScale = Vector3.one * scale;
+                EnsureTrunkCollider(tree, 0.42f, 5.0f);
+
+                // Add undergrowth (bushes, grass tufts, rocks) around trees
+                if (i % 2 == 0)
+                {
+                    GameObject[] bushes = { bush1, bush2, bush3, bush4, bush5, bush6 };
+                    GameObject bPref = bushes[rng.Next(bushes.Length)];
+                    if (bPref != null)
+                    {
+                        var bObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(bPref, forestGroup.transform);
+                        bObj.transform.position = pos + new Vector3((float)(rng.NextDouble() - 0.5) * 3.8f, 0f, (float)(rng.NextDouble() - 0.5) * 3.8f);
+                        bObj.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                        bObj.transform.localScale = Vector3.one * (0.9f + (float)rng.NextDouble() * 0.7f);
+                    }
+                }
+                if (grassPrefab != null)
+                {
+                    for (int g = 0; g < 2; g++)
+                    {
+                        var gObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(grassPrefab, forestGroup.transform);
+                        gObj.transform.position = pos + new Vector3((float)(rng.NextDouble() - 0.5) * 6.5f, 0f, (float)(rng.NextDouble() - 0.5) * 6.5f);
+                        gObj.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                        gObj.transform.localScale = Vector3.one * (1.2f + (float)rng.NextDouble() * 1.1f);
+                    }
+                }
+                if (i % 7 == 0 && (rock4 != null || rock5 != null))
+                {
+                    var rPref = (i % 2 == 0 && rock4 != null) ? rock4 : rock5;
+                    var rObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(rPref, forestGroup.transform);
+                    rObj.transform.position = pos + new Vector3((float)(rng.NextDouble() - 0.5) * 4.0f, 0f, (float)(rng.NextDouble() - 0.5) * 4.0f);
+                    rObj.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                    EnsureRockCollider(rObj);
+                }
+            }
+
+            // Dense 3D grass carpet across all free forest ground
+            if (grassPrefab != null)
+            {
+                for (int g = 0; g < 15000; g++)
+                {
+                    float gx = -225f + (float)rng.NextDouble() * 330f;
+                    float gz = -75f + (float)rng.NextDouble() * 280f;
+                    float ldx = (gx - (-157.17f)) / 50f;
+                    float ldz = (gz - 133.30f) / 44f;
+                    if (ldx * ldx + ldz * ldz < 1.0f) continue;
+                    if (gx > -42f && gx < 48f && gz > -28f && gz < 72f) continue;
+
+                    var hits = Physics.RaycastAll(new Vector3(gx, 12f, gz), Vector3.down, 20f);
+                    if (hits.Length == 0) continue;
+                    RaycastHit topHit = hits[0];
+                    for (int h = 1; h < hits.Length; h++)
+                    {
+                        if (hits[h].point.y > topHit.point.y)
+                            topHit = hits[h];
+                    }
+                    string hitName = topHit.collider.gameObject.name;
+                    if (hitName != "CampusBaseGround" && !hitName.StartsWith("Landscape_"))
+                        continue;
+
+                    var gObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(grassPrefab, forestGroup.transform);
+                    gObj.transform.position = topHit.point;
+                    gObj.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                    gObj.transform.localScale = Vector3.one * (1.4f + (float)rng.NextDouble() * 1.2f);
                 }
             }
 #endif
@@ -1069,6 +1266,33 @@ namespace FicctModulo236.Architecture
             {
                 this.centerAngleRadians = centerAngleRadians;
                 this.halfAngleRadians = halfAngleRadians;
+            }
+        }
+
+        public static void EnsureTrunkCollider(GameObject tree, float radius, float height)
+        {
+            if (tree == null || tree.GetComponentInChildren<Collider>() != null) return;
+            var col = tree.AddComponent<CapsuleCollider>();
+            col.radius = radius;
+            col.height = height;
+            col.center = new Vector3(0f, height * 0.5f, 0f);
+        }
+
+        public static void EnsureRockCollider(GameObject rock)
+        {
+            if (rock == null || rock.GetComponentInChildren<Collider>() != null) return;
+            var mf = rock.GetComponentInChildren<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null)
+            {
+                var mc = mf.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = mf.sharedMesh;
+                mc.convex = true;
+            }
+            else
+            {
+                var sc = rock.AddComponent<SphereCollider>();
+                sc.radius = 0.85f;
+                sc.center = new Vector3(0f, 0.45f, 0f);
             }
         }
     }

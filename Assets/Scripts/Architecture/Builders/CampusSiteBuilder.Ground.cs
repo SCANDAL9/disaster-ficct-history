@@ -4,12 +4,12 @@ namespace FicctModulo236.Architecture
 {
     public sealed partial class CampusSiteBuilder
     {
-    private void BuildGroundPlanes(Transform parent)
+    private void BuildGroundPlanes(Transform parent, Transform worldRoot)
             {
                 GameObject ground = MeshHelper.CreateGroup("GroundPlanes", parent);
 
                 // Campus general ground (subdivided terrain with gentle outer hills, flat inside campus core)
-                BuildUndulatingGrassTerrain(ground.transform);
+                BuildUndulatingGrassTerrain(worldRoot);
 
                 // West Study Plaza: Large open brick paved area (Photos 34, 36, 66, 67)
                 MeshHelper.CreateBox("MainBrickPlaza", ground.transform,
@@ -24,25 +24,33 @@ namespace FicctModulo236.Architecture
                 MeshHelper.CreateBox("RearCorridorLawn", ground.transform,
                     new Vector3(-10.25f, -0.325f, 28.0f), new Vector3(2.5f, 0.16f, 44.0f), _mats.GrassGreen);
 
-                // 3. Front Entrance Green Lawns (flanking checkered apron, raised 1.5cm to prevent z-fighting)
+                // 3. Front Entrance Green Lawns (raised garden beds with concrete curbs to prevent z-fighting)
                 MeshHelper.CreateBox("FrontWestLawn", ground.transform,
-                    new Vector3(-16.0f, -0.325f, -9.5f), new Vector3(16.0f, 0.14f, 5.0f), _mats.GrassGreen);
+                    new Vector3(-18.30f, -0.30f, -7.76f), new Vector3(25.4f, 0.14f, 9.25f), _mats.GrassGreen);
                 MeshHelper.CreateBox("FrontEastLawn", ground.transform,
-                    new Vector3(16.0f, -0.325f, -9.5f), new Vector3(16.0f, 0.14f, 5.0f), _mats.GrassGreen);
+                    new Vector3(13.68f, -0.30f, -8.10f), new Vector3(16.15f, 0.14f, 8.60f), _mats.GrassGreen);
 
                 // 4. East Covered Walkway Green Belt
                 MeshHelper.CreateBox("EastWalkwayLawn", ground.transform,
                     new Vector3(22.0f, -0.34f, 20.0f), new Vector3(2.5f, 0.14f, 52.0f), _mats.GrassGreen);
 
-                // Front entrance checkered apron (Photos 02, 58)
+                // Front entrance checkered apron (Photos 02, 58) - central pedestrian access without overlapping lawns
                 MeshHelper.CreateBox("FrontCheckeredApron", ground.transform,
-                    new Vector3(0f, -0.34f, -7.5f), new Vector3(48.0f, 0.14f, 9.0f), _mats.TileFloor);
+                    new Vector3(0f, -0.33f, -8.10f), new Vector3(10.8f, 0.14f, 8.60f), _mats.TileFloor);
 
-                // West & North concrete curbs enclosing the study plaza
+                // Curbs flanking the central checkered walkway
+                MeshHelper.CreateBox("FrontWalkwayWestCurb", ground.transform,
+                    new Vector3(-5.50f, -0.25f, -8.10f), new Vector3(0.20f, 0.22f, 8.60f), _mats.LightGreyConcrete);
+                MeshHelper.CreateBox("FrontWalkwayEastCurb", ground.transform,
+                    new Vector3(5.50f, -0.25f, -8.10f), new Vector3(0.20f, 0.22f, 8.60f), _mats.LightGreyConcrete);
+
+                // Concrete curbs enclosing the study plaza (West, North, and South boundary)
                 MeshHelper.CreateBox("PlazaWestCurb", ground.transform,
                     new Vector3(-31.0f, -0.28f, 25.0f), new Vector3(0.35f, 0.18f, 68.0f), _mats.LightGreyConcrete);
                 MeshHelper.CreateBox("PlazaNorthCurb", ground.transform,
                     new Vector3(-20.0f, -0.28f, 59.0f), new Vector3(22.0f, 0.18f, 0.35f), _mats.LightGreyConcrete);
+                MeshHelper.CreateBox("PlazaSouthCurb", ground.transform,
+                    new Vector3(-20.0f, -0.26f, -2.95f), new Vector3(22.0f, 0.20f, 0.35f), _mats.LightGreyConcrete);
 
                 // Front drainage ditch and yellow safety curb (Photos 58, 64)
                 MeshHelper.CreateBox("StreetDrainDitch", ground.transform,
@@ -85,13 +93,13 @@ namespace FicctModulo236.Architecture
 
             private void BuildUndulatingGrassTerrain(Transform parent)
             {
-                const int segX = 48;
-                const int segZ = 44;
-                const float width = 120f;
-                const float depth = 110f;
-                const float centerX = 0f;
-                const float centerZ = 20f;
-                const float baseY = -0.40f;
+                const int segX = 64;
+                const int segZ = 56;
+                const float width = 420f;
+                const float depth = 340f;
+                const float centerX = -60f;
+                const float centerZ = 70f;
+                const float baseY = -0.58f;
 
                 int cols = segX + 1;
                 int rows = segZ + 1;
@@ -114,8 +122,18 @@ namespace FicctModulo236.Architecture
                         float edgeDist = Mathf.Sqrt(dx * dx + dz * dz);
                         float mask = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edgeDist / 12f));
 
-                        float hill = (Mathf.PerlinNoise((x + 100f) * 0.045f, (z + 100f) * 0.045f) - 0.35f) * 2.4f;
+                        float hill = (Mathf.PerlinNoise((x + 100f) * 0.045f, (z + 100f) * 0.045f) - 0.5f) * 0.30f;
                         float y = baseY + hill * mask;
+
+                        // Depress the El Curichi lagoon basin so CampusBaseGround never blocks immersion
+                        float ldx = (x - (-157.17f)) / 41f;
+                        float ldz = (z - 133.30f) / 35f;
+                        float lagoonDist = Mathf.Sqrt(ldx * ldx + ldz * ldz);
+                        if (lagoonDist < 1.0f)
+                        {
+                            float basin = Mathf.SmoothStep(1f, 0f, lagoonDist);
+                            y = Mathf.Min(y, Mathf.Lerp(baseY, -2.40f, basin));
+                        }
 
                         int idx = r * cols + c;
                         verts[idx] = new Vector3(x, y, z);

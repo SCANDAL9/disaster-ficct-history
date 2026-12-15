@@ -12,15 +12,6 @@ namespace FicctModulo236.Architecture
                 MeshHelper.CreateBox("ParkingBrickPavers", park.transform,
                     new Vector3(15.5f, -0.34f, 23.0f), new Vector3(11.0f, 0.14f, 66.0f), _mats.RedBrickPlaza);
 
-                // Motorcycle Parking Zone at south end of parking lot (Photo 64)
-                MeshHelper.CreateBox("MotoBayLine_S", park.transform,
-                    new Vector3(13.5f, -0.26f, 1.5f), new Vector3(4.8f, 0.015f, 0.12f), _mats.YellowCurb);
-                MeshHelper.CreateBox("MotoBayLine_N", park.transform,
-                    new Vector3(13.5f, -0.26f, 6.0f), new Vector3(4.8f, 0.015f, 0.12f), _mats.YellowCurb);
-
-                _vehicleBuilder.BuildDetailedMotorcycle(park.transform, new Vector3(13.0f, -0.27f, 3.2f), -75f);
-                _vehicleBuilder.BuildDetailedMotorcycle(park.transform, new Vector3(14.5f, -0.27f, 4.2f), -85f);
-
                 // Handicap Accessible Blue Bay (Photo 64)
                 MeshHelper.CreateBox("HandicapBlueBay", park.transform,
                     new Vector3(13.5f, -0.26f, 8.8f), new Vector3(4.8f, 0.02f, 4.2f), _mats.HandicapBlue);
@@ -36,8 +27,6 @@ namespace FicctModulo236.Architecture
 
                 // Battery parking stalls with cars facing West (-90f), yellow wheel stops, and stall demarcation lines
                 float[] stallZ = { 13.5f, 17.5f, 21.5f, 25.5f, 29.8f, 34.0f, 38.5f, 43.0f };
-                int[] carColors = { 0, 1, 2, 4, 3, 0, 1 }; // 0: White, 1: Silver, 2: Red, 3: Navy Blue, 4: Charcoal
-                bool[] isSuv = { false, true, false, true, false, false, true };
 
                 // Demarcation yellow stripes between stalls
                 float[] lineZ = { 11.2f, 15.5f, 19.5f, 23.5f, 27.6f, 31.9f, 36.2f, 40.8f, 45.4f };
@@ -47,21 +36,12 @@ namespace FicctModulo236.Architecture
                         new Vector3(13.5f, -0.26f, lineZ[l]), new Vector3(4.8f, 0.015f, 0.12f), _mats.YellowCurb);
                 }
 
-                // Parked fleet in battery: facing West (-90 degrees) towards PB_06 gallery columns
+                // Wheel stops in front of each stall facing West (-90 degrees) towards PB_06 gallery columns
                 for (int s = 0; s < stallZ.Length; s++)
                 {
                     float z = stallZ[s];
-
-                    // Yellow wheel stop in front of each stall
                     MeshHelper.CreateBox($"WheelStop_{s}", park.transform,
                         new Vector3(11.2f, -0.19f, z), new Vector3(0.18f, 0.14f, 1.80f), _mats.YellowCurb);
-
-                    // Park vehicles in stalls
-                    if (s < carColors.Length)
-                    {
-                        _vehicleBuilder.BuildDetailedCar(park.transform,
-                            new Vector3(13.6f, -0.27f, z), -90f, carColors[s], isSuv[s]);
-                    }
                 }
             }
     }

@@ -171,30 +171,99 @@ namespace FicctModulo236.Interaction
             if (gamepad != null && gamepad.selectButton.wasPressedThisFrame) toggleHelp = true;
             state.ToggleHelp = toggleHelp;
 
-            // Debug floor teleportation shortcuts (Alpha0..Alpha5)
+            // Respawn to Parking Lot (R)
+            bool respawn = false;
+            if (keyboard != null && keyboard.rKey.wasPressedThisFrame) respawn = true;
+            else if (Input.GetKeyDown(KeyCode.R)) respawn = true;
+            state.Respawn = respawn;
+
+            // Inventory modal [I] disabled per user request
+            state.ToggleInventory = false;
+
+            // Pick up world items / Enter-Exit vehicles (F)
+            bool pickupOrVehicle = false;
+            if (keyboard != null && keyboard.fKey.wasPressedThisFrame) pickupOrVehicle = true;
+            else if (Input.GetKeyDown(KeyCode.F)) pickupOrVehicle = true;
+            state.PickUpOrVehicle = pickupOrVehicle;
+
+            // Use / Activate Selected Item / Object (Left Mouse Button)
+            bool useItem = false;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame) useItem = true;
+            else if (Input.GetMouseButtonDown(0)) useItem = true;
+            if (gamepad != null && gamepad.rightTrigger.wasPressedThisFrame) useItem = true;
+            state.UseSelectedItem = useItem;
+
+            // Continuous tool hold (Left Mouse Button held)
+            bool useHeld = false;
+            if (mouse != null && mouse.leftButton.isPressed) useHeld = true;
+            else if (Input.GetMouseButton(0)) useHeld = true;
+            if (gamepad != null && gamepad.rightTrigger.ReadValue() > 0.4f) useHeld = true;
+            state.UseToolHeld = useHeld;
+
+            // Drop Selected Item on ground where aimed (Q)
+            bool dropItem = false;
+            if (keyboard != null && keyboard.qKey.wasPressedThisFrame) dropItem = true;
+            else if (Input.GetKeyDown(KeyCode.Q)) dropItem = true;
+            state.DropSelectedItem = dropItem;
+
+            // Cycle Inventory Quickbar (Mouse ScrollWheel)
+            float scrollY = 0f;
+            if (mouse != null) scrollY = mouse.scroll.ReadValue().y;
+            else scrollY = Input.mouseScrollDelta.y;
+            state.CycleInventoryDelta = scrollY > 0.05f ? -1 : (scrollY < -0.05f ? 1 : 0);
+
+            // Inventory hotbar slot selection (1..4 without Shift) & Debug floor teleport (Shift + 0..5)
+            int selectSlot = -1;
             int teleportFloor = 0;
             bool hasTeleport = false;
             if (keyboard != null)
             {
-                if (keyboard.digit0Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 0; }
-                else if (keyboard.digit1Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 1; }
-                else if (keyboard.digit2Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 2; }
-                else if (keyboard.digit3Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 3; }
-                else if (keyboard.digit4Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 4; }
-                else if (keyboard.digit5Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 5; }
+                bool shiftHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+                if (shiftHeld)
+                {
+                    if (keyboard.digit0Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 0; }
+                    else if (keyboard.digit1Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 1; }
+                    else if (keyboard.digit2Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 2; }
+                    else if (keyboard.digit3Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 3; }
+                    else if (keyboard.digit4Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 4; }
+                    else if (keyboard.digit5Key.wasPressedThisFrame) { hasTeleport = true; teleportFloor = 5; }
+                }
+                else
+                {
+                    if (keyboard.digit1Key.wasPressedThisFrame) selectSlot = 0;
+                    else if (keyboard.digit2Key.wasPressedThisFrame) selectSlot = 1;
+                    else if (keyboard.digit3Key.wasPressedThisFrame) selectSlot = 2;
+                    else if (keyboard.digit4Key.wasPressedThisFrame) selectSlot = 3;
+                }
             }
             else
             {
-                for (int f = 0; f <= 5; f++)
+                bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                if (shiftHeld)
                 {
-                    if (Input.GetKeyDown(KeyCode.Alpha0 + f))
+                    for (int f = 0; f <= 5; f++)
                     {
-                        hasTeleport = true;
-                        teleportFloor = f;
-                        break;
+                        if (Input.GetKeyDown(KeyCode.Alpha0 + f))
+                        {
+                            hasTeleport = true;
+                            teleportFloor = f;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    for (int s = 0; s < 4; s++)
+                    {
+                        if (Input.GetKeyDown(KeyCode.Alpha1 + s))
+                        {
+                            selectSlot = s;
+                            break;
+                        }
                     }
                 }
             }
+            state.SelectSlotIndex = selectSlot;
             state.HasTeleportRequest = hasTeleport;
             state.TeleportFloor = teleportFloor;
 

@@ -156,7 +156,10 @@ namespace FicctModulo236.Architecture
             if (meshFilter == null || meshFilter.sharedMesh == null)
                 throw new InvalidOperationException($"Imported vehicle part '{part.name}' has no mesh.");
 
-            return TransformBoundsToTarget(target, part, meshFilter.sharedMesh.bounds);
+            Bounds bounds = meshFilter.sharedMesh.subMeshCount > 0
+                ? meshFilter.sharedMesh.GetSubMesh(0).bounds
+                : meshFilter.sharedMesh.bounds;
+            return TransformBoundsToTarget(target, part, bounds);
         }
 
         private static Bounds TransformBoundsToTarget(Transform target, Transform source, Bounds bounds)
@@ -268,20 +271,31 @@ namespace FicctModulo236.Architecture
             Vector3 targetFront = root.transform.InverseTransformPoint(frontWheel.position);
             Vector3 targetRear = root.transform.InverseTransformPoint(rearWheel.position);
             Vector3 targetAxle = Vector3.ProjectOnPlane(targetFront - targetRear, Vector3.up);
-            if (sourceAxle.sqrMagnitude < 0.01f || targetAxle.sqrMagnitude < 0.01f)
-                throw new InvalidOperationException("Motorcycle visual source must have distinct front and rear wheel centers.");
+            if (sourceAxle.sqrMagnitude < 0.0001f || targetAxle.sqrMagnitude < 0.0001f)
+            {
+                // DuhglessMotorcycleVisual parts share a unified local origin with the bike facing +X (length ~4.99m).
+                float motoScale = 0.42f;
+                model.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+                model.transform.localScale = Vector3.one * motoScale;
+                model.transform.localPosition = new Vector3(0f, 0f, -0.20f);
+            }
+            else
+            {
+                Quaternion alignment = Quaternion.FromToRotation(sourceAxle.normalized, targetAxle.normalized);
+                float visualScale = targetAxle.magnitude / sourceAxle.magnitude;
+                model.transform.localRotation = alignment;
+                model.transform.localScale = Vector3.one * visualScale;
+                model.transform.localPosition = targetFront - alignment * (frontSourceBounds.center * visualScale);
 
-            Quaternion alignment = Quaternion.FromToRotation(sourceAxle.normalized, targetAxle.normalized);
-            float visualScale = targetAxle.magnitude / sourceAxle.magnitude;
-            model.transform.localRotation = alignment;
-            model.transform.localScale = Vector3.one * visualScale;
-            model.transform.localPosition = targetFront - alignment * (frontSourceBounds.center * visualScale);
-
-            AttachWheelVisual(sourceFrontWheel, frontWheel, Vector3.zero);
-            AttachWheelVisual(sourceRearWheel, rearWheel, Vector3.zero);
+                AttachWheelVisual(sourceFrontWheel, frontWheel, Vector3.zero);
+                AttachWheelVisual(sourceRearWheel, rearWheel, Vector3.zero);
+            }
 
             Transform sourceForks = FindModelPart(model.transform, "Forks");
-            sourceForks.SetParent(steeringGroup.transform, true);
+            if (sourceAxle.sqrMagnitude >= 0.0001f)
+            {
+                sourceForks.SetParent(steeringGroup.transform, true);
+            }
             Transform sourceFrame = FindModelPart(model.transform, "Fonk-Frame");
             Bounds frameBounds = FindImportedPartBounds(root.transform, sourceFrame);
 

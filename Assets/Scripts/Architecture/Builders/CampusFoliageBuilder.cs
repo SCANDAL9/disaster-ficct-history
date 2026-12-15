@@ -133,6 +133,10 @@ namespace FicctModulo236.Architecture
             }
 
             GameObject palm = MeshHelper.CreateGroup("RoyalPalmTree", parent, basePos);
+            var palmCol = palm.AddComponent<CapsuleCollider>();
+            palmCol.radius = 0.28f;
+            palmCol.height = height * 0.85f;
+            palmCol.center = new Vector3(0f, height * 0.425f, 0f);
 
             // 1. Root collar flare at ground
             MeshHelper.CreateCylinder("RootCollar", palm.transform,
@@ -281,6 +285,10 @@ namespace FicctModulo236.Architecture
 
             GameObject tree = MeshHelper.CreateGroup("CampusShadeTree", parent, basePos);
             float trunkH = height * 0.44f;
+            var treeCol = tree.AddComponent<CapsuleCollider>();
+            treeCol.radius = 0.36f;
+            treeCol.height = trunkH + 1.2f;
+            treeCol.center = new Vector3(0f, (trunkH + 1.2f) * 0.5f, 0f);
 
             // 1. Flared root buttresses at ground level (6 organic radiating root flares)
             for (int r = 0; r < 6; r++)
@@ -519,6 +527,18 @@ namespace FicctModulo236.Architecture
         /// </summary>
         public void BuildGrassTuft(Transform parent, Vector3 pos, float scale = 1.0f, bool allowFlower = true)
         {
+#if UNITY_EDITOR
+            var grassPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Pine Trees/Prefabs/grass_1.prefab");
+            if (grassPrefab != null)
+            {
+                var gObj = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(grassPrefab, parent);
+                gObj.name = "GrassTuft_3D";
+                gObj.transform.localPosition = pos;
+                gObj.transform.localRotation = Quaternion.Euler(0f, (pos.x * 37f + pos.z * 73f) % 360f, 0f);
+                gObj.transform.localScale = Vector3.one * (0.95f * scale);
+                return;
+            }
+#endif
             GameObject tuft = MeshHelper.CreateGroup("GrassTuft", parent, pos);
 
             float bladeH = 0.22f * scale;

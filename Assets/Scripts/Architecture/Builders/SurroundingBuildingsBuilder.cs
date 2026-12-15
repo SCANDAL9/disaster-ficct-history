@@ -139,7 +139,6 @@ namespace FicctModulo236.Architecture
             _vehicleBuilder.BuildDetailedCar(b225.transform, new Vector3(-16.0f, -0.34f, -14.5f), 0f, 1, true);
             _vehicleBuilder.BuildDetailedCar(b225.transform, new Vector3(-6.0f, -0.34f, -14.5f), 0f, 4, false);
             _vehicleBuilder.BuildDetailedCar(b225.transform, new Vector3(8.0f, -0.34f, -14.5f), 0f, 0, true);
-            _vehicleBuilder.BuildDetailedMotorcycle(b225.transform, new Vector3(-1.0f, -0.34f, -14.0f), 0f);
         }
     }
 }

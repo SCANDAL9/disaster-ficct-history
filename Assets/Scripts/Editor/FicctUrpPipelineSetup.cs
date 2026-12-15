@@ -28,6 +28,12 @@ namespace FicctModulo236.Editor
                 rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
                 AssetDatabase.CreateAsset(rendererData, RendererAssetPath);
             }
+            if (rendererData.postProcessData == null)
+            {
+                var ppdGuids = AssetDatabase.FindAssets("t:PostProcessData");
+                if (ppdGuids.Length > 0)
+                    rendererData.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>(AssetDatabase.GUIDToAssetPath(ppdGuids[0]));
+            }
 
             var pipelineAsset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelineAssetPath);
             if (pipelineAsset == null)
@@ -43,9 +49,11 @@ namespace FicctModulo236.Editor
             pipelineAsset.shadowCascadeCount = 2;
             pipelineAsset.mainLightShadowmapResolution = (int)ShadowResolution._2048;
             pipelineAsset.additionalLightsShadowmapResolution = (int)ShadowResolution._1024;
-            pipelineAsset.supportsCameraOpaqueTexture = false;
-            pipelineAsset.supportsCameraDepthTexture = false;
+            pipelineAsset.supportsCameraOpaqueTexture = true;
+            pipelineAsset.supportsCameraDepthTexture = true;
             EditorUtility.SetDirty(pipelineAsset);
+
+            EnsureWebGpuWaterRendererFeatures(rendererData);
 
             GraphicsSettings.defaultRenderPipeline = pipelineAsset;
             QualitySettings.renderPipeline = pipelineAsset;
@@ -398,6 +406,36 @@ namespace FicctModulo236.Editor
                           ?? cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             camData.renderPostProcessing = true;
             camData.antialiasing = AntialiasingMode.None;
+        }
+
+        public static bool EnsureWebGpuWaterRendererFeatures(UniversalRendererData rendererData)
+        {
+            if (rendererData == null) return false;
+            var installerType = typeof(AbstractOcclusion.WebGpuWater.WaterVolume).Assembly.GetType("AbstractOcclusion.WebGpuWater.Editor.WaterRendererFeatureInstaller")
+                                ?? System.Type.GetType("AbstractOcclusion.WebGpuWater.Editor.WaterRendererFeatureInstaller, AbstractOcclusion.WebGpuWater.Editor");
+            if (installerType == null)
+            {
+                foreach (var asm in System.AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    if (asm.FullName.Contains("WebGpuWater.Editor"))
+                    {
+                        installerType = asm.GetType("AbstractOcclusion.WebGpuWater.Editor.WaterRendererFeatureInstaller");
+                        break;
+                    }
+                }
+            }
+            if (installerType == null) return false;
+
+            var method = installerType.GetMethod("TryInstallOrRepair", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            if (method == null) return false;
+
+            object[] args = new object[] { rendererData, null, null };
+            bool ok = (bool)method.Invoke(null, args);
+            if (ok)
+            {
+                EditorUtility.SetDirty(rendererData);
+            }
+            return ok;
         }
 
         private static void EnsureFolder(string assetFolder)

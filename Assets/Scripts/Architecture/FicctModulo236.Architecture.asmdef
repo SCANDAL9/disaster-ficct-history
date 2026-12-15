@@ -2,6 +2,7 @@
     "name": "FicctModulo236.Architecture",
     "rootNamespace": "FicctModulo236.Architecture",
     "references": [
+        "Ezereal.CarController",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],

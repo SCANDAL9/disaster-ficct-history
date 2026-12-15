@@ -89,10 +89,6 @@ namespace FicctModulo236.Architecture
 
         public Material YellowCurb => GetOrCreate("YellowCurb", new Color(0.90f, 0.72f, 0.16f), 0.18f, 0.0f);
 
-        public Material GrassGreen => GetOrCreateTextured("GrassGreen",
-            Textures.GetGrassTexture(),
-            new Vector2(24f, 24f), 0.12f, 0.0f);
-
         public Material CampusRoadSurface => GetOrCreateTextured("CampusRoadSurface",
             Textures.GetNoiseSurfaceTexture("Tex_CampusRoad", new Color(0.20f, 0.21f, 0.22f), 0.05f),
             Vector2.one, 0.16f, 0.0f);
@@ -101,24 +97,82 @@ namespace FicctModulo236.Architecture
             Textures.GetNoiseSurfaceTexture("Tex_CampusPavement", new Color(0.65f, 0.66f, 0.64f), 0.035f),
             Vector2.one, 0.18f, 0.0f);
 
-        public Material CampusLandscapeGrass => GetOrCreateTextured("CampusLandscapeGrass",
-            Textures.GetGrassTexture(), Vector2.one, 0.12f, 0.0f);
+        public Material GrassGreen => GetOrCreateWorldGrass(
+            "GrassGreenWorld",
+            "Assets/Game Buffs/Free Stylized Textures/Textures/Grass_37/Grass_37.mat",
+            0.45f);
+
+        public Material CampusLandscapeGrass => GetOrCreateWorldGrass(
+            "ForestGroundAntiTile",
+            "Assets/Game Buffs/Free Stylized Textures/Textures/Forest_Ground_38/Forest_Ground_38.mat",
+            0.28f);
+
+        private Material GetOrCreateWorldGrass(string cacheKey, string srcMatPath, float worldScale)
+        {
+            if (_cache.TryGetValue(cacheKey, out var cached) && cached != null)
+                return cached;
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Custom/ForestGroundAntiTile");
+            if (shader != null)
+            {
+                var mat = new Material(shader) { name = cacheKey };
+#if UNITY_EDITOR
+                var srcMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(srcMatPath);
+                if (srcMat != null && srcMat.GetTexture("_BaseMap") != null)
+                    mat.SetTexture("_BaseMap", srcMat.GetTexture("_BaseMap"));
+                else
+                    mat.SetTexture("_BaseMap", Textures.GetGrassTexture());
+#else
+                mat.SetTexture("_BaseMap", Textures.GetGrassTexture());
+#endif
+                mat.SetFloat("_WorldScale", worldScale);
+                mat.SetFloat("_MacroScale", 0.035f);
+                mat.SetFloat("_MacroStrength", 0.22f);
+                _cache[cacheKey] = mat;
+                return mat;
+            }
+            return GetOrCreateTextured(cacheKey, Textures.GetGrassTexture(), new Vector2(8f, 8f), 0.12f, 0.0f);
+        }
+
+        public Material LagoonBedRock => LoadAssetOrFallback(
+            "Assets/Game Buffs/Free Stylized Textures/Textures/Underwater_Rock_Surface_3/Underwater_Rock_Surface_3.mat",
+            () => GrassGreen);
+
+        private static Material LoadAssetOrFallback(string assetPath, System.Func<Material> fallback)
+        {
+#if UNITY_EDITOR
+            var mat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (mat != null) return mat;
+#endif
+            return fallback();
+        }
+
+        public Material ForestSoilPath => GetOrCreateTextured("ForestSoilPath",
+            Textures.GetNoiseSurfaceTexture("Tex_ForestSoil", new Color(0.28f, 0.21f, 0.14f), 0.04f),
+            new Vector2(0.4f, 0.4f), 0.08f, 0.0f);
 
         public Material CampusLagoonWater
         {
             get
             {
                 var mat = GetOrCreate("CampusLagoonWater",
-                    new Color(0.08f, 0.34f, 0.34f), 0.60f, 0.0f);
-                mat.SetColor("_BaseColor", new Color(0.08f, 0.34f, 0.34f));
-                mat.SetFloat("_Surface", 0f);
-                mat.SetFloat("_Smoothness", 0.60f);
+                    new Color(0.14f, 0.34f, 0.30f, 0.58f), 0.85f, 0.05f);
+                mat.SetColor("_BaseColor", new Color(0.14f, 0.34f, 0.30f, 0.58f));
+                mat.SetFloat("_Surface", 1f);
+                mat.SetFloat("_Blend", 0f);
+                mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.SetFloat("_ZWrite", 0f);
+                mat.SetFloat("_Smoothness", 0.85f);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
                 return mat;
             }
         }
 
-        public Material LagoonShoreSand => GetOrCreate("LagoonShoreSand",
-            new Color(0.44f, 0.38f, 0.29f), 0.15f, 0.0f);
+        public Material LagoonShoreSand => LoadAssetOrFallback(
+            "Assets/Game Buffs/Free Stylized Textures/Textures/Muddy_Cracked_Sand_6/Muddy_Cracked_Sand_6.mat",
+            () => GetOrCreate("LagoonShoreSand", new Color(0.32f, 0.28f, 0.21f), 0.12f, 0.0f));
 
         public Material FoliageGreen => GetOrCreateTextured("FoliageGreen",
             Textures.GetFoliageTexture(),

@@ -12,9 +12,23 @@ namespace FicctModulo236.Interaction
     {
         public static void BindAll(GameObject worldRoot)
         {
+            EnsureBuildingVisibility(worldRoot);
             BindDoors(worldRoot);
             BindElevators(worldRoot);
             BindVehicles(worldRoot);
+        }
+
+        public static void EnsureBuildingVisibility(GameObject worldRoot)
+        {
+            if (worldRoot == null) return;
+            var transforms = worldRoot.GetComponentsInChildren<Transform>(true);
+            foreach (var t in transforms)
+            {
+                if (t.name == "ExteriorShell" || t.name == "Floor_0" || t.name == "UpperFloors" || t.name == "UpperFloorSlabs" || t.name.StartsWith("Floor_") || t.name.StartsWith("Slab_") || t.name.StartsWith("Ceiling_"))
+                {
+                    t.gameObject.SetActive(true);
+                }
+            }
         }
 
         public static void BindDoors(GameObject worldRoot)

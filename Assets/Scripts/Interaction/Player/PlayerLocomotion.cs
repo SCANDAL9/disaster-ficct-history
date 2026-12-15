@@ -4,43 +4,144 @@ namespace FicctModulo236.Interaction
 {
     /// <summary>
     /// Manages player locomotion physics, jumping, crouching, gravity,
-    /// CharacterController movement, walk cycle accumulation, and procedural limb animation.
-    /// Completely separated from camera orientation and input polling.
+    /// CharacterController movement, walk cycle accumulation, StarterAssets-grade
+    /// speed smoothing, footstep audio, and Mecanim Animator / procedural limb animation.
+    /// Completely decoupled from camera orientation and input polling.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerLocomotion : MonoBehaviour
     {
-        [Header("Locomotion Speeds")]
-        [SerializeField] private float walkSpeed = 5.0f;
-        [SerializeField] private float sprintSpeed = 8.8f;
-        [SerializeField] private float crouchSpeed = 2.6f;
-        [SerializeField] private float jumpSpeed = 5.6f;
-        [SerializeField] private float gravity = 18.0f;
+        [Header("Locomotion Speeds (m/s)")]
+        [SerializeField] private float walkSpeed = 3.5f;
+        [SerializeField] private float sprintSpeed = 6.8f;
+        [SerializeField] private float crouchSpeed = 2.0f;
+        [SerializeField] private float speedChangeRate = 10.0f;
+        [SerializeField] private float rotationSmoothTime = 0.12f;
+
+        [Header("Jump & Gravity")]
+        [SerializeField] private float jumpHeight = 1.2f;
+        [SerializeField] private float gravity = -18.5f;
+        [SerializeField] private float jumpTimeout = 0.20f;
+        [SerializeField] private float fallTimeout = 0.15f;
+        [SerializeField] private float terminalVelocity = -53.0f;
+
+        [Header("Hard Fall & Knockdown")]
+        [SerializeField] private float hardFallHeightThreshold = 2.0f;
+        [SerializeField] private float proneHeight = 0.52f;
+        [SerializeField] private float minKnockdownDuration = 1.35f;
+        [SerializeField] private float maxKnockdownDuration = 3.0f;
+        [SerializeField] private float recoveryDuration = 0.45f;
+        [SerializeField] private float airDrag = 0.45f;
+
+        [Header("Grounded Check")]
+        [SerializeField] private float groundedOffset = -0.14f;
+        [SerializeField] private float groundedRadius = 0.28f;
+        [SerializeField] private LayerMask groundLayers = ~0;
 
         [Header("Character Dimensions")]
         [SerializeField] private float standingHeight = 1.75f;
         [SerializeField] private float crouchHeight = 1.05f;
 
+        [Header("Audio SFX")]
+        [SerializeField] private AudioClip[] footstepAudioClips;
+        [SerializeField] private AudioClip landingAudioClip;
+        [Range(0f, 1f)] [SerializeField] private float footstepVolume = 0.45f;
+
         private CharacterController _controller;
         private GameObject _characterBody;
+        private Animator _animator;
+        private AudioSource _audioSource;
         private Transform _leftArm;
         private Transform _rightArm;
         private Transform _leftLeg;
         private Transform _rightLeg;
 
+        // Kinematics & state
+        private float _speed;
+        private float _animationBlend;
+        private float _targetRotation;
+        private float _rotationVelocity;
         private float _verticalVelocity;
+        private float _jumpTimeoutDelta;
+        private float _fallTimeoutDelta;
+        private float _footstepTimer;
         private float _walkCycle;
+        private bool _isGrounded = true;
+        private bool _wasGrounded = true;
         private bool _crouching;
         private bool _isMoving;
         private Vector3 _velocity;
+        private bool _hasAnimator;
+
+        // Airborne & hard-fall knockdown state
+        private Vector3 _airborneHorizontalVelocity;
+        private float _airPeakY;
+        private float _airTime;
+        private float _maxFallSpeed;
+        private bool _jumpedThisAirborne;
+        private float _knockdownTimer;
+        private float _recoverTimer;
+        private float _fallRollDegrees;
+        private readonly Collider[] _groundHits = new Collider[8];
+
+        public event System.Action<float, float> OnHardFallLanded;
+
+        // Mecanim animation parameter IDs (StarterAssetsThirdPerson)
+        private static readonly int AnimIDSpeed = Animator.StringToHash("Speed");
+        private static readonly int AnimIDGrounded = Animator.StringToHash("Grounded");
+        private static readonly int AnimIDJump = Animator.StringToHash("Jump");
+        private static readonly int AnimIDFreeFall = Animator.StringToHash("FreeFall");
+        private static readonly int AnimIDMotionSpeed = Animator.StringToHash("MotionSpeed");
 
         public float Height => _controller != null ? _controller.height : standingHeight;
         public float EyeHeight => (_controller != null ? _controller.height : standingHeight) - 0.14f;
         public float WalkCycle => _walkCycle;
-        public bool IsGrounded => _controller != null && _controller.isGrounded;
+        public bool IsGrounded => _isGrounded;
         public bool IsCrouching => _crouching;
         public bool IsMoving => _isMoving;
+        public bool IsKnockedDown => _knockdownTimer > 0f;
+        public bool IsRecoveringFromFall => _knockdownTimer <= 0f && _recoverTimer > 0f;
+        public float KnockdownBlend
+        {
+            get
+            {
+                if (_knockdownTimer > 0f) return 1f;
+                if (_recoverTimer > 0f && recoveryDuration > 0.001f)
+                    return Mathf.Clamp01(_recoverTimer / recoveryDuration);
+                return 0f;
+            }
+        }
+        public float FallRollDegrees => _fallRollDegrees;
+        public float LastFallHeight { get; private set; }
         public Vector3 Velocity => _velocity;
+        public float CurrentSpeed => _speed;
+
+        public AudioClip[] FootstepClips
+        {
+            get => footstepAudioClips;
+            set => footstepAudioClips = value;
+        }
+
+        public AudioClip LandingClip
+        {
+            get => landingAudioClip;
+            set => landingAudioClip = value;
+        }
+
+        private void Awake()
+        {
+            _controller = GetComponent<CharacterController>();
+            _audioSource = GetComponent<AudioSource>();
+            if (_audioSource == null)
+            {
+                _audioSource = gameObject.AddComponent<AudioSource>();
+                _audioSource.spatialBlend = 1.0f;
+                _audioSource.playOnAwake = false;
+            }
+
+            _jumpTimeoutDelta = jumpTimeout;
+            _fallTimeoutDelta = fallTimeout;
+        }
 
         public void Initialize(
             CharacterController controller,
@@ -56,20 +157,26 @@ namespace FicctModulo236.Interaction
                 _controller.height = standingHeight;
                 _controller.center = new Vector3(0f, standingHeight * 0.5f, 0f);
             }
-            _characterBody = characterBody;
-            _leftArm = lArm;
-            _rightArm = rArm;
-            _leftLeg = lLeg;
-            _rightLeg = rLeg;
+            BindCharacterRig(characterBody, lArm, rArm, lLeg, rLeg);
         }
 
-        public void BindCharacterRig(GameObject body, Transform lArm, Transform rArm, Transform lLeg, Transform rLeg)
+        public void BindCharacterRig(GameObject body, Transform lArm = null, Transform rArm = null, Transform lLeg = null, Transform rLeg = null)
         {
             _characterBody = body;
             _leftArm = lArm;
             _rightArm = rArm;
             _leftLeg = lLeg;
             _rightLeg = rLeg;
+
+            if (_characterBody != null)
+            {
+                _animator = _characterBody.GetComponentInChildren<Animator>();
+                _hasAnimator = _animator != null;
+            }
+            else
+            {
+                _hasAnimator = false;
+            }
         }
 
         public void ProcessMovement(
@@ -82,62 +189,288 @@ namespace FicctModulo236.Interaction
         {
             if (_controller == null) _controller = GetComponent<CharacterController>();
 
-            _crouching = crouch;
-            float targetHeight = _crouching ? crouchHeight : standingHeight;
-            _controller.height = Mathf.Lerp(_controller.height, targetHeight, Time.deltaTime * 10f);
+            // 1. Update knockdown / recovery timers & character height
+            if (_knockdownTimer > 0f)
+            {
+                _knockdownTimer = Mathf.Max(0f, _knockdownTimer - Time.deltaTime);
+                if (_knockdownTimer <= 0f)
+                    _recoverTimer = recoveryDuration;
+            }
+            else if (_recoverTimer > 0f)
+            {
+                _recoverTimer = Mathf.Max(0f, _recoverTimer - Time.deltaTime);
+            }
+
+            bool fallLocked = _knockdownTimer > 0f;
+            _crouching = crouch && !fallLocked;
+            float baseTargetHeight = _crouching ? crouchHeight : standingHeight;
+            float targetHeight = Mathf.Lerp(baseTargetHeight, proneHeight, KnockdownBlend);
+            _controller.height = Mathf.Lerp(_controller.height, targetHeight, Time.deltaTime * 14f);
             _controller.center = new Vector3(0f, _controller.height * 0.5f, 0f);
 
-            float moveX = moveInput.x;
-            float moveZ = moveInput.y;
+            // 2. Grounded Check (strict downward check ignoring self)
+            _isGrounded = CheckGroundedStrict();
 
-            Vector3 moveDir = Vector3.zero;
-            if (isThirdPerson && cam != null)
+            if (!_isGrounded)
             {
-                Vector3 camFwd = cam.transform.forward;
-                camFwd.y = 0f;
-                camFwd.Normalize();
-                Vector3 camRight = cam.transform.right;
-                camRight.y = 0f;
-                camRight.Normalize();
-                moveDir = (camRight * moveX + camFwd * moveZ).normalized;
+                if (_wasGrounded)
+                {
+                    _airPeakY = transform.position.y;
+                    _airTime = 0f;
+                    _maxFallSpeed = 0f;
+                    _airborneHorizontalVelocity = new Vector3(_controller.velocity.x, 0f, _controller.velocity.z);
+                }
+                else
+                {
+                    _airTime += Time.deltaTime;
+                    if (transform.position.y > _airPeakY) _airPeakY = transform.position.y;
+                    if (-_verticalVelocity > _maxFallSpeed) _maxFallSpeed = -_verticalVelocity;
+                }
+            }
+            else if (!_wasGrounded)
+            {
+                float fallDistance = Mathf.Max(0f, _airPeakY - transform.position.y);
+                LastFallHeight = fallDistance;
+                PlayLandingSound();
+                if (fallDistance > hardFallHeightThreshold)
+                {
+                    TriggerHardFall(fallDistance, _maxFallSpeed);
+                }
+                _jumpedThisAirborne = false;
+                _airTime = 0f;
+                _maxFallSpeed = 0f;
+            }
+            _wasGrounded = _isGrounded;
+
+            // 3. Jump and Gravity (jumping strictly blocked while falling or knocked down)
+            HandleJumpAndGravity(jump && !fallLocked && !IsRecoveringFromFall);
+
+            // 4. Movement vector: grounded walks/sprints normally; airborne preserves ballistic inertia (no air-walking); knocked-down locks movement
+            Vector3 horizontalMotion;
+            if (fallLocked || IsRecoveringFromFall)
+            {
+                _speed = 0f;
+                _animationBlend = Mathf.Lerp(_animationBlend, 0f, Time.deltaTime * 14f);
+                _airborneHorizontalVelocity = Vector3.zero;
+                horizontalMotion = Vector3.zero;
+            }
+            else if (_isGrounded)
+            {
+                float targetSpeed = _crouching ? crouchSpeed : (sprint ? sprintSpeed : walkSpeed);
+                if (moveInput == Vector2.zero) targetSpeed = 0.0f;
+
+                float currentHorizontalSpeed = new Vector3(_controller.velocity.x, 0.0f, _controller.velocity.z).magnitude;
+                float speedOffset = 0.1f;
+                float inputMagnitude = moveInput.magnitude;
+
+                if (currentHorizontalSpeed < targetSpeed - speedOffset || currentHorizontalSpeed > targetSpeed + speedOffset)
+                {
+                    _speed = Mathf.Lerp(currentHorizontalSpeed, targetSpeed * inputMagnitude, Time.deltaTime * speedChangeRate);
+                    _speed = Mathf.Round(_speed * 1000f) / 1000f;
+                }
+                else
+                {
+                    _speed = targetSpeed;
+                }
+
+                _animationBlend = Mathf.Lerp(_animationBlend, targetSpeed, Time.deltaTime * speedChangeRate);
+                if (_animationBlend < 0.01f) _animationBlend = 0f;
+
+                Vector3 moveDirection = Vector3.zero;
+                if (isThirdPerson && cam != null)
+                {
+                    Vector3 inputDirection = new Vector3(moveInput.x, 0.0f, moveInput.y).normalized;
+                    if (moveInput != Vector2.zero)
+                    {
+                        _targetRotation = Mathf.Atan2(inputDirection.x, inputDirection.z) * Mathf.Rad2Deg + cam.transform.eulerAngles.y;
+                        float rotation = Mathf.SmoothDampAngle(transform.eulerAngles.y, _targetRotation, ref _rotationVelocity, rotationSmoothTime);
+                        transform.rotation = Quaternion.Euler(0.0f, rotation, 0.0f);
+                        if (_characterBody != null)
+                            _characterBody.transform.rotation = Quaternion.Euler(0.0f, rotation, 0.0f);
+                        moveDirection = Quaternion.Euler(0.0f, _targetRotation, 0.0f) * Vector3.forward;
+                    }
+                }
+                else if (moveInput != Vector2.zero)
+                {
+                    moveDirection = (transform.right * moveInput.x + transform.forward * moveInput.y).normalized;
+                }
+
+                horizontalMotion = moveDirection.normalized * _speed;
+                _airborneHorizontalVelocity = horizontalMotion;
             }
             else
             {
-                moveDir = (transform.right * moveX + transform.forward * moveZ).normalized;
+                // Airborne: preserve prior momentum with gentle air drag; block air-walking / forward acceleration while falling
+                _airborneHorizontalVelocity = Vector3.Lerp(_airborneHorizontalVelocity, Vector3.zero, Time.deltaTime * airDrag);
+                horizontalMotion = _airborneHorizontalVelocity;
+                _speed = horizontalMotion.magnitude;
+                _animationBlend = Mathf.Lerp(_animationBlend, 0f, Time.deltaTime * 6f);
             }
 
-            bool sprinting = !_crouching && sprint;
-            float speed = _crouching ? crouchSpeed : (sprinting ? sprintSpeed : walkSpeed);
+            _velocity = horizontalMotion * Time.deltaTime + new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime;
+            _controller.Move(_velocity);
 
-            if (_controller.isGrounded)
+            _isMoving = _isGrounded && !fallLocked && moveInput.sqrMagnitude > 0.001f && _speed > 0.1f;
+
+            // 5. Update Mecanim Animator or fallback procedural rig
+            float animInputMag = (_isGrounded && !fallLocked) ? moveInput.magnitude : 0f;
+            if (_hasAnimator)
             {
-                if (_verticalVelocity < 0f) _verticalVelocity = -2f;
-                if (jump)
-                    _verticalVelocity = jumpSpeed;
+                _animator.SetFloat(AnimIDSpeed, _animationBlend);
+                _animator.SetFloat(AnimIDMotionSpeed, animInputMag > 0.01f ? 1.0f : 0.0f);
+                _animator.SetBool(AnimIDGrounded, _isGrounded);
             }
-            _verticalVelocity -= gravity * Time.deltaTime;
-
-            _velocity = moveDir * speed + Vector3.up * _verticalVelocity;
-            _controller.Move(_velocity * Time.deltaTime);
-
-            _isMoving = moveDir.sqrMagnitude > 0.001f;
-
-            // Rotate character body in third-person view
-            if (isThirdPerson && _characterBody != null && _isMoving)
-            {
-                Quaternion targetBodyRot = Quaternion.LookRotation(moveDir);
-                _characterBody.transform.rotation = Quaternion.Slerp(
-                    _characterBody.transform.rotation, targetBodyRot, Time.deltaTime * 14f);
-            }
-
-            // Accumulate walk cycle
-            if (_controller.isGrounded && _isMoving)
-                _walkCycle += Time.deltaTime * (sprinting ? 11f : 7.5f);
             else
-                _walkCycle = 0f;
+            {
+                if (_isGrounded && _isMoving)
+                    _walkCycle += Time.deltaTime * (sprint ? 11f : 7.5f);
+                else
+                    _walkCycle = 0f;
 
-            // Procedural limb animation
-            AnimateProceduralRig();
+                AnimateProceduralRig();
+            }
+
+            // 6. Footstep audio cadence
+            HandleFootstepAudio(sprint);
+        }
+
+        private void HandleJumpAndGravity(bool jump)
+        {
+            if (_isGrounded)
+            {
+                _fallTimeoutDelta = fallTimeout;
+
+                if (_hasAnimator)
+                {
+                    _animator.SetBool(AnimIDJump, false);
+                    _animator.SetBool(AnimIDFreeFall, false);
+                }
+
+                if (_verticalVelocity < 0.0f)
+                {
+                    _verticalVelocity = -2f;
+                }
+
+                // Ballistic Jump (only when firmly grounded and not already descending fast)
+                if (jump && _jumpTimeoutDelta <= 0.0f && _verticalVelocity <= 0.5f)
+                {
+                    _verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                    _jumpedThisAirborne = true;
+
+                    if (_hasAnimator)
+                    {
+                        _animator.SetBool(AnimIDJump, true);
+                    }
+                }
+
+                if (_jumpTimeoutDelta >= 0.0f)
+                {
+                    _jumpTimeoutDelta -= Time.deltaTime;
+                }
+            }
+            else
+            {
+                _jumpTimeoutDelta = jumpTimeout;
+
+                if (_fallTimeoutDelta >= 0.0f)
+                {
+                    _fallTimeoutDelta -= Time.deltaTime;
+                }
+                else if (_hasAnimator)
+                {
+                    _animator.SetBool(AnimIDFreeFall, true);
+                }
+            }
+
+            // Linear acceleration due to gravity
+            if (_verticalVelocity > terminalVelocity)
+            {
+                _verticalVelocity += gravity * Time.deltaTime;
+            }
+        }
+
+        private void HandleFootstepAudio(bool sprint)
+        {
+            if (!_isGrounded || !_isMoving || footstepAudioClips == null || footstepAudioClips.Length == 0)
+            {
+                _footstepTimer = 0f;
+                return;
+            }
+
+            float stepInterval = sprint ? 0.32f : 0.48f;
+            _footstepTimer += Time.deltaTime;
+            if (_footstepTimer >= stepInterval)
+            {
+                _footstepTimer = 0f;
+                PlayFootstepSound();
+            }
+        }
+
+        private void PlayFootstepSound()
+        {
+            if (footstepAudioClips == null || footstepAudioClips.Length == 0) return;
+            int idx = Random.Range(0, footstepAudioClips.Length);
+            AudioClip clip = footstepAudioClips[idx];
+            if (clip != null)
+            {
+                if (_audioSource != null)
+                    _audioSource.PlayOneShot(clip, footstepVolume);
+                else
+                    AudioSource.PlayClipAtPoint(clip, transform.position, footstepVolume);
+            }
+        }
+
+        private void PlayLandingSound()
+        {
+            if (landingAudioClip == null) return;
+            if (_audioSource != null)
+                _audioSource.PlayOneShot(landingAudioClip, footstepVolume * 1.2f);
+            else
+                AudioSource.PlayClipAtPoint(landingAudioClip, transform.position, footstepVolume * 1.2f);
+        }
+
+        private bool CheckGroundedStrict()
+        {
+            if (_verticalVelocity > 0.6f) return false;
+            Vector3 spherePos = new Vector3(transform.position.x, transform.position.y - groundedOffset, transform.position.z);
+            int count = Physics.OverlapSphereNonAlloc(spherePos, groundedRadius, _groundHits, groundLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (_groundHits[i] != null && !_groundHits[i].transform.IsChildOf(transform))
+                    return true;
+            }
+            return _controller != null && _controller.isGrounded;
+        }
+
+        public void TriggerHardFall(float fallDistance, float impactSpeed = 9f)
+        {
+            LastFallHeight = fallDistance;
+            _knockdownTimer = Mathf.Clamp(minKnockdownDuration + (fallDistance - hardFallHeightThreshold) * 0.22f, minKnockdownDuration, maxKnockdownDuration);
+            _recoverTimer = 0f;
+            _speed = 0f;
+            _airborneHorizontalVelocity = Vector3.zero;
+            _fallRollDegrees = (Random.value > 0.5f ? 1f : -1f) * Random.Range(16f, 24f);
+            if (_controller != null)
+            {
+                _controller.height = proneHeight;
+                _controller.center = new Vector3(0f, proneHeight * 0.5f, 0f);
+            }
+            OnHardFallLanded?.Invoke(fallDistance, impactSpeed);
+        }
+
+        public void AdvanceFallTimersForTest(float dt)
+        {
+            if (_knockdownTimer > 0f)
+            {
+                float overflow = Mathf.Max(0f, dt - _knockdownTimer);
+                _knockdownTimer = Mathf.Max(0f, _knockdownTimer - dt);
+                if (_knockdownTimer <= 0f)
+                    _recoverTimer = Mathf.Max(0f, recoveryDuration - overflow);
+            }
+            else if (_recoverTimer > 0f)
+            {
+                _recoverTimer = Mathf.Max(0f, _recoverTimer - dt);
+            }
         }
 
         public void Teleport(Vector3 targetPosition)
@@ -146,6 +479,14 @@ namespace FicctModulo236.Interaction
             _controller.enabled = false;
             transform.position = targetPosition;
             _verticalVelocity = 0f;
+            _airPeakY = targetPosition.y;
+            _airTime = 0f;
+            _maxFallSpeed = 0f;
+            _airborneHorizontalVelocity = Vector3.zero;
+            _knockdownTimer = 0f;
+            _recoverTimer = 0f;
+            _wasGrounded = true;
+            _isGrounded = true;
             _controller.enabled = true;
         }
 

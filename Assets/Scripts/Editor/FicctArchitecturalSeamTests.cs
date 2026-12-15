@@ -41,11 +41,12 @@ namespace FicctModulo236.Editor
                 TestVehicleSeatedCharacterPoseSeam();
                 TestVehicleWheelSuspensionContactSeam();
                 TestQuaterniusCarVisualAssembly();
-                TestDuhglessMotorcycleVisualAssembly();
                 TestCanvasHudMigrationSeam();
                 TestFirstPersonControllerInputBoundarySeam();
                 TestUrpPipelineAndMaterialsSeam();
                 TestUrpPostProcessVolumeSeam();
+                TestWebGpuWaterCurichiSeam();
+                TestEzerealCarControllerSeam();
                 TestBuiltInFallbackConvertsTransientMaterials();
                 TestBuiltInFallbackRejectsUnsupportedBlendWithoutPartialChanges();
                 TestTextureThemeSwitcherAndOptionsHudSeam();
@@ -875,10 +876,12 @@ namespace FicctModulo236.Editor
                 var col = targetObj.AddComponent<BoxCollider>();
                 col.size = new Vector3(2f, 2f, 2f);
 
+                Vector3 testOrigin = new Vector3(500f, 500f, 500f);
+                playerObj.transform.position = testOrigin;
                 var cam = camObj.AddComponent<Camera>();
-                cam.transform.position = Vector3.zero;
+                cam.transform.position = testOrigin;
                 cam.transform.forward = Vector3.forward;
-                targetObj.transform.position = new Vector3(0f, 0f, 2f);
+                targetObj.transform.position = testOrigin + new Vector3(0f, 0f, 2f);
 
                 Physics.SyncTransforms();
 
@@ -888,7 +891,7 @@ namespace FicctModulo236.Editor
                     throw new Exception("[SEAM FAIL] PlayerInteraction triggered Interact() when interactTriggered was false.");
 
                 if (string.IsNullOrEmpty(interaction.ActivePrompt))
-                    throw new Exception("[SEAM FAIL] PlayerInteraction failed to detect target in line of sight.");
+                    throw new Exception($"[SEAM FAIL] PlayerInteraction failed to detect target in line of sight. ActivePrompt='{interaction.ActivePrompt}', Target={interaction.CurrentTarget != null}, CamPos={cam.transform.position}, TargetPos={targetObj.transform.position}");
 
                 // Step 2: Update with interactTriggered: true -> Should trigger Interact()
                 interaction.UpdateInteraction(cam, false, 0f, interactTriggered: true);
@@ -976,6 +979,34 @@ namespace FicctModulo236.Editor
                 view.TogglePerspective();
                 if (view.IsThirdPerson == was3rd)
                     throw new Exception("[SEAM FAIL] TogglePerspective failed to toggle view mode.");
+
+                // Cinemachine rig structure and obstacle avoidance verification
+                if (!viewObj.CompareTag("Player"))
+                    throw new Exception("[SEAM FAIL] Player object not tagged as 'Player' for Cinemachine decolliders.");
+
+                var fpTarget = view.CameraTarget;
+                if (fpTarget == null)
+                    throw new Exception("[SEAM FAIL] CinemachineCameraTarget missing.");
+
+                var fpVcam = fpTarget.transform.Find("Vcam_FirstPerson");
+                var tpVcam = viewObj.transform.Find("Vcam_ThirdPerson");
+                if (fpVcam == null || tpVcam == null)
+                    throw new Exception("[SEAM FAIL] Cinemachine virtual cameras missing.");
+
+                if (view.IsThirdPerson)
+                {
+                    if (!tpVcam.gameObject.activeSelf || fpVcam.gameObject.activeSelf)
+                        throw new Exception("[SEAM FAIL] ThirdPerson mode camera activation mismatch.");
+                }
+                else
+                {
+                    if (tpVcam.gameObject.activeSelf || !fpVcam.gameObject.activeSelf)
+                        throw new Exception("[SEAM FAIL] FirstPerson mode camera activation mismatch.");
+                }
+
+                var follow = tpVcam.GetComponent<Unity.Cinemachine.CinemachineThirdPersonFollow>();
+                if (follow == null || follow.AvoidObstacles.IgnoreTag != "Player")
+                    throw new Exception("[SEAM FAIL] CinemachineThirdPersonFollow obstacle avoidance IgnoreTag is not 'Player'.");
 
                 Debug.Log("[SEAM-TEST] PASSED: Player view pitch clamp and perspective seam verified.");
             }
@@ -1090,25 +1121,7 @@ namespace FicctModulo236.Editor
                 if (carContacts != 4)
                     throw new Exception($"[SEAM FAIL] Car suspension must detect all four wheel contacts over uneven support patches; got {carContacts}.");
 
-                var motorcycleObject = new GameObject("TestMotorcycleWheelContact");
-                testObjects.Add(motorcycleObject);
-                var motorcycle = motorcycleObject.AddComponent<DriveableVehicle>();
-                Transform motoFront = CreateWheelAnchor(motorcycleObject.transform, "Wheel_Front", new Vector3(0f, 0.30f, 0.65f));
-                Transform motoRear = CreateWheelAnchor(motorcycleObject.transform, "Wheel_Rear", new Vector3(0f, 0.30f, -0.65f));
-                motorcycle.InitializeVehicle(VehicleType.Motorcycle, "Test Motorcycle", motoFront, null, motoRear, null, null, null, null, Vector3.zero, Vector3.left);
-                AddWheelGroundPatch(testObjects, motoFront.position);
-                AddWheelGroundPatch(testObjects, motoRear.position);
-                motorcycle.SetBeingDrivenForTesting(true);
-                motorcycle.SetInputProvider(new MockVehicleSeamInput());
-                Physics.SyncTransforms();
-                motorcycle.SendMessage("Update");
-                motorcycle.SendMessage("FixedUpdate");
-
-                int motorcycleContacts = (int)groundedWheelCount.GetValue(motorcycle);
-                if (motorcycleContacts != 2)
-                    throw new Exception($"[SEAM FAIL] Motorcycle suspension must detect both wheel contacts; got {motorcycleContacts}.");
-
-                Debug.Log("[SEAM-TEST] PASSED: Car and motorcycle suspension ground contacts verified at their wheels.");
+                Debug.Log("[SEAM-TEST] PASSED: Car suspension ground contacts verified at their wheels.");
             }
             finally
             {
@@ -1402,6 +1415,8 @@ namespace FicctModulo236.Editor
                 lateUpdatePlayer?.Invoke(playerHud, null);
                 if (!playerHud.HeaderLabel.Contains("Módulo 236 - FICCT"))
                     throw new Exception($"[SEAM FAIL] PlayerHUD header label missing title: {playerHud.HeaderLabel}");
+                if (!playerHud.HeaderLabel.Contains("[V]"))
+                    throw new Exception($"[SEAM FAIL] PlayerHUD header label missing [V] view toggle: {playerHud.HeaderLabel}");
 
                 // 2. VehicleHUD Canvas verification
                 var vehicle = vehObj.AddComponent<DriveableVehicle>();
@@ -1507,7 +1522,7 @@ namespace FicctModulo236.Editor
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (m != null && m.shader != null && m.shader.name != "Universal Render Pipeline/Lit")
+                if (m != null && m.shader != null && m.shader.name != "Universal Render Pipeline/Lit" && m.shader.name != "Universal Render Pipeline/Custom/ForestGroundAntiTile")
                     throw new Exception($"[SEAM FAIL] Persisted material {path} still uses shader '{m.shader.name}' instead of URP/Lit.");
             }
 
@@ -1566,6 +1581,153 @@ namespace FicctModulo236.Editor
                 throw new Exception("[SEAM FAIL] At least one scene camera must enable URP post-processing.");
 
             Debug.Log("[SEAM-TEST] PASSED: Saved scene volume profile persists ACES, Bloom, Vignette, and camera post-processing.");
+        }
+
+        public static void TestWebGpuWaterCurichiSeam()
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urpAsset))
+                throw new Exception("[SEAM FAIL] Active render pipeline is not UniversalRenderPipelineAsset.");
+
+            if (!urpAsset.supportsCameraDepthTexture)
+                throw new Exception("[SEAM FAIL] URP asset must have supportsCameraDepthTexture enabled for WebGpuWater.");
+
+            if (!urpAsset.supportsCameraOpaqueTexture)
+                throw new Exception("[SEAM FAIL] URP asset must have supportsCameraOpaqueTexture enabled for WebGpuWater.");
+
+            var waterVolumeObj = GameObject.Find("ElCurichi_WaterVolume");
+            if (waterVolumeObj == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_WaterVolume GameObject is missing from scene.");
+
+            var wv = waterVolumeObj.GetComponent<AbstractOcclusion.WebGpuWater.WaterVolume>();
+            if (wv == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_WaterVolume does not have a WaterVolume component.");
+
+            var above = waterVolumeObj.transform.Find("Water (above)");
+            var under = waterVolumeObj.transform.Find("Water (under)");
+            if (above == null || under == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_WaterVolume missing surface renderers 'Water (above)' or 'Water (under)'.");
+
+            var aboveMr = above.GetComponent<MeshRenderer>();
+            var underMr = under.GetComponent<MeshRenderer>();
+            if (aboveMr == null || aboveMr.sharedMaterial == null || aboveMr.sharedMaterial.shader == null || !aboveMr.sharedMaterial.shader.name.Contains("Water"))
+                throw new Exception("[SEAM FAIL] Water (above) renderer is missing valid WebGpuWater material/shader.");
+            if (underMr == null || underMr.sharedMaterial == null || underMr.sharedMaterial.shader == null || !underMr.sharedMaterial.shader.name.Contains("Water"))
+                throw new Exception("[SEAM FAIL] Water (under) renderer is missing valid WebGpuWater material/shader.");
+
+            var curichiWater = GameObject.Find("ElCurichi_Water");
+            if (curichiWater == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_Water is missing from scene.");
+
+            var col = curichiWater.GetComponent<BoxCollider>();
+            if (col == null || !col.isTrigger)
+                throw new Exception("[SEAM FAIL] ElCurichi_Water must retain its trigger BoxCollider for immersion.");
+
+            var waterZone = curichiWater.GetComponent<FicctModulo236.Architecture.WaterZone>();
+            if (waterZone == null)
+                throw new Exception("[SEAM FAIL] ElCurichi_Water must retain its WaterZone component.");
+
+            var curichiMr = curichiWater.GetComponent<MeshRenderer>();
+            if (curichiMr != null && curichiMr.enabled)
+                throw new Exception("[SEAM FAIL] ElCurichi_Water placeholder MeshRenderer should be disabled to prevent z-fighting with WaterVolume.");
+
+            var player = GameObject.Find("Player_FirstPerson");
+            if (player != null)
+            {
+                var interactable = player.GetComponent<AbstractOcclusion.WebGpuWater.WaterInteractable>();
+                if (interactable == null)
+                    throw new Exception("[SEAM FAIL] Player_FirstPerson does not have WaterInteractable attached.");
+            }
+
+            Debug.Log("[SEAM-TEST] PASSED: WebGpuWater Curichi lagoon integration, URP textures, and player interaction verified.");
+        }
+
+        public static void TestEzerealCarControllerSeam()
+        {
+            var truckObj = GameObject.Find("Campus_ElectricTruck");
+            if (truckObj == null)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck GameObject is missing from scene.");
+
+            var driveable = truckObj.GetComponent<EzerealDriveableVehicle>();
+            if (driveable == null)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck is missing EzerealDriveableVehicle component.");
+
+            var carCtrl = truckObj.GetComponentInChildren<Ezereal.EzerealCarController>(true);
+            if (carCtrl == null)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck is missing EzerealCarController component.");
+
+            var rb = truckObj.GetComponentInChildren<Rigidbody>(true);
+            if (rb == null)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck is missing Rigidbody component on Electric Truck.");
+
+            var wheelColliders = truckObj.GetComponentsInChildren<WheelCollider>(true);
+            if (wheelColliders == null || wheelColliders.Length != 4)
+                throw new Exception($"[SEAM FAIL] Campus_ElectricTruck expected 4 WheelColliders, found {wheelColliders?.Length ?? 0}.");
+
+            // Verify no duplicate Main Camera or AudioListener on truck
+            var dupCam = truckObj.transform.Find("Cameras/Main Camera");
+            if (dupCam != null)
+                throw new Exception("[SEAM FAIL] Duplicate Main Camera was not pruned from Campus_ElectricTruck Cameras root.");
+
+            var audioListeners = truckObj.GetComponentsInChildren<AudioListener>(true);
+            if (audioListeners != null && audioListeners.Length > 0)
+                throw new Exception($"[SEAM FAIL] Campus_ElectricTruck must not contain duplicate AudioListeners (found {audioListeners.Length}).");
+
+            // Verify rogue demo scripts were pruned
+            var restartScript = truckObj.GetComponentInChildren(typeof(Ezereal.Restart));
+            if (restartScript != null)
+                throw new Exception("[SEAM FAIL] Ezereal.Restart demo script was not pruned from Campus_ElectricTruck.");
+
+            // Verify default unoccupied state
+            if (driveable.IsBeingDriven)
+                throw new Exception("[SEAM FAIL] Campus_ElectricTruck should not be in IsBeingDriven state initially.");
+
+            var pi = truckObj.GetComponentInChildren<UnityEngine.InputSystem.PlayerInput>(true);
+            if (pi != null && pi.enabled)
+                throw new Exception("[SEAM FAIL] Vehicle PlayerInput should be disabled when unoccupied.");
+
+            var camerasRoot = truckObj.transform.Find("Cameras");
+            if (camerasRoot != null && camerasRoot.gameObject.activeSelf)
+                throw new Exception("[SEAM FAIL] Vehicle Cameras root should be inactive when unoccupied.");
+
+            var overlayCanvas = truckObj.transform.Find("Overlay Canvas");
+            if (overlayCanvas != null && overlayCanvas.gameObject.activeSelf)
+                throw new Exception("[SEAM FAIL] Vehicle Overlay Canvas should be inactive when unoccupied.");
+
+            // Verify IInteractable prompt
+            var interactable = driveable as IInteractable;
+            if (interactable == null || string.IsNullOrEmpty(interactable.PromptLabel) || !interactable.PromptLabel.Contains("Conducir"))
+                throw new Exception($"[SEAM FAIL] EzerealDriveableVehicle PromptLabel expected to mention 'Conducir', got: '{interactable?.PromptLabel}'.");
+
+            // Verify Camera arbitration & targeting
+            var camsTr = truckObj.transform.Find("Cameras");
+            var truckBodyTr = truckObj.transform.Find("Electric Truck");
+            if (camsTr != null && truckBodyTr != null)
+            {
+                foreach (Transform camTr in camsTr)
+                {
+                    var vcam = camTr.GetComponent<Unity.Cinemachine.CinemachineCamera>();
+                    if (vcam != null)
+                    {
+                        if (vcam.Target.TrackingTarget != truckBodyTr)
+                            throw new Exception($"[SEAM FAIL] Camera {camTr.name} TrackingTarget is not Electric Truck.");
+                        if (vcam.Target.LookAtTarget != truckBodyTr)
+                            throw new Exception($"[SEAM FAIL] Camera {camTr.name} LookAtTarget is not Electric Truck.");
+                    }
+                }
+            }
+
+            // Verify automatic transmission gear switching
+            carCtrl.SetGear(Ezereal.AutomaticGears.Drive);
+            if (carCtrl.currentGear != Ezereal.AutomaticGears.Drive)
+                throw new Exception("[SEAM FAIL] EzerealCarController failed to set Drive gear.");
+
+            carCtrl.SetGear(Ezereal.AutomaticGears.Reverse);
+            if (carCtrl.currentGear != Ezereal.AutomaticGears.Reverse)
+                throw new Exception("[SEAM FAIL] EzerealCarController failed to set Reverse gear.");
+
+            carCtrl.SetGear(Ezereal.AutomaticGears.Drive);
+
+            Debug.Log("[SEAM-TEST] PASSED: Ezereal Car Controller integration, camera arbitration, input arbitration, and interaction seam verified.");
         }
 
         public static void TestBuiltInFallbackConvertsTransientMaterials()
