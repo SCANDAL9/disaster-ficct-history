@@ -1,15 +1,17 @@
 # TERROR EN LA FICCT — Simulacro de Incendio en el Módulo 236 (UAGRM)
 
-Proyecto desarrollado en **Unity `6000.6.7f1` (URP)** que modela el **Módulo 236 (FICCT)** de la Universidad Autónoma Gabriel René Moreno y lo convierte en un simulacro de incendio y evacuación jugable en primera/tercera persona, con NPCs sobre NavMesh, misiones de rescate, propagación de fuego/humo, extintor funcional y eventos dinámicos de destrucción.
+Proyecto desarrollado en **Unity `6000.6.7f1` (URP)** que modela el **Módulo 236 (FICCT)** de la Universidad Autónoma Gabriel René Moreno y lo adapta como simulacro de incendio y evacuación jugable en primera y tercera persona, con NPCs sobre NavMesh, misiones de rescate, propagación de fuego, extintor y eventos dinámicos en el campus.
+
+![Módulo 236 FICCT](Screenshots/demo/ficct.png)
 
 ---
 
 ## Cómo jugarlo (sin abrir Unity)
 
-Descarga el paquete correspondiente desde la sección de **[Releases](../../releases)**:
+Descarga el paquete correspondiente desde **[Releases](../../releases)**:
 
 - **Windows:**
-  1. Descarga `FICCT_Modulo236_Windows.zip` y descomprímelo completo (conservando `FICCT_Modulo236_Data/`, `UnityPlayer.dll` y `MonoBleedingEdge/`).
+  1. Descarga `FICCT_Modulo236_Windows.zip` y descomprímelo completo.
   2. Ejecuta `Windows/FICCT_Modulo236.exe`.
 - **Linux:**
   1. Descarga `FICCT_Modulo236_Linux.tar.gz` y descomprímelo:
@@ -17,11 +19,10 @@ Descarga el paquete correspondiente desde la sección de **[Releases](../../rele
      tar -xzf FICCT_Modulo236_Linux.tar.gz
      cd Linux && ./play.sh
      ```
-     *(El script `play.sh` ajusta permisos y detecta entornos NixOS/FHS automáticamente).*
 
 ### Desde Unity Editor
 1. Abre el proyecto con **Unity `6000.6.7f1`**.
-2. Abre la escena `Assets/Scenes/Modulo236_FICCT.unity` y presiona **Play (▶)**.
+2. Abre `Assets/Scenes/Modulo236_FICCT.unity` y presiona **Play (▶)**.
 
 ---
 
@@ -34,7 +35,8 @@ Descarga el paquete correspondiente desde la sección de **[Releases](../../rele
 | Mirar | `Mouse` / Stick Der |
 | Agacharse | `C` / `Ctrl` |
 | Cambiar vista (1.ª / 3.ª persona) | `V` |
-| Interactuar (alarma, puertas, ascensores, rescatar NPCs, subir/bajar de vehículo) | `E` (o `F` en vehículos) |
+| Interactuar (alarma, puertas, ascensores, rescatar NPCs) | `E` |
+| Subir / bajar de vehículo | `F` (cerca de una camioneta) |
 | Recoger / Soltar objeto | `F` / `Q` |
 | Usar objeto equipado (extintor, lanzallamas, detonador, etc.) | `Clic Izquierdo` |
 | Cambiar espacio de inventario (4 slots) | `1`–`4` / Rueda del ratón |
@@ -47,57 +49,67 @@ Descarga el paquete correspondiente desde la sección de **[Releases](../../rele
 
 ## Misiones del simulacro
 
-1. **Activar la alarma de incendio:** interactúa con la estación de alarma (`Alarma_Simulacro_Incendio`) usando `E` para iniciar la emergencia y activar la evacuación de los NPCs.
-2. **Rescatar y guiar personas (`E`):** localiza a las personas atrapadas, heridas o desorientadas dentro de los pisos del edificio (incluyendo rescate bajo escombros en la oficina del Decano en Piso 1) e interactúa con `E` para que te sigan hasta el punto de encuentro seguro (`SafeEvacuationZone`).
-3. **Controlar focos pequeños y evacuar:** recoge el extintor (`F`) para apagar fuegos pequeños en tu ruta (`Clic Izquierdo`) mientras evacuas antes de que los incendios mayores bloqueen el paso.
-4. **Llegar al punto de encuentro y revisar resultados:** al completar o finalizar el simulacro se muestra la pantalla de resultados con el tiempo de evacuación, personas salvadas, misiones cumplidas y opción de reinicio.
+1. **Activar la alarma de incendio (`E`):** interactúa con `Alarma_Simulacro_Incendio` para iniciar el simulacro y disparar la evacuación.
+2. **Rescatar y guiar personas (`E`):** encuentra a los NPCs atrapados o heridos dentro del edificio (incluido el Decano bajo escombros en el Piso 1) e interactúa con `E` para que te sigan hasta el punto de encuentro (`SafeEvacuationZone`).
+3. **Apagar focos pequeños y evacuar:** recoge el extintor (`F`) y úsalo con `Clic Izquierdo` para controlar fuegos pequeños mientras evacuas hacia la zona segura.
 
 ---
 
-## Estado de requerimientos e implementación
+## Estado de requerimientos (`Sí` / `No`)
 
 ### 1. Ambiente de la FICCT
-| Requerimiento | Estado | Dónde está implementado |
+| Requerimiento | Hecho | Dónde está implementado |
 | :--- | :---: | :--- |
-| Edificio de 4+ pisos (PB + 4 pisos), aulas, 6 laboratorios (`LAB-41`–`LAB-46`), escaleras y patio/punto de encuentro | ✅ | `Assets/Scripts/Architecture/Builders/ExteriorBuilder.cs`, `InteriorBuilder.cs`, `FacilityInteriorBuilder.cs`, `CampusSiteBuilder.cs`, `Assets/Scenes/Modulo236_FICCT.unity` |
-| Al menos dos salidas (principal y trasera/emergencia) | ✅ | `Assets/Scripts/Architecture/Builders/ExteriorBuilder.cs`, `FacilityInteriorBuilder.cs`, `Assets/Scripts/Interaction/World/DoorController.cs` |
-| Colisiones coherentes sin atravesar paredes ni salir del mapa | ✅ | Colliders en edificio + `MapPerimeterBarriers` en `Assets/Scenes/Modulo236_FICCT.unity` |
+| Edificio de 4+ pisos, aulas, laboratorios, escaleras y patio/punto de encuentro | **Sí** | `Assets/Scripts/Architecture/Builders/ExteriorBuilder.cs`, `InteriorBuilder.cs`, `FacilityInteriorBuilder.cs`, `CampusSiteBuilder.cs`, `Assets/Scenes/Modulo236_FICCT.unity` |
+| Al menos dos salidas (principal y trasera/emergencia) | **Sí** | `Assets/Scripts/Architecture/Builders/ExteriorBuilder.cs`, `FacilityInteriorBuilder.cs`, `Assets/Scripts/Interaction/World/DoorController.cs` |
+| Colisiones coherentes (no atravesar paredes ni salir del escenario) | **Sí** | Colliders del edificio + `MapPerimeterBarriers` en `Assets/Scenes/Modulo236_FICCT.unity` |
 
 ### 2. Más personas en movimiento (NavMesh)
-| Requerimiento | Estado | Dónde está implementado |
+| Requerimiento | Hecho | Dónde está implementado |
 | :--- | :---: | :--- |
-| 20+ personas repartidas en aulas y pisos sobre NavMesh | ✅ | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `CampusNavMeshSetup.cs` |
-| Actividad previa a la alarma y evacuación al activarla | ✅ | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs` |
-| Variación de rutas/velocidad y personas desorientadas/quietas que requieren guía | ✅ | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `NpcSensor.cs`, `NpcAnimationBridge.cs` |
+| 20+ personas repartidas en aulas y pisos con NavMesh | **Sí** | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `CampusNavMeshSetup.cs` |
+| Actividad propia previa a la alarma y evacuación al activarla | **Sí** | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs` |
+| Variar velocidad/ruta y al menos una persona desorientada/quieta hasta guiarla | **Sí** | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `NpcSensor.cs`, `NpcAnimationBridge.cs` |
 
 ### 3. Misiones extra
-| Requerimiento | Estado | Dónde está implementado |
+| Requerimiento | Hecho | Dónde está implementado |
 | :--- | :---: | :--- |
-| Salvar al menos 3 personas atrapadas/heridas (`E` para seguir hasta la salida) | ✅ | `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs`, `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `DeanRubbleObstacle.cs` |
-| Misión adicional (activar alarma / despejar escombros / revisar aula) | ✅ | `Assets/Scripts/Interaction/Destruction/FireDrillAlarmInteractable.cs`, `Assets/Scripts/Interaction/Inventory/MissionCheckTarget.cs` |
-| Pantalla de resultados (tiempo, salvados, misiones, éxito/fracaso y reinicio) | ✅ | `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs`, `Assets/Scripts/Interaction/UI/PlayerHUD.cs` |
+| Salvar al menos 3 personas atrapadas/heridas (`E` para seguir hasta la salida) | **Sí** | `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs`, `HumanNpcController.cs`, `DeanRubbleObstacle.cs` |
+| Al menos una misión adicional (activar alarma / despejar escombros) | **Sí** | `Assets/Scripts/Interaction/Destruction/FireDrillAlarmInteractable.cs`, `Assets/Scripts/Interaction/Inventory/MissionCheckTarget.cs` |
+| Pantalla final de resultados (tiempo, salvados, misiones, éxito/fracaso y reinicio) | **No** | — |
 
 ### 4. Nuevas implementaciones
-| Requerimiento | Estado | Dónde está implementado / Notas |
+| Requerimiento | Hecho | Dónde está implementado |
 | :--- | :---: | :--- |
-| Extintor con raycast y partículas para fuegos pequeños | ✅ | `Assets/Scripts/Interaction/Inventory/FireExtinguisherTool.cs`, `FireExtinguisherVisual.cs` |
-| Propagación de fuego y humo por corrutinas + mayor daño de pie que agachado | ✅ | `Assets/Scripts/Interaction/Destruction/InteractiveFireHazard.cs`, `DestructionVfxController.cs`, `Assets/Scripts/Interaction/Player/PlayerHealth.cs`, `FirstPersonController.cs` |
-| Ruta bloqueada con recálculo NavMesh (`NavMeshObstacle` con `carving`) | ✅ | `Assets/Scripts/Interaction/World/DoorController.cs`, `Assets/Scripts/Interaction/Destruction/DestructionDebrisManager.cs`, `Assets/Scripts/Interaction/Vehicles/EzerealDriveableVehicle.cs`, `Assets/Scripts/Interaction/NPC/AlligatorCageController.cs` |
-| Señalización en Shader Graph según estado y corte de luces normales a emergencia | ⚠️ Parcial | Existe señalización estática de salida (`ExitSign_PB` en `FacilityInteriorBuilder.cs`), pero queda pendiente el material dinámico en **Shader Graph** y el apagado selectivo hacia iluminación de emergencia |
+| Extintor con raycast y partículas para apagar fuegos | **Sí** | `Assets/Scripts/Interaction/Inventory/FireExtinguisherTool.cs`, `FireExtinguisherVisual.cs` |
+| Fuegos grandes que no se apagan con el extintor | **No** | — |
+| Propagación del fuego y del humo por temporizadores/corrutinas | **Sí** | `Assets/Scripts/Interaction/Destruction/InteractiveFireHazard.cs`, `DestructionVfxController.cs` |
+| En el humo, perder vida más rápido de pie que agachado | **No** | — |
+| Ruta bloqueada con recálculo NavMesh (`NavMeshObstacle` con `carving`) | **Sí** | `DoorController.cs`, `DestructionDebrisManager.cs`, `EzerealDriveableVehicle.cs`, `AlligatorCageController.cs` |
+| Señalización de salida en Shader Graph que cambie/parpadee según estado | **No** | — |
+| Corte automático de luces normales dejando solo luces de emergencia | **No** | — |
 
-### Extras incluidos en el proyecto
-- **Destrucción modular y fractura en tiempo real (`EzySlice`):** `BuildingDestructionController.cs`, `EzySliceFractureBridge.cs`, `RemoteDetonatorTool.cs`.
-- **Evento Godzilla + clima dinámico (lluvia y rayos):** `GodzillaFicctDirector.cs`, `GodzillaDemoSequence.cs`, `Assets/DynamicWeatherSystem/`, `Assets/LightningBolt/`.
-- **Camionetas eléctricas manejables y fauna interactiva:** `EzerealDriveableVehicle.cs`, `EzerealCameraController.cs`, `AlligatorController.cs`, `AlligatorCageController.cs`.
+---
+
+## Extras implementados en el proyecto
+
+![Evento Godzilla en la FICCT](Screenshots/demo/godzilla.png)
+
+- **Evento Godzilla:** emerge de la laguna El Curichi, camina hacia el campus, carga energía con brillo azul en placas dorsales y ojos, perfora la fachada del Módulo 236 con su aliento atómico, provoca el colapso completo del edificio y persigue al jugador (`GodzillaFicctDirector.cs`, `GodzillaDemoSequence.cs`).
+- **Carros / Camionetas manejables:** vehículos eléctricos estacionados en el campus que se pueden conducir (`WASD`, freno con `Espacio`, cambio de cámara con `V`, cámara orbital estilo GTA sin reinicio forzado al detenerse o girar manualmente) (`EzerealDriveableVehicle.cs`, `EzerealCameraController.cs`).
+- **Laguna El Curichi:** laguna ovalada con agua animada (`CurichiOvalWaterDisc.asset`, `Assets/WebGpuWater/`).
+- **Carreteras y entorno del campus:** red vial completa con rotondas alrededor del campus (`EasyRoads3D`), terreno con montañas y vegetación (`CampusTerrain`, `Assets/Pine Trees/`).
+- **Clima dinámico y rayos:** transición de cielo despejado a tormenta con lluvia, audio ambiental y relámpagos (`Assets/DynamicWeatherSystem/`, `Assets/LightningBolt/`).
+- **Cocodrilo interactivo y destrucción modular:** jaula interactiva con cocodrilo sobre NavMesh (`AlligatorController.cs`, `AlligatorCageController.cs`), detonador remoto, lanzallamas y fractura de mallas en tiempo real con `EzySlice` (`BuildingDestructionController.cs`, `EzySliceFractureBridge.cs`).
 
 ---
 
 ## Entregables
 
 - **Repositorio Git:** historial completo de commits en este repositorio.
-- **Ejecutables sin abrir Unity (Windows y Linux):** publicados en **[Releases](../../releases)** (`FICCT_Modulo236_Windows.zip` y `FICCT_Modulo236_Linux.tar.gz`).
+- **Ejecutables sin abrir Unity (Windows y Linux):** disponibles en **[Releases](../../releases)** (`FICCT_Modulo236_Windows.zip` y `FICCT_Modulo236_Linux.tar.gz`).
 - **Archivo README:** este documento (`README.md`).
-- **Video demostrativo (2–3 min):** *(Pendiente — se agregará enlace aquí).*
+- **Video corto (2–3 minutos):** *(Pendiente — se agregará aquí).*
 
 ---
 
