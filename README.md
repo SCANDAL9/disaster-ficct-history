@@ -115,6 +115,6 @@ Descarga el paquete correspondiente desde **[Releases](../../releases)**:
 
 ## Documentación adicional
 
-- [STRUCTURE.md](STRUCTURE.md) — Estructura de carpetas del proyecto.
+- [docs/STRUCTURE.md](docs/STRUCTURE.md) — Estructura de carpetas del proyecto.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Convenciones y flujo de trabajo.
-- [ASSETS.md](ASSETS.md) — Inventario de assets externos y licencias.
+- [docs/ASSETS.md](docs/ASSETS.md) — Inventario de assets externos en uso.
