@@ -67,15 +67,15 @@ Descarga el paquete correspondiente desde **[Releases](../../releases)**:
 ### 2. Más personas en movimiento (NavMesh)
 | Requerimiento | Hecho | Dónde está implementado |
 | :--- | :---: | :--- |
-| 20+ personas repartidas en aulas y pisos con NavMesh | **Sí** | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `CampusNavMeshSetup.cs` |
-| Actividad propia previa a la alarma y evacuación al activarla | **Sí** | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs` |
-| Variar velocidad/ruta y al menos una persona desorientada/quieta hasta guiarla | **Sí** | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `NpcSensor.cs`, `NpcAnimationBridge.cs` |
+| 20+ personas repartidas en aulas y pisos con NavMesh | **No** | — |
+| Actividad propia previa a la alarma y evacuación al activarla | **No** | — |
+| Variar velocidad/ruta y al menos una persona desorientada/quieta hasta guiarla | **No** | — |
 
 ### 3. Misiones extra
 | Requerimiento | Hecho | Dónde está implementado |
 | :--- | :---: | :--- |
-| Salvar al menos 3 personas atrapadas/heridas (`E` para seguir hasta la salida) | **Sí** | `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs`, `HumanNpcController.cs`, `DeanRubbleObstacle.cs` |
-| Al menos una misión adicional (activar alarma / despejar escombros) | **Sí** | `Assets/Scripts/Interaction/Destruction/FireDrillAlarmInteractable.cs`, `Assets/Scripts/Interaction/Inventory/MissionCheckTarget.cs` |
+| Salvar al menos 3 personas atrapadas/heridas (`E` para seguir hasta la salida) | **No** | — |
+| Al menos una misión adicional (activar alarma / despejar escombros) | **No** | — |
 | Pantalla final de resultados (tiempo, salvados, misiones, éxito/fracaso y reinicio) | **No** | — |
 
 ### 4. Nuevas implementaciones
