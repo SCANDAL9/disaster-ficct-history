@@ -8,17 +8,20 @@ Proyecto desarrollado en **Unity `6000.6.7f1` (URP)** que modela el **Módulo 23
 
 ## Cómo jugarlo (sin abrir Unity)
 
-Descarga el paquete correspondiente desde **[Releases](../../releases)**:
+Descarga la versión compilada desde **[Release v1.0.0](https://github.com/SCANDAL9/disaster-ficct-history/releases/tag/v1.0.0)**:
 
 - **Windows:**
-  1. Descarga `FICCT_Modulo236_Windows.zip` y descomprímelo completo.
-  2. Ejecuta `Windows/FICCT_Modulo236.exe`.
+  1. Descarga **[FICCT_Modulo236_Windows.zip](https://github.com/SCANDAL9/disaster-ficct-history/releases/download/v1.0.0/FICCT_Modulo236_Windows.zip)**.
+  2. Descomprime el archivo `.zip` completo en una carpeta (no saques el `.exe` suelto, porque necesita `FICCT_Modulo236_Data/`, `UnityPlayer.dll` y `MonoBleedingEdge/`).
+  3. Abre la carpeta extraída y ejecuta **`Windows/FICCT_Modulo236.exe`** con doble clic.
 - **Linux:**
-  1. Descarga `FICCT_Modulo236_Linux.tar.gz` y descomprímelo:
+  1. Descarga **[FICCT_Modulo236_Linux.tar.gz](https://github.com/SCANDAL9/disaster-ficct-history/releases/download/v1.0.0/FICCT_Modulo236_Linux.tar.gz)**.
+  2. Descomprime y ejecuta desde terminal:
      ```bash
      tar -xzf FICCT_Modulo236_Linux.tar.gz
      cd Linux && ./play.sh
      ```
+     *(Si usas NixOS, `play.sh` detecta el entorno FHS automáticamente).*
 
 ### Desde Unity Editor
 1. Abre el proyecto con **Unity `6000.6.7f1`**.
