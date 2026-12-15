@@ -47,6 +47,8 @@ namespace FicctModulo236.Destruction
             ResolveBuilding();
         }
 
+        private void Start() => ResolveBuilding();
+
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
@@ -70,6 +72,14 @@ namespace FicctModulo236.Destruction
             {
                 var content = GameObject.Find("Modulo236_CampusContent") ?? GameObject.Find("Modulo236_CampusPivot");
                 if (content != null) buildingContentRoot = content.transform;
+            }
+            if (buildingContentRoot != null && _phase == DestructionPhase.Intact)
+            {
+                foreach (Transform t in buildingContentRoot.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == "ExteriorShell" || t.name == "Floor_0" || t.name == "UpperFloors" || t.name == "UpperFloorSlabs" || t.name.StartsWith("Floor_") || t.name.StartsWith("Slab_") || t.name.StartsWith("Ceiling_"))
+                        t.gameObject.SetActive(true);
+                }
             }
             if (buildingContentRoot != null && _debris != null)
                 _debris.CacheBuildingMaterials(buildingContentRoot);

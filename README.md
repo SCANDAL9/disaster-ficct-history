@@ -1,51 +1,108 @@
-# TERROR EN LA FICCT — Módulo 236 (UAGRM) en Unity 6
+# TERROR EN LA FICCT — Simulacro de Incendio en el Módulo 236 (UAGRM)
 
-Repositorio de prueba en **Unity `6000.6.7f1`** con el modelado arquitectónico del **Módulo 236 (FICCT)** de la Universidad Autónoma Gabriel René Moreno (Santa Cruz de la Sierra, Bolivia), construido a partir de referencias fotográficas exteriores e interiores.
+Proyecto desarrollado en **Unity `6000.6.7f1` (URP)** que modela el **Módulo 236 (FICCT)** de la Universidad Autónoma Gabriel René Moreno y lo convierte en un simulacro de incendio y evacuación jugable en primera/tercera persona, con NPCs sobre NavMesh, misiones de rescate, propagación de fuego/humo, extintor funcional y eventos dinámicos de destrucción.
 
-## Qué incluye
+---
 
-- **Exterior exacto (`ExteriorBuilder`):**
-  - Marco perimetral rojo coral con numeración blanca `236` en las esquinas frontales.
-  - Fachada frontal de 3 crujías: pórtico de doble altura gris oscuro, rampa + gradas + barandas + setos + bandera tricolor + mural lateral azul/dorado en planta baja, **balcón abierto** en el 1.er piso con baranda metálica y pasamanos de madera, paneles sólidos en el 2.do piso, ventanales de 4 paños en los pisos 3 y 4, y celosías horizontales en el eje central.
-  - Fachadas laterales de 13 crujías con galería porticada en planta baja, retícula *brise-soleil* en pisos 1–4 y condensadores de A/C.
-  - Techo inclinado gris claro remetido tras el parapeto y 3 volúmenes técnicos en azotea.
-- **Interior completo de 5 plantas (`InteriorBuilder`):**
-  - **Planta Baja (0):** Hall de ingreso, oficinas con mamparas de vidrio verdoso, tablero de corcho, núcleo de **2 ascensores** en muro gris oscuro y escaleras principal y trasera.
-  - **Plantas 1 a 3:** Pasillo central iluminado con ventanas altas y entradas remetidas (`236-11` a `236-36`), **6 aulas por piso** (3 por lado) y **2 baños al fondo** (Damas y Varones).
-  - **Planta 4:** **6 laboratorios de computación** (`LAB-41` a `LAB-46`, 3 por lado) equipados con **40 computadores por aula** (mesas blancas con borde azul, sillas azules, monitores, gabinetes y cortinas azul rey) más **1 baño al final** y sala de servidores.
-- **Entorno (`CampusSiteBuilder`):**
-  - **Plaza lateral** de adoquín rojo con pasillo techado azul, bancas, árboles y borde de cancha.
-  - **Parqueo exterior** con vehículos estacionados, acera amarilla, calle y pasillo techado azul.
-- **Exploración interactiva (`Assets/Scripts/Interaction/`):**
-  - Controlador en primera persona (`FirstPersonController`) con interacción en los **2 ascensores** (`ElevatorController`) y puertas (`DoorController`).
+## Cómo jugarlo (sin abrir Unity)
 
-## Controles del personaje en modo Play
+Descarga el paquete correspondiente desde la sección de **[Releases](../../releases)**:
 
-- `WASD` / Flechas: Caminar (`Shift` correr, `Espacio` saltar, `C` o `Ctrl` agacharse)
-- `Mouse`: Mirar (Click para capturar ratón, `Esc` para liberar)
-- `V`: Alternar entre **1.ª persona** y **3.ª persona** (con cuerpo animado)
-- `E`: Abrir/cerrar puertas y llamar/usar cualquiera de los 2 ascensores
-- `0`–`4`: Teletransporte directo a Planta Baja (0) o Pisos 1–4
-- `5`: Vista frente a la entrada principal del módulo
-- `F`: Encender/apagar linterna | `H`: Mostrar/ocultar ayuda
+- **Windows:**
+  1. Descarga `FICCT_Modulo236_Windows.zip` y descomprímelo completo (conservando `FICCT_Modulo236_Data/`, `UnityPlayer.dll` y `MonoBleedingEdge/`).
+  2. Ejecuta `Windows/FICCT_Modulo236.exe`.
+- **Linux:**
+  1. Descarga `FICCT_Modulo236_Linux.tar.gz` y descomprímelo:
+     ```bash
+     tar -xzf FICCT_Modulo236_Linux.tar.gz
+     cd Linux && ./play.sh
+     ```
+     *(El script `play.sh` ajusta permisos y detecta entornos NixOS/FHS automáticamente).*
 
-## Cómo jugarlo
+### Desde Unity Editor
+1. Abre el proyecto con **Unity `6000.6.7f1`**.
+2. Abre la escena `Assets/Scenes/Modulo236_FICCT.unity` y presiona **Play (▶)**.
 
-### Opción 1: Desde Unity Hub (recomendado)
-1. Abre **Unity Hub**, haz clic en **Add → Add project from disk** y selecciona esta carpeta (`TERROR_EN_LA_FICCT`) con Unity `6000.6.7f1`.
-2. Abre la escena `Assets/Scenes/Modulo236_FICCT.unity` y presiona el botón **Play (▶)** arriba al centro.
-3. Para regenerar toda la geometría desde cero dentro del editor: menú **`FICCT → Generate Modulo 236 Scene`**.
+---
 
-### Opción 2: Ejecutable Linux compilado (recomendado desde terminal)
-1. Ejecuta `./play.sh` desde la raíz del proyecto (detecta automáticamente el entorno FHS en NixOS y abre el juego en ventana `1280x720`):
-   ```bash
-   ./play.sh
-   ```
-2. Si necesitas recompilar `Builds/FICCT_Modulo236.x86_64`, usa **`FICCT → Rebuild Scene and Build Linux Player`** en el editor o el flag `-executeMethod FicctModulo236.Editor.FicctSceneGenerator.BuildSceneAndLinuxPlayer`.
-   *(En NixOS no ejecutes `./Builds/FICCT_Modulo236.x86_64` directo sin FHS, porque SDL no encuentra las librerías de Wayland/X11 fuera del entorno FHS).*
+## Controles
 
-## Documentación del proyecto
+| Acción | Tecla / Mando |
+| :--- | :--- |
+| Moverse | `WASD` / Flechas / Stick Izq |
+| Correr / Saltar | `Shift` / `Espacio` |
+| Mirar | `Mouse` / Stick Der |
+| Agacharse | `C` / `Ctrl` |
+| Cambiar vista (1.ª / 3.ª persona) | `V` |
+| Interactuar (alarma, puertas, ascensores, rescatar NPCs, subir/bajar de vehículo) | `E` (o `F` en vehículos) |
+| Recoger / Soltar objeto | `F` / `Q` |
+| Usar objeto equipado (extintor, lanzallamas, detonador, etc.) | `Clic Izquierdo` |
+| Cambiar espacio de inventario (4 slots) | `1`–`4` / Rueda del ratón |
+| Mostrar / Ocultar controles en pantalla | `H` |
+| Menú de pausa / Opciones | `ESC` |
+| Atajos de pisos (PB y Pisos 1–4 / Entrada) | `Shift + 0..4` / `Shift + 5` |
+| Reinicio completo de escena | `R` |
 
-- [STRUCTURE.md](STRUCTURE.md) — Estructura oficial de carpetas y dónde ubicar nuevos archivos.
-- [CONTRIBUTING.md](CONTRIBUTING.md) — Flujo de issues, ramas, reglas de Unity y PRs.
-- [ASSETS.md](ASSETS.md) — Inventario de packs externos y licencias en `Assets/Art/External/`.
+---
+
+## Misiones del simulacro
+
+1. **Activar la alarma de incendio:** interactúa con la estación de alarma (`Alarma_Simulacro_Incendio`) usando `E` para iniciar la emergencia y activar la evacuación de los NPCs.
+2. **Rescatar y guiar personas (`E`):** localiza a las personas atrapadas, heridas o desorientadas dentro de los pisos del edificio (incluyendo rescate bajo escombros en la oficina del Decano en Piso 1) e interactúa con `E` para que te sigan hasta el punto de encuentro seguro (`SafeEvacuationZone`).
+3. **Controlar focos pequeños y evacuar:** recoge el extintor (`F`) para apagar fuegos pequeños en tu ruta (`Clic Izquierdo`) mientras evacuas antes de que los incendios mayores bloqueen el paso.
+4. **Llegar al punto de encuentro y revisar resultados:** al completar o finalizar el simulacro se muestra la pantalla de resultados con el tiempo de evacuación, personas salvadas, misiones cumplidas y opción de reinicio.
+
+---
+
+## Estado de requerimientos e implementación
+
+### 1. Ambiente de la FICCT
+| Requerimiento | Estado | Dónde está implementado |
+| :--- | :---: | :--- |
+| Edificio de 4+ pisos (PB + 4 pisos), aulas, 6 laboratorios (`LAB-41`–`LAB-46`), escaleras y patio/punto de encuentro | ✅ | `Assets/Scripts/Architecture/Builders/ExteriorBuilder.cs`, `InteriorBuilder.cs`, `FacilityInteriorBuilder.cs`, `CampusSiteBuilder.cs`, `Assets/Scenes/Modulo236_FICCT.unity` |
+| Al menos dos salidas (principal y trasera/emergencia) | ✅ | `Assets/Scripts/Architecture/Builders/ExteriorBuilder.cs`, `FacilityInteriorBuilder.cs`, `Assets/Scripts/Interaction/World/DoorController.cs` |
+| Colisiones coherentes sin atravesar paredes ni salir del mapa | ✅ | Colliders en edificio + `MapPerimeterBarriers` en `Assets/Scenes/Modulo236_FICCT.unity` |
+
+### 2. Más personas en movimiento (NavMesh)
+| Requerimiento | Estado | Dónde está implementado |
+| :--- | :---: | :--- |
+| 20+ personas repartidas en aulas y pisos sobre NavMesh | ✅ | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `CampusNavMeshSetup.cs` |
+| Actividad previa a la alarma y evacuación al activarla | ✅ | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs` |
+| Variación de rutas/velocidad y personas desorientadas/quietas que requieren guía | ✅ | `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `NpcSensor.cs`, `NpcAnimationBridge.cs` |
+
+### 3. Misiones extra
+| Requerimiento | Estado | Dónde está implementado |
+| :--- | :---: | :--- |
+| Salvar al menos 3 personas atrapadas/heridas (`E` para seguir hasta la salida) | ✅ | `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs`, `Assets/Scripts/Interaction/NPC/HumanNpcController.cs`, `DeanRubbleObstacle.cs` |
+| Misión adicional (activar alarma / despejar escombros / revisar aula) | ✅ | `Assets/Scripts/Interaction/Destruction/FireDrillAlarmInteractable.cs`, `Assets/Scripts/Interaction/Inventory/MissionCheckTarget.cs` |
+| Pantalla de resultados (tiempo, salvados, misiones, éxito/fracaso y reinicio) | ✅ | `Assets/Scripts/Interaction/Destruction/FireDrillManager.cs`, `Assets/Scripts/Interaction/UI/PlayerHUD.cs` |
+
+### 4. Nuevas implementaciones
+| Requerimiento | Estado | Dónde está implementado / Notas |
+| :--- | :---: | :--- |
+| Extintor con raycast y partículas para fuegos pequeños | ✅ | `Assets/Scripts/Interaction/Inventory/FireExtinguisherTool.cs`, `FireExtinguisherVisual.cs` |
+| Propagación de fuego y humo por corrutinas + mayor daño de pie que agachado | ✅ | `Assets/Scripts/Interaction/Destruction/InteractiveFireHazard.cs`, `DestructionVfxController.cs`, `Assets/Scripts/Interaction/Player/PlayerHealth.cs`, `FirstPersonController.cs` |
+| Ruta bloqueada con recálculo NavMesh (`NavMeshObstacle` con `carving`) | ✅ | `Assets/Scripts/Interaction/World/DoorController.cs`, `Assets/Scripts/Interaction/Destruction/DestructionDebrisManager.cs`, `Assets/Scripts/Interaction/Vehicles/EzerealDriveableVehicle.cs`, `Assets/Scripts/Interaction/NPC/AlligatorCageController.cs` |
+| Señalización en Shader Graph según estado y corte de luces normales a emergencia | ⚠️ Parcial | Existe señalización estática de salida (`ExitSign_PB` en `FacilityInteriorBuilder.cs`), pero queda pendiente el material dinámico en **Shader Graph** y el apagado selectivo hacia iluminación de emergencia |
+
+### Extras incluidos en el proyecto
+- **Destrucción modular y fractura en tiempo real (`EzySlice`):** `BuildingDestructionController.cs`, `EzySliceFractureBridge.cs`, `RemoteDetonatorTool.cs`.
+- **Evento Godzilla + clima dinámico (lluvia y rayos):** `GodzillaFicctDirector.cs`, `GodzillaDemoSequence.cs`, `Assets/DynamicWeatherSystem/`, `Assets/LightningBolt/`.
+- **Camionetas eléctricas manejables y fauna interactiva:** `EzerealDriveableVehicle.cs`, `EzerealCameraController.cs`, `AlligatorController.cs`, `AlligatorCageController.cs`.
+
+---
+
+## Entregables
+
+- **Repositorio Git:** historial completo de commits en este repositorio.
+- **Ejecutables sin abrir Unity (Windows y Linux):** publicados en **[Releases](../../releases)** (`FICCT_Modulo236_Windows.zip` y `FICCT_Modulo236_Linux.tar.gz`).
+- **Archivo README:** este documento (`README.md`).
+- **Video demostrativo (2–3 min):** *(Pendiente — se agregará enlace aquí).*
+
+---
+
+## Documentación adicional
+
+- [STRUCTURE.md](STRUCTURE.md) — Estructura de carpetas del proyecto.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Convenciones y flujo de trabajo.
+- [ASSETS.md](ASSETS.md) — Inventario de assets externos y licencias.

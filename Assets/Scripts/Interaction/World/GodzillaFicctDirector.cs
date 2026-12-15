@@ -232,12 +232,15 @@ namespace FicctModulo236.Interaction
             }
             _lagoonSurfaceCenter = lagoonCenter;
 
-            // 2. Resolve Module 236 center
-            var moduleRoot = GameObject.Find("Modulo236_CampusContent") ?? GameObject.Find("Modulo236_CampusPivot");
-            _moduleCenter = moduleRoot != null ? new Vector3(0f, 8.5f, 16f) : new Vector3(0f, 8.5f, 16f);
+            // 2. Resolve Module 236 center (prefer ExteriorShell/InteriorBuilding so plaza/parking don't skew center)
+            var moduleRoot = GameObject.Find("ExteriorShell")
+                ?? GameObject.Find("InteriorBuilding")
+                ?? GameObject.Find("Modulo236_CampusContent")
+                ?? GameObject.Find("Modulo236_CampusPivot");
+            _moduleCenter = new Vector3(0f, 8.5f, 16f);
             if (moduleRoot != null)
             {
-                var rends = moduleRoot.GetComponentsInChildren<Renderer>(false);
+                var rends = moduleRoot.GetComponentsInChildren<Renderer>(true);
                 if (rends.Length > 0)
                 {
                     Bounds b = rends[0].bounds;
@@ -337,16 +340,19 @@ namespace FicctModulo236.Interaction
 
             for (int i = 0; i < localizedTargets.Length; i++)
             {
-                if (beamAimMarker != null) beamAimMarker.position = localizedTargets[i];
-                sequence.TurnTowards(localizedTargets[i]);
+                Vector3 aimTarget = localizedTargets[i];
+                if (beamAimMarker != null) beamAimMarker.position = aimTarget;
+                sequence.TurnTowards(aimTarget);
                 yield return new WaitForSeconds(0.55f);
                 sequence.ChargeEnergy();
                 yield return new WaitForSeconds(1.85f);
 
+                Vector3 impactPoint = ResolveBeamBuildingImpactPoint(aimTarget, 0.5f + i * 1.2f);
+                if (beamAimMarker != null) beamAimMarker.position = impactPoint;
                 sequence.FireBeam();
                 PlayBeamSound();
                 yield return new WaitForSeconds(0.28f);
-                bdc?.TriggerLocalizedZoneDestruction(localizedTargets[i], 10.5f, 13.5f);
+                bdc?.TriggerLocalizedZoneDestruction(impactPoint, 11.5f, 13.5f);
                 yield return new WaitForSeconds(1.1f);
             }
 
@@ -687,6 +693,50 @@ namespace FicctModulo236.Interaction
             float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / lenSq);
             Vector3 closest = a + ab * t;
             return Vector3.Distance(p, closest);
+        }
+
+        private Vector3 ResolveBeamBuildingImpactPoint(Vector3 aimPoint, float penetrationDepth)
+        {
+            if (sequence == null) return aimPoint;
+            Vector3 beamOrigin = sequence.BeamOriginWorld;
+            Vector3 delta = aimPoint - beamOrigin;
+            float dist = delta.magnitude;
+            if (dist < 0.5f) return aimPoint;
+
+            Vector3 dir = delta / dist;
+            Ray ray = new Ray(beamOrigin, dir);
+
+            // Prefer closest ExteriorShell MeshRenderer bounds hit (expanded for beam width so it never slips through window gaps).
+            var extShell = GameObject.Find("ExteriorShell")?.transform
+                ?? GameObject.Find("Modulo236_CampusContent")?.transform.Find("ExteriorShell");
+            if (extShell != null)
+            {
+                if (!extShell.gameObject.activeSelf) extShell.gameObject.SetActive(true);
+                float bestDist = float.MaxValue;
+                foreach (var mr in extShell.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (mr == null || !mr.enabled) continue;
+                    Bounds b = mr.bounds;
+                    b.Expand(2.5f);
+                    if (b.IntersectRay(ray, out float hitDist) && hitDist > 1f && hitDist < bestDist)
+                        bestDist = hitDist;
+                }
+                if (bestDist < float.MaxValue)
+                    return beamOrigin + dir * (bestDist + penetrationDepth);
+            }
+
+            var hits = Physics.RaycastAll(beamOrigin, dir, dist + 25f, ~0, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var col = hits[i].collider;
+                if (col == null) continue;
+                if (godzillaRoot != null && col.transform.IsChildOf(godzillaRoot)) continue;
+                if (col.GetComponentInParent<FirstPersonController>() != null) continue;
+                if (col is TerrainCollider) continue;
+                return hits[i].point + dir * penetrationDepth;
+            }
+            return aimPoint;
         }
 
         private Vector3 SpawnBeamSurfaceFire(Vector3 beamOrigin, Vector3 aimPoint, float scale, int maxHazards, Vector3? lastPos = null, float minSpacing = 0f)
@@ -1078,7 +1128,7 @@ namespace FicctModulo236.Interaction
         private void PlayBeamSound()
         {
             if (_roarAudio != null && _beamClip != null)
-                _roarAudio.PlayOneShot(_beamClip, 0.85f);
+                _roarAudio.PlayOneShot(_beamClip, 1.0f);
         }
 
         private static AudioClip BuildRoarClip()
@@ -1088,11 +1138,13 @@ namespace FicctModulo236.Interaction
             float[] data = new float[samples];
             var rng = new System.Random(77);
             float lp = 0f;
+            float phaseSub = 0f;
             for (int i = 0; i < samples; i++)
             {
                 float t = i / (float)sr;
                 float env = Mathf.Sin(Mathf.Clamp01(t / 2f) * Mathf.PI);
-                float sub = Mathf.Sin(2f * Mathf.PI * (52f - t * 9f) * t);
+                phaseSub += 2f * Mathf.PI * (52f - t * 9f) / sr;
+                float sub = Mathf.Sin(phaseSub);
                 float growl = Mathf.Sin(2f * Mathf.PI * 108f * t) * 0.4f;
                 float noise = (float)rng.NextDouble() * 2f - 1f;
                 lp = Mathf.Lerp(lp, noise, 0.08f);
@@ -1106,16 +1158,29 @@ namespace FicctModulo236.Interaction
         private static AudioClip BuildBeamClip()
         {
             const int sr = 22050;
-            const int samples = (int)(sr * 1.4f);
+            const int samples = (int)(sr * 1.55f);
             float[] data = new float[samples];
             var rng = new System.Random(99);
+            float phaseBase = 0f;
+            float phaseHarm = 0f;
+            float lpFast = 0f;
+            float lpSlow = 0f;
             for (int i = 0; i < samples; i++)
             {
                 float t = i / (float)sr;
-                float env = Mathf.Clamp01(t / 0.1f) * Mathf.Clamp01((1.4f - t) / 0.25f);
-                float hum = Mathf.Sin(2f * Mathf.PI * (140f + Mathf.Sin(t * 24f) * 35f) * t);
-                float crack = ((float)rng.NextDouble() * 2f - 1f) * 0.35f;
-                data[i] = Mathf.Clamp((hum * 0.55f + crack) * env, -0.9f, 0.9f);
+                float env = Mathf.Clamp01(t / 0.05f) * Mathf.Clamp01((1.55f - t) / 0.28f);
+                float punch = Mathf.Exp(-t * 9f);
+                float baseFreq = 115f - t * 14f;
+                float harmFreq = 230f - t * 22f;
+                phaseBase += 2f * Mathf.PI * baseFreq / sr;
+                phaseHarm += 2f * Mathf.PI * harmFreq / sr;
+                float body = Mathf.Sin(phaseBase) * 0.48f + Mathf.Sin(phaseHarm) * 0.30f;
+                float white = (float)rng.NextDouble() * 2f - 1f;
+                lpFast = Mathf.Lerp(lpFast, white, 0.45f);
+                lpSlow = Mathf.Lerp(lpSlow, white, 0.06f);
+                float plasmaWhoosh = (lpFast - lpSlow) * (1.15f + 0.65f * punch);
+                float mixed = (float)System.Math.Tanh((body + plasmaWhoosh) * 1.35f) * env;
+                data[i] = Mathf.Clamp(mixed, -0.95f, 0.95f);
             }
             var clip = AudioClip.Create("GodzillaAtomicBeam", samples, 1, sr, false);
             clip.SetData(data, 0);
