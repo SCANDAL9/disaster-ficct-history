@@ -110,9 +110,11 @@ Descarga la versión compilada desde **[Release v1.0.0](https://github.com/SCAND
 ## Entregables
 
 - **Repositorio Git:** historial completo de commits en este repositorio.
-- **Ejecutables sin abrir Unity (Windows y Linux):** disponibles en **[Releases](../../releases)** (`FICCT_Modulo236_Windows.zip` y `FICCT_Modulo236_Linux.tar.gz`).
+- **Ejecutables sin abrir Unity (Windows y Linux):** disponibles en **[Release v1.0.0](https://github.com/SCANDAL9/disaster-ficct-history/releases/tag/v1.0.0)** (`FICCT_Modulo236_Windows.zip` y `FICCT_Modulo236_Linux.tar.gz`).
 - **Archivo README:** este documento (`README.md`).
-- **Video corto (2–3 minutos):** *(Pendiente — se agregará aquí).*
+- **Video corto (2–3 minutos):** [Ver en YouTube](https://youtu.be/Y83v6N0Y7lU)
+
+[![Ver demostración en YouTube](Screenshots/demo/godzilla.png)](https://youtu.be/Y83v6N0Y7lU)
 
 ---
 
