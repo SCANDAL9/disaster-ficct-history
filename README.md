@@ -114,7 +114,7 @@ Descarga la versión compilada desde **[Release v1.0.0](https://github.com/SCAND
 - **Archivo README:** este documento (`README.md`).
 - **Video corto (2–3 minutos):** [Ver en YouTube](https://youtu.be/Y83v6N0Y7lU)
 
-[![Ver demostración en YouTube](Screenshots/demo/godzilla.png)](https://youtu.be/Y83v6N0Y7lU)
+[![Ver demostración en YouTube](https://img.youtube.com/vi/Y83v6N0Y7lU/maxresdefault.jpg)](https://youtu.be/Y83v6N0Y7lU)
 
 ---
 
